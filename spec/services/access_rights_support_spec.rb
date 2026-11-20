@@ -3,6 +3,19 @@
 require 'rails_helper'
 
 RSpec.describe AccessRightsSupport do
+  describe '.view_options' do
+    it 'includes citation-only for objects' do
+      expect(described_class.view_options(citation_only: true))
+        .to eq([%w[World world], %w[Dark dark], ['Citation Only', 'citation-only'], %w[Stanford stanford],
+                ['Location Based', 'location-based']])
+    end
+
+    it 'excludes citation-only for files' do
+      expect(described_class.view_options(citation_only: false).map(&:last))
+        .to eq(%w[world dark stanford location-based])
+    end
+  end
+
   describe '.valid?' do
     [
       { view: 'dark', download: 'none', location: nil },

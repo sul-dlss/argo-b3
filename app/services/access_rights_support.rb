@@ -1,11 +1,30 @@
 # frozen_string_literal: true
 
 # Methods for determining the valid combinations of view, download, and location access rights,
-# and for their labels.
+# and for their labels and select options.
 class AccessRightsSupport
+  # In the order they are offered.
+  VIEW_RIGHTS = %w[world dark citation-only stanford location-based].freeze
   # The view rights a file may have (citation-only is only for objects).
-  FILE_VIEW_RIGHTS = %w[world stanford location-based dark].freeze
+  FILE_VIEW_RIGHTS = (VIEW_RIGHTS - ['citation-only']).freeze
   DOWNLOAD_RIGHTS = %w[world stanford location-based none].freeze
+
+  # @param citation_only [Boolean] false to exclude the citation-only option (e.g., for files)
+  # @return [Array<Array(String, String)>] label and value pairs for a view select
+  def self.view_options(citation_only:)
+    view_rights = citation_only ? VIEW_RIGHTS : FILE_VIEW_RIGHTS
+    view_rights.map { |view_right| [view_or_download_label(view_right), view_right] }
+  end
+
+  # @return [Array<Array(String, String)>] label and value pairs for a download select
+  def self.download_options
+    DOWNLOAD_RIGHTS.map { |download_right| [view_or_download_label(download_right), download_right] }
+  end
+
+  # @return [Array<Array(String, String)>] label and value pairs for a location select
+  def self.location_options
+    Constants::ACCESS_LOCATIONS.map { |location| [location_label(location), location] }
+  end
 
   # @param view_or_download_right [String] e.g., 'citation-only'
   # @return [String] the label for a view or download right, e.g., 'Citation Only'

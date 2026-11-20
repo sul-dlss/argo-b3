@@ -63,3 +63,93 @@
 turbo-frame[aria-busy="true"] .spinner-on-frame-submit .submit-spinner {
   display: flex !important;
 }
+
+// Edit resource form (Edit::FileSetComponent): a table with one row of inputs per file.
+// Design standard deviation: LAY-6. Column widths are in ch to fit values (e.g., application/pdf); no utility matches.
+.file-set-edit-table {
+  // Narrower gaps between columns, so that the table fits a 1280px wide window.
+  > :not(caption) > * > * {
+    padding-left: $spacer * .25;
+    padding-right: $spacer * .25;
+  }
+
+  > :not(caption) > * > :first-child {
+    padding-left: $spacer * .5;
+  }
+
+  > :not(caption) > * > :last-child {
+    padding-right: $spacer * .5;
+  }
+
+  .file-set-filename {
+    min-width: 13ch;
+    width: auto;
+  }
+
+  .file-set-mime-type {
+    min-width: 17ch;
+  }
+
+  .file-set-access {
+    min-width: 15ch;
+  }
+
+  .file-set-select {
+    min-width: 12ch;
+  }
+
+  // About as narrow as the header, since language tags are short (e.g., en).
+  .file-set-language {
+    min-width: 10.5ch;
+    width: 1%;
+  }
+
+  // Rows are top aligned (so an error doesn't move its field); this lines the filename up with the inputs' text.
+  td.file-set-filename {
+    padding-top: calc(#{$table-cell-padding-y} + #{$input-padding-y} + #{$input-border-width});
+  }
+
+  // Without a caret or validation icon, the space for them isn't needed.
+  .ts-wrapper.no-caret:not(.is-invalid) {
+    --ts-pr-caret: 0px;
+  }
+
+  // Tom Select's text box stays on the chosen value's line and adds no width, so an active field keeps its width.
+  .ts-control {
+    flex-wrap: nowrap;
+
+    > input {
+      min-width: 0;
+      width: 0;
+    }
+  }
+
+  // Tom Select hides the text box of a filled field far to the left, so focusing it would scroll the table there.
+  .input-hidden .ts-control > input {
+    left: 0;
+  }
+
+  // Checkboxes in a cell have a visually hidden label, so the form-check padding is not needed.
+  .form-check {
+    min-height: 0;
+    padding-left: 0;
+
+    // Not floated, so that an error is shown below the checkbox. Offset to line up with the middle of the inputs.
+    .form-check-input {
+      float: none;
+      margin-left: 0;
+      margin-top: calc((#{$input-height} - #{$form-check-input-width}) / 2);
+    }
+  }
+}
+
+// Design standard deviation: LAY-6. The label input in the resource header is sized for typical labels
+// (e.g., "Page 12"), which has no matching Bootstrap utility.
+.file-set-label-field input {
+  min-width: 20ch;
+}
+
+// A Tom Select dropdown in the body is as wide as its options (Tom Select sets the field's width inline).
+.ts-dropdown.ts-dropdown-in-body {
+  width: max-content !important;
+}

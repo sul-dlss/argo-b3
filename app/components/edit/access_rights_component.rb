@@ -5,9 +5,6 @@ module Edit
   # The form's object must include CocinaModels::AccessConcern for the access_ prefix or CocinaModels::EmbargoConcern
   # for the embargo_ prefix; without a prefix, it must provide view, download, and location.
   class AccessRightsComponent < ApplicationComponent
-    VIEW_RIGHTS = %w[world dark citation-only stanford location-based].freeze
-    DOWNLOAD_RIGHTS = %w[world stanford location-based none].freeze
-
     # @param citation_only [Boolean] false to exclude the citation-only view option (e.g., for files)
     # @param apo_defaults_group [String, nil] the group of access fields that the apo-defaults Stimulus controller
     #   shows (and may apply) the selected APO's defaults to, or nil to not show APO defaults
@@ -29,19 +26,10 @@ module Edit
     end
 
     def view_options
-      view_rights = @citation_only ? VIEW_RIGHTS : VIEW_RIGHTS - ['citation-only']
-      view_rights.map { |view_right| [AccessRightsSupport.view_or_download_label(view_right), view_right] }
+      AccessRightsSupport.view_options(citation_only: @citation_only)
     end
 
-    def download_options
-      DOWNLOAD_RIGHTS.map do |download_right|
-        [AccessRightsSupport.view_or_download_label(download_right), download_right]
-      end
-    end
-
-    def location_options
-      Constants::ACCESS_LOCATIONS.map { |location| [AccessRightsSupport.location_label(location), location] }
-    end
+    delegate :download_options, :location_options, to: AccessRightsSupport
 
     def container_data
       return {} unless apo_defaults_group
