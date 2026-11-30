@@ -27,6 +27,11 @@ RSpec.describe Contents::MediaFilenames do
       expect(media_filenames.language_tag_for(binary('bb010dx6027_t01_sl_cap.vtt'))).to be_nil
     end
 
+    it 'does not take a flag that is not RFC 4646 for a language' do
+      expect(media_filenames.stem_for(binary('bb010dx6027_t01_en-12_cap.vtt'))).to eq('bb010dx6027_t01_en-12')
+      expect(media_filenames.language_tag_for(binary('bb010dx6027_t01_en-12_cap.vtt'))).to be_nil
+    end
+
     it 'does not take a flag after the caption flag for a language' do
       expect(media_filenames.language_tag_for(binary('bb010dx6027_t01_cap_en.vtt'))).to be_nil
     end

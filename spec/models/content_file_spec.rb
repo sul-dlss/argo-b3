@@ -46,6 +46,22 @@ RSpec.describe ContentFile do
     end
   end
 
+  describe 'language tag validation' do
+    ['en', 'en-US', 'zh-Hant', nil].each do |language_tag|
+      it "is valid with #{language_tag.inspect}" do
+        expect(build(:content_file, language_tag:)).to be_valid
+      end
+    end
+
+    it 'is invalid with a tag that is not RFC 4646' do
+      content_file = build(:content_file, language_tag: 'es_MX')
+
+      expect(content_file).not_to be_valid
+      expect(content_file.errors[:language_tag])
+        .to include('is not a valid RFC 4646 language tag (e.g., en or en-US)')
+    end
+  end
+
   describe 'deposit validation context' do
     let(:deposit_ready_attributes) do
       {

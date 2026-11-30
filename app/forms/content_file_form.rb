@@ -22,6 +22,7 @@ class ContentFileForm < ApplicationForm
   normalizes_whitespace :use, :mime_type, :language_tag
 
   validates :mime_type, presence: true, unless: :marked_for_destruction?
+  validates :language_tag, language_tag: true, unless: :marked_for_destruction?
   validate :validate_access, unless: :marked_for_destruction?
 
   # The location field is disabled (and so not submitted) when it does not apply, so it is cleared here.
