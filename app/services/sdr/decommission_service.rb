@@ -113,15 +113,9 @@ module Sdr
       )
     end
 
-    # The defaults replace the item's access, so the item is made dark again if the Graveyard APO's isn't.
+    # Replaces the item's access with the Graveyard APO's default access, which must be dark.
     def apply_graveyard_defaults!
       Dor::Services::Client.object(druid).apply_admin_policy_defaults
-      defaulted_cocina_object = Sdr::Repository.find(druid:)
-      return if CocinaSupport.dark?(defaulted_cocina_object)
-
-      access = defaulted_cocina_object.access.to_h.except(:embargo, :location)
-                                      .merge(view: 'dark', download: 'none', controlledDigitalLending: false)
-      update!(defaulted_cocina_object.new(access:))
     end
 
     def update!(updated_cocina_object)

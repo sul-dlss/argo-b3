@@ -24,13 +24,6 @@ RSpec.describe Sdr::DecommissionService do
     }
   end
   let(:opened_cocina_object) { cocina_object.new(version: 3) }
-  let(:license) { 'https://www.gnu.org/licenses/agpl.txt' }
-  # The Graveyard APO's defaults, applied by DSA.
-  let(:defaulted_cocina_object) do
-    opened_cocina_object.new(access: { view: 'dark', download: 'none', license: },
-                             administrative: { hasAdminPolicy: Settings.graveyard_apo_druid },
-                             structural: { contains: [], isMemberOf: [] })
-  end
   let(:version_status) do
     instance_double(Dor::Services::Client::ObjectVersion::VersionStatus, open?: false, openable?: true,
                                                                          closed?: true, version: 2)
@@ -59,7 +52,7 @@ RSpec.describe Sdr::DecommissionService do
 
   before do
     allow(Dor::Services::Client).to receive(:object).with(druid).and_return(object_client)
-    allow(object_client).to receive(:find).and_return(cocina_object, defaulted_cocina_object)
+    allow(object_client).to receive(:find).and_return(cocina_object)
   end
 
   context 'when the item can be decommissioned' do
@@ -95,23 +88,6 @@ RSpec.describe Sdr::DecommissionService do
     end
   end
 
-  context 'when the Graveyard APO defaults are not dark' do
-    let(:defaulted_cocina_object) do
-      opened_cocina_object.new(access: { view: 'world', download: 'world', license: },
-                               administrative: { hasAdminPolicy: Settings.graveyard_apo_druid },
-                               structural: { contains: [], isMemberOf: [] })
-    end
-
-    it 'makes the item dark again, keeping the defaults license' do
-      decommission
-
-      expect(object_client).to have_received(:update).twice
-      expect(object_client).to have_received(:update)
-        .with(params: having_attributes(access: having_attributes(view: 'dark', download: 'none', license:)),
-              description: 'Decommissioned per SDRO-123', user_name: 'testuser')
-    end
-  end
-
   context 'when the item is already governed by the Graveyard APO' do
     let(:cocina_object) do
       build(:dro_with_metadata, id: druid, version: 2, admin_policy_id: Settings.graveyard_apo_druid)
@@ -140,7 +116,6 @@ RSpec.describe Sdr::DecommissionService do
 
   context 'when the object is a collection' do
     let(:cocina_object) { build(:collection_with_metadata, id: druid) }
-    let(:defaulted_cocina_object) { cocina_object }
 
     it 'raises' do
       expect { decommission }.to raise_error(described_class::NotItemError)
