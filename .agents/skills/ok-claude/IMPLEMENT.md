@@ -12,7 +12,7 @@ Implement the issue and open a pull request, following the installed plugin's `i
 Follow the repo's `pull-request` skill ("Opening a draft PR"), with these changes:
 
 - **Not a draft**: create it with `create_pull_request` and `draft: false`, base `main`. Don't wait to be asked to post the body or the inline comments: post them.
-- **Screencast**: this session can't attach files to a PR, so the dispatcher attaches them. For a user-facing change, capture the video or screenshots with the `screencast` skill, then, before labelling the PR:
+- **Screencast**: this session can run the app: its stack, including DSA, is already running (the `screencast` skill's argo-b3 reference explains how to use it). Any change a user can see (a page, a field's value, a message) needs one, however small it is. Leave it out only if the app won't run after you try to start it. If so, say in the PR what you ran and the error it gave. This session can't attach files to a PR, so the dispatcher attaches them. Capture the video or screenshots with the `screencast` skill, then, before labelling the PR:
   1. Push the files, and only them, at the top level of a new orphan branch `claude/pr-media/<PR head branch>`.
   2. Reference each in the PR body by bare filename, as the `pull-request` skill says (`![<alt>](./<file>)`).
   When the PR is labelled `ok claude : ready for dev review`, the dispatcher uploads the files into the body in place of those references and deletes the media branch. If it can't, it comments on the PR and leaves the branch.
