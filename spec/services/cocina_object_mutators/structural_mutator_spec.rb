@@ -148,6 +148,27 @@ RSpec.describe CocinaObjectMutators::StructuralMutator do
     end
   end
 
+  context 'when a ContentFile has a language tag that is not RFC 4646' do
+    let(:content) { create(:content) }
+    let(:content_file_set) do
+      create(:content_file_set, content:, external_identifier: 'https://cocina.sul.stanford.edu/fileSet/first')
+    end
+    let(:content_file) do
+      build(:content_file, content_file_set:, language_tag: 'es_MX',
+                           external_identifier: 'https://cocina.sul.stanford.edu/file/first')
+        .tap { |content_file| content_file.save!(validate: false) }
+    end
+
+    before { content_file }
+
+    it 'raises with the errors for the invalid ContentFile' do
+      expect { mutated_cocina_object }.to raise_error(ActiveRecord::RecordInvalid) do |error|
+        expect(error.record).to eq(content_file)
+        expect(error.message).to include('Language tag is not a valid RFC 4646 language tag')
+      end
+    end
+  end
+
   context 'when a ContentFileBinary is not valid for deposit' do
     let(:content) { create(:content) }
     let(:content_file_set) do

@@ -118,6 +118,35 @@ RSpec.describe 'Content file sets' do
       end
     end
 
+    context 'when a file language is updated' do
+      let(:content_file) do
+        create(:content_file, content_file_set:,
+                              content_file_binary: create(:content_file_binary, content:, mime_type: 'image/tiff'))
+      end
+
+      def update_language(language_tag)
+        patch content_content_file_set_path(content_token, content_file_set, counter: 0),
+              params: { content_file_set: { content_files_attributes: { '0' => { id: content_file.id,
+                                                                                 administrative: 'publish_and_preserve',
+                                                                                 language_tag: } } } }
+      end
+
+      it 'saves an RFC 4646 language tag' do
+        update_language('fr-CA')
+
+        expect(response).to have_http_status(:redirect)
+        expect(content_file.reload.language_tag).to eq('fr-CA')
+      end
+
+      it 're-renders the edit form with an error for a language tag that is not RFC 4646' do
+        update_language('es_MX')
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include('is not a valid RFC 4646 language tag (e.g., en or en-US)')
+        expect(content_file.reload.language_tag).to be_nil
+      end
+    end
+
     context 'when no administrative option is selected' do
       let(:content_file) do
         create(:content_file, content_file_set:, publish: false, preserve: false, shelve: false,

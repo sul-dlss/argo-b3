@@ -288,6 +288,29 @@ RSpec.describe StructuralCsv::Import do
     end
   end
 
+  context 'when a file language is not RFC 4646' do
+    let(:csv_string) do
+      <<~CSV
+        #{headers}
+        bc123df4567,Image 1,image,1,image1.tif,Image 1 label,yes,yes,yes,world,world,,image/tiff,,fr-CA,no,no
+        bc123df4567,Image 2,image,2,image2.tif,Image 2 label,yes,yes,yes,world,world,,image/tiff,,es_MX,no,no
+        bc123df4567,Image 3,image,3,image3.tif,Image 3 label,yes,yes,yes,world,world,,image/tiff,,,no,no
+      CSV
+    end
+
+    it 'returns failure on the file row and does not change the content' do
+      expect(result).to be_failure
+      expect(result.failure).to eq(
+        [
+          StructuralCsv::ValidationError.new(
+            3, 'image2.tif: Language tag is not a valid RFC 4646 language tag (e.g., en or en-US)'
+          )
+        ]
+      )
+      expect(file_sets.flat_map(&:content_files).map(&:language_tag)).to all(eq('en'))
+    end
+  end
+
   context 'when the rights columns are absent' do
     let(:csv_string) do
       <<~CSV

@@ -8,7 +8,9 @@ module Contents
     ROLE_FLAGS = %w[pm sh sl].freeze
     SCRIPT_FLAG = 'script'
     CAPTION_FLAG = 'cap'
-    # A BCP-47 tag before the caption flag gives the caption's language, e.g., bb010dx6027_t01_es_cap.vtt.
+    # A language tag before the caption flag gives the caption's language, e.g., bb010dx6027_t01_es_cap.vtt. It must
+    # match this pattern, which rules out flags that RFC 4646 accepts (e.g., a 4-8 letter language like side), and be
+    # valid RFC 4646 (see LanguageTagValidator), which cocina requires.
     LANGUAGE_TAG_PATTERN = /\A[a-z]{2,3}(-[a-z0-9]{2,8})*\z/i
     # Flags that distinguish the files of a recording, rather than distinguishing recordings (e.g., sides or tracks).
     STEM_FLAGS = [*ROLE_FLAGS, 'sp', 'thumb', CAPTION_FLAG, SCRIPT_FLAG].freeze
@@ -60,7 +62,7 @@ module Contents
     end
 
     def language_tag?(flag)
-      STEM_FLAGS.exclude?(flag) && LANGUAGE_TAG_PATTERN.match?(flag)
+      STEM_FLAGS.exclude?(flag) && LANGUAGE_TAG_PATTERN.match?(flag) && LanguageTagValidator.valid?(flag)
     end
 
     def media_stems
