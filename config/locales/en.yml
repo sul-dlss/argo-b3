@@ -1024,6 +1024,28 @@ en:
       fields:
         version_description:
           help_text: 'The version description will be applied to objects that are not drafts (drafts keep current version description).'
+    decommission:
+      confirm: 'Decommission the selected items? This cannot be undone.'
+      note: 'Each item is tagged with the ticket, made dark, removed from its collections and releases, emptied of files, governed by the SDR Graveyard APO with its defaults, and deposited. Items with a draft or an active workflow are not decommissioned. This cannot be undone.'
+  decommission:
+    label: "Decommission"
+    cancel: "Cancel"
+    confirm: "Decommission %{title}? It will be made dark, removed from its collections and releases, emptied of files, and governed by the SDR Graveyard APO. This cannot be undone."
+    unavailable: "Only a deposited item without a draft or an active workflow can be decommissioned."
+    jira_ticket:
+      label: "JIRA ticket"
+      help_text: "The SDRO ticket recording the request (e.g., SDRO-123), added as a tag and to the version description."
+    toasts:
+      decommissioned: "Item decommissioned. Accessioning started."
+      already_decommissioned: "This item has already been decommissioned."
+    errors:
+      failed: "Decommissioning failed. Try again, or contact SDR support if the problem continues."
+      invalid_jira_ticket: "Enter the JIRA ticket as SDRO- followed by a number (e.g., SDRO-123)."
+      not_item: "Only items can be decommissioned."
+      never_deposited: "This item has never been deposited. Purge it instead."
+      draft: "This item has a draft. Deposit or discard the draft, then decommission the item."
+      active_workflow: "This item has an active workflow or a process in error. Try again when the workflow has finished or the process is retried."
+      content_busy: "Files for this item are being staged, discovered, or structured. Try again when that has finished."
   multi_item_deposit_actions:
     # Shared by the header, the dashboard, and bulk action show pages.
     new: 'Deposit multiple items'

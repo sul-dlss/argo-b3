@@ -85,9 +85,14 @@
         <% end %>
       <% end %>
 
-      <% if @solr_doc.object_type?('APO', 'collection') && allowed_to?(:manage_permissions?, nil, with: AdminPolicy) %>
-        <%= render Elements::ButtonListComponent.new(title: 'Admin', classes: 'mt-4') do |component| %>
+      <%# The section is hidden from non-admins, since all of its buttons are admin-only. %>
+      <%= render Elements::ButtonListComponent.new(title: 'Admin', classes: 'mt-4') do |component| %>
+        <% if @solr_doc.object_type?('APO', 'collection') && allowed_to?(:manage_permissions?, nil, with: AdminPolicy) %>
           <% component.with_button(link: admin_object_permissions_path(@solr_doc.druid), label: 'Manage permissions', variant: 'outline-primary') %>
+        <% end %>
+        <% if @solr_doc.item? && allowed_to?(:decommission?, nil, with: AdminPolicy) %>
+          <% component.with_button(component_class: Show::DecommissionDropdownComponent, druid: @solr_doc.druid,
+                                   title: @solr_doc.title, object_status_presenter: @object_status_presenter) %>
         <% end %>
       <% end %>
 

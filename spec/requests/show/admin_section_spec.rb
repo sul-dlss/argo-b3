@@ -47,12 +47,42 @@ RSpec.describe 'Show object Admin section' do
   context 'when an admin views an item' do
     let(:object_type) { 'item' }
 
+    it 'renders the Decommission dropdown without Manage permissions' do
+      get "/objects/#{druid}"
+
+      expect(rendered_page).to have_css('h2', exact_text: 'Admin')
+      expect(rendered_page).to have_css("form[action='/objects/#{druid}/decommission']")
+      expect(rendered_page).to have_button('Decommission', class: 'dropdown-toggle', disabled: :all)
+      expect(rendered_page).to have_no_button('Manage permissions')
+    end
+  end
+
+  context 'when an admin views a virtual object' do
+    let(:object_type) { 'virtual object' }
+
     it 'does not render the Admin section' do
       get "/objects/#{druid}"
 
       expect(response).to have_http_status(:ok)
       expect(rendered_page).to have_no_css('h2', exact_text: 'Admin')
-      expect(rendered_page).to have_no_button('Manage permissions')
+      expect(rendered_page).to have_no_button('Decommission')
+    end
+  end
+
+  context 'when a non-admin with edit permission views an item' do
+    let(:object_type) { 'item' }
+    let(:user) { create(:user, groups: ['sdr:editors']) }
+
+    before do
+      create(:permission, :edit, workgroup: 'sdr:editors', target_druid: druid)
+    end
+
+    it 'does not render the Admin section' do
+      get "/objects/#{druid}"
+
+      expect(response).to have_http_status(:ok)
+      expect(rendered_page).to have_no_css('h2', exact_text: 'Admin')
+      expect(rendered_page).to have_no_button('Decommission')
     end
   end
 

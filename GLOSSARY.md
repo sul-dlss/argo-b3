@@ -80,6 +80,9 @@ A message to a user about an event in work they started (e.g., a Multi-Item Depo
 ### Purge
 Permanently deleting an object from SDR, along with its Mutable Content and staged files. Only an object that has never been submitted for accessioning can be purged, which in practice means a first version. Unlike discarding a Draft, which returns the object to its last closed version, purging leaves no object behind.
 
+### Decommission
+Retiring a deposited Item at the request recorded in an SDRO JIRA ticket, which an admin enters: the Item is tagged `Ticket : SDRO-###`, and a new Version ("Decommissioned per SDRO-###") withdraws its Release Tags, removes it from its collections and removes its files, and makes it dark under the SDR Graveyard APO with that APO's defaults, then is deposited. Its files remain in Preservation. Unlike Purge, the object remains. An Item with a Draft or an active workflow can't be decommissioned, nor can one never deposited (purge it instead).
+
 ### Last Updated
 When, and by whom, an object was most recently registered, opened, updated, or closed. Other activity, such as accessioning or releasing, does not count.
 
