@@ -44,7 +44,8 @@ RSpec.describe 'Multi-select filter accessibility' do
     expect(page).to have_css('button[aria-label="Select all actions"]:focus')
 
     page.send_keys(:tab, :enter)
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count',
+                             text: "0 of #{BulkActions::FilterForm.all_action_types.size} selected")
     expect(page).to have_css('button[aria-label="Select all users"]', text: 'Select all')
   end
 end
