@@ -22,6 +22,26 @@ RSpec.describe TrackedDeposit do
       end
     end
 
+    context 'with additional recipients' do
+      let(:recipient) { create(:user) }
+      let(:other_recipient) { create(:user) }
+
+      it 'records the recipients, leaving out the depositing user' do
+        described_class.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [recipient, user])
+
+        expect(described_class.sole.recipients).to contain_exactly(recipient)
+      end
+
+      it 'replaces the recipients when the version is deposited again' do
+        described_class.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [recipient])
+        described_class.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [other_recipient, recipient])
+        expect(described_class.sole.recipients).to contain_exactly(recipient, other_recipient)
+
+        described_class.track!(druid: 'druid:bc123df4567', version: 2, user:)
+        expect(described_class.sole.recipients).to be_empty
+      end
+    end
+
     context 'when the version is tracked for a MID Item Deposit' do
       let(:item_deposit_action) { create(:item_deposit_action) }
 
@@ -176,11 +196,16 @@ RSpec.describe TrackedDeposit do
   end
 
   describe '#staging_failed!' do
-    let(:tracked_deposit) { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2) }
+    let(:user) { create(:user, name: 'Jane Stanford') }
+    let(:recipient) { create(:user) }
+    let(:tracked_deposit) do
+      described_class.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [recipient])
+      described_class.sole
+    end
 
     before { allow(Turbo::StreamsChannel).to receive(:broadcast_append_to) }
 
-    it 'records the failure and notifies the depositing user' do
+    it 'records the failure and notifies the depositing user and the additional recipients' do
       freeze_time do
         tracked_deposit.staging_failed!(title: 'The Gettysburg Address', error_summary: 'Staging failed.')
 
@@ -189,7 +214,25 @@ RSpec.describe TrackedDeposit do
       expect(Noticed::Event.sole).to be_a(DepositFailedNotifier)
       expect(Noticed::Event.sole.params).to include(druid: 'druid:bc123df4567', version: 2, cause: 'staging',
                                                     title: 'The Gettysburg Address',
-                                                    error_summary: 'Staging failed.')
+                                                    error_summary: 'Staging failed.',
+                                                    depositor_id: user.id, depositor_name: 'Jane Stanford')
+      expect(Noticed::Notification.pluck(:recipient_id)).to contain_exactly(user.id, recipient.id)
+    end
+
+    context "when a MID Item Deposit's object was deposited again with additional recipients" do
+      let(:tracked_deposit) do
+        described_class.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [recipient],
+                               item_deposit_action: create(:item_deposit_action))
+        described_class.sole
+      end
+
+      it 'notifies only the recipients, since the MID Item Deposit counts toward its Multi-Item Deposit' do
+        expect(tracked_deposit.staging_failed!(title: 'The Gettysburg Address', error_summary: 'Staging failed.'))
+          .to be false
+
+        expect(tracked_deposit.reload.staging_failed_at).to be_present
+        expect(Noticed::Notification.pluck(:recipient_id)).to eq([recipient.id])
+      end
     end
 
     context 'when notifying fails' do

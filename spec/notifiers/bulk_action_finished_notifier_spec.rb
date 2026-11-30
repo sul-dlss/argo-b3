@@ -35,7 +35,7 @@ RSpec.describe BulkActionFinishedNotifier do
         .with('notifications', user, target: 'toast-container', html: kind_of(String))
       toast = toast_html.sole
       expect(toast).to have_css('.toast.toast-disappear', text: 'Bulk action finished')
-      expect(toast).to have_link('Reindex completed.', href: "/bulk_actions/#{bulk_action.id}")
+      expect(toast).to have_link('Reindex completed.', href: "/bulk_actions/#{bulk_action.id}?notification=#{Noticed::Notification.sole.id}")
     end
   end
 
@@ -50,7 +50,8 @@ RSpec.describe BulkActionFinishedNotifier do
       toast = toast_html.sole
       expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'Bulk action finished with errors')
       expect(toast).to have_no_css('.toast-disappear')
-      expect(toast).to have_link('Reindex completed with 2 errors.', href: "/bulk_actions/#{bulk_action.id}")
+      expect(toast).to have_link('Reindex completed with 2 errors.',
+                                 href: "/bulk_actions/#{bulk_action.id}?notification=#{Noticed::Notification.sole.id}")
     end
   end
 

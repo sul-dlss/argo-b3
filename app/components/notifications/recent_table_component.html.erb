@@ -6,7 +6,7 @@
   <% notifications.each do |notification| %>
     <% table.with_row do %>
       <tr>
-        <td><%= link_to notification.subject_label, notification.subject_path %></td>
+        <td><%= link_to notification.subject_label, notification.notified_subject_path %></td>
         <td>
           <%= outcome_icon(notification) %><span class="fw-bold"><%= notification.title %></span>
           <% if notification.detail %>

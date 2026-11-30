@@ -45,13 +45,15 @@ RSpec.describe 'Notifications' do
     end
 
     it 'lists a notification without a record, about an item' do
-      DepositCompleteNotifier.with(druid: 'druid:bc123df4567', version: 2, title: 'The Gettysburg Address')
+      DepositCompleteNotifier.with(druid: 'druid:bc123df4567', version: 2, title: 'The Gettysburg Address',
+                                   depositor_id: user.id, depositor_name: user.name)
                              .deliver(user)
 
       get notifications_path
 
       rendered_page = Capybara.string(response.body)
-      expect(rendered_page).to have_link('The Gettysburg Address (bc123df4567)', href: '/objects/druid:bc123df4567')
+      expect(rendered_page).to have_link('The Gettysburg Address (bc123df4567)',
+                                         href: "/objects/druid:bc123df4567?notification=#{user.notifications.sole.id}")
       expect(rendered_page).to have_text('Version 2 was deposited.')
     end
 
@@ -66,7 +68,8 @@ RSpec.describe 'Notifications' do
       it 'lists their own notifications' do
         get notifications_path
 
-        expect(Capybara.string(response.body)).to have_link('Own', href: "/bulk_actions/#{bulk_action.id}")
+        expect(Capybara.string(response.body))
+          .to have_link('Own', href: "/bulk_actions/#{bulk_action.id}?notification=#{user.notifications.sole.id}")
       end
     end
   end

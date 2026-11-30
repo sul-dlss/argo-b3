@@ -23,9 +23,23 @@ class ApplicationController < ActionController::Base
     edit_content_path(druid, open_on: Contents::ManageFilesFlow::OPEN_ON_FIRST)
   end
 
+  # A user who followed a link from a Notification (e.g., as an additional recipient) is told what it was about.
   def deny_access
-    flash[:danger] = helpers.t('errors.not_authorized')
+    notification = notification_followed
+    flash[:danger] = if notification
+                       I18n.t('errors.not_authorized_notified', subject: notification.subject_label)
+                     else
+                       helpers.t('errors.not_authorized')
+                     end
     redirect_to main_app.root_path
+  end
+
+  # @return [Noticed::Notification, nil] the current user's Notification whose link was followed, if any
+  def notification_followed
+    notification_id = params[ApplicationNotifier::NOTIFICATION_PARAM]
+    return if notification_id.blank? || current_user.nil?
+
+    current_user.notifications.find_by(id: notification_id)
   end
 
   def forbidden_access

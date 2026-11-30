@@ -151,8 +151,8 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
     # Saving may have opened a new version, so track the version the form saved. Tracked before staging starts, so
     # that a staging failure can be reported for the Deposit.
     if deposit?
-      TrackedDeposit.track!(druid: content.druid, version: @contents_item_form.previous_cocina_object.version,
-                            user: current_user)
+      @contents_item_form.track_deposit!(druid: content.druid, user: current_user,
+                                         version: @contents_item_form.previous_cocina_object.version)
     end
     content.start_staging!(user: current_user, accession: deposit?)
     true
@@ -210,6 +210,7 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
 
   def render_step(cocina_object:, content:, status: :ok)
     set_structure_step(cocina_object:, content:) if @manage_files_flow.structure_step?
+    @recipient_options = @contents_item_form.recipient_options
     render @manage_files_flow.current_step, status:
   end
 

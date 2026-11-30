@@ -11,7 +11,7 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
   end
   let(:user) { multi_item_deposit_action.user }
   let(:path) { "/multi_item_deposit_actions/#{multi_item_deposit_action.id}" }
-  let(:url) { "http://example.com#{path}" }
+  let(:url) { "http://example.com#{path}?notification=#{Noticed::Notification.sole.id}" }
   let(:toast_html) { [] }
   let(:item_deposit_count) { 3 }
 
@@ -55,7 +55,8 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
     it 'broadcasts a disappearing toast linking to the Multi-Item Deposit' do
       toast = toast_html.sole
       expect(toast).to have_css('.toast.toast-disappear', text: 'File Check finished')
-      expect(toast).to have_link("File Check completed for #{multi_item_deposit_action.name}.", href: path)
+      expect(toast).to have_link("File Check completed for #{multi_item_deposit_action.name}.",
+                                 href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
 
     it 'enqueues the email for 10 minutes later' do
@@ -93,7 +94,7 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
       expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'File Check finished with errors')
       expect(toast).to have_no_css('.toast-disappear')
       expect(toast).to have_link("File Check found errors in 1 item of #{multi_item_deposit_action.name}.",
-                                 href: path)
+                                 href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
 
     it 'summarizes the errors in the detail' do

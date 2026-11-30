@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# Recurring job that follows each Tracked Deposit through accessioning, notifying the depositing user when it is
-# Complete, and when it goes from no Process in error for its version (in any workflow) to some. Tracking ends when
-# the Deposit is Complete, or silently when its version is no longer in flight (e.g., the object was purged or the
-# draft discarded). An error does not end tracking.
+# Recurring job that follows each Tracked Deposit through accessioning, notifying the depositing user (and the
+# additional recipients of a Single-Object Deposit) when it is Complete, and when it goes from no Process in error for
+# its version (in any workflow) to some. Tracking ends when the Deposit is Complete, or silently when its version is
+# no longer in flight (e.g., the object was purged or the draft discarded). An error does not end tracking.
 #
 # A MID Item Deposit never notifies on its own: its Process errors are recorded the same way, and once its Tracked
 # Deposits are polled, each Multi-Item Deposit that has settled since the last run notifies its owner
@@ -19,7 +19,7 @@ class PollTrackedDepositsJob < ApplicationJob
   BATCH_SIZE = 500
 
   def perform
-    TrackedDeposit.includes(:user).find_in_batches(batch_size: BATCH_SIZE) { |batch| poll(batch) }
+    TrackedDeposit.includes(:user, :recipients).find_in_batches(batch_size: BATCH_SIZE) { |batch| poll(batch) }
     MultiItemDepositAction.awaiting_settled_email.includes(:user).find_each do |multi_item_deposit_action|
       settle(multi_item_deposit_action, notifier: MultiItemDepositSettledNotifier) do
         notify_multi_item_deposit_settled(multi_item_deposit_action)
@@ -45,10 +45,10 @@ class PollTrackedDepositsJob < ApplicationJob
   end
 
   # A Complete MID Item Deposit or Bulk Action Object Deposit counts toward its Multi-Item Deposit's or Bulk Action's
-  # settling, rather than notifying.
+  # settling, rather than notifying, unless it has additional recipients (see TrackedDeposit#notified_users).
   # @return [Array<TrackedDeposit>] the other Complete Deposits
   def end_complete_group_deposits(tracked_deposits)
-    group_deposits, others = tracked_deposits.partition(&:settles_with_group?)
+    group_deposits, others = tracked_deposits.partition { |tracked_deposit| tracked_deposit.notified_users.empty? }
     group_deposits.each(&:destroy!)
     others
   end
@@ -84,8 +84,9 @@ class PollTrackedDepositsJob < ApplicationJob
 
   # Tracking ends only once the user is notified, so a failure to notify is retried by the next run.
   def notify_complete(tracked_deposit, title:)
-    DepositCompleteNotifier.with(druid: tracked_deposit.druid, version: tracked_deposit.version, title:)
-                           .deliver(tracked_deposit.user, queue: :real_time)
+    DepositCompleteNotifier.with(druid: tracked_deposit.druid, version: tracked_deposit.version, title:,
+                                 **tracked_deposit.depositor_params)
+                           .deliver(tracked_deposit.notified_users, queue: :real_time)
     tracked_deposit.destroy!
   rescue StandardError => e
     Rails.logger.error(e.full_message)
