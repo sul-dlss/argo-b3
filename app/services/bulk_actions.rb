@@ -197,6 +197,15 @@ module BulkActions # rubocop:disable Metrics/ModuleLength
     section: :modify_objects
   )
 
+  DECOMMISSION = register(
+    label: 'Decommission',
+    help_text: 'Make items dark, without files or collections, under the SDR Graveyard APO, and deposit them.',
+    job: BulkActions::DecommissionJob,
+    form: BulkActions::DecommissionForm,
+    section: :modify_objects,
+    admin_policy_rule: :decommission?
+  )
+
   REFRESH_METADATA = register(
     label: 'Refresh metadata from FOLIO',
     help_text: "Overwrite SDR descriptive metadata with the latest metadata from objects' FOLIO records.",

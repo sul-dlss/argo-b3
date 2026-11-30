@@ -7,6 +7,7 @@ class AdminPolicy < ApplicationPolicy
   skip_pre_check :allow_admins, only: %i[impersonate? stop_impersonating?]
 
   alias_rule :manage_permissions?, to: :admin?
+  alias_rule :decommission?, to: :admin?
 
   # can only start/update impersonating if an admin and not currently impersonating
   def impersonate?

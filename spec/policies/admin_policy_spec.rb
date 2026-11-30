@@ -12,6 +12,10 @@ RSpec.describe AdminPolicy do
       expect(policy.resolve_rule(:manage_permissions?)).to eq(:admin?)
     end
 
+    it 'resolves decommission? to admin?' do
+      expect(policy.resolve_rule(:decommission?)).to eq(:admin?)
+    end
+
     it 'resolves update_impersonation? to impersonate?' do
       expect(policy.resolve_rule(:update_impersonation?)).to eq(:impersonate?)
     end

@@ -28,6 +28,27 @@ RSpec.describe Sdr::AdministrativeTags do
     end
   end
 
+  describe '.create' do
+    let(:tags_client) { instance_double(Dor::Services::Client::AdministrativeTags, create: nil) }
+
+    it 'adds the tags' do
+      described_class.create(druid:, tags: ['Ticket : SDRO-123'])
+
+      expect(tags_client).to have_received(:create).with(tags: ['Ticket : SDRO-123'])
+    end
+
+    context 'when adding fails' do
+      before do
+        allow(tags_client).to receive(:create).and_raise(Dor::Services::Client::Error, 'Oops')
+      end
+
+      it 'raises an error' do
+        expect { described_class.create(druid:, tags: ['Ticket : SDRO-123']) }
+          .to raise_error(described_class::Error, 'Adding administrative tags failed: Oops')
+      end
+    end
+  end
+
   describe '.replace' do
     let(:tags_client) do
       instance_double(Dor::Services::Client::AdministrativeTags, replace: true, destroy: true,

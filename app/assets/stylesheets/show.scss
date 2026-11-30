@@ -235,7 +235,9 @@
   color: #ad4e00;
 }
 
-// The status box's Deposit dropdown form, wider than the box. It is narrower on small screens, so that it fits.
-.deposit-dropdown-menu {
+// The status box's Deposit dropdown form, wider than the box, and the left nav's Decommission dropdown form, wider
+// than the nav. They are narrower on small screens, so that they fit.
+.deposit-dropdown-menu,
+.decommission-dropdown-menu {
   width: min(40rem, calc(100vw - 2rem));
 }
