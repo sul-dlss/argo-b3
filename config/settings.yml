@@ -124,7 +124,8 @@ mount_locations:
   - /was_unaccessioned_data
 
 ur_apo_druid: 'druid:hv992ry2431'
-# Governs decommissioned items (see Sdr::DecommissionService).
+# Governs decommissioned items (see Sdr::DecommissionService). Prod's druid; other environments override it in
+# config/deploy.<env>.yml to match DSA's graveyard_admin_policy.druid there.
 graveyard_apo_druid: 'druid:kg712km1576'
 
 feature_flags:
