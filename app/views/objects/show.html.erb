@@ -94,7 +94,8 @@
         <% end %>
         <% if @solr_doc.item? && allowed_to?(:decommission?, nil, with: AdminPolicy) %>
           <% component.with_button(component_class: Show::DecommissionDropdownComponent, druid: @solr_doc.druid,
-                                   title: @solr_doc.title, object_status_presenter: @object_status_presenter) %>
+                                   title: @solr_doc.title, apo_druid: @cocina_object.administrative.hasAdminPolicy,
+                                   object_status_presenter: @object_status_presenter) %>
         <% end %>
       <% end %>
 

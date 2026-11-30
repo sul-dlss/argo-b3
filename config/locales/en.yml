@@ -1063,7 +1063,9 @@ en:
     label: "Decommission"
     cancel: "Cancel"
     confirm: "Decommission %{title}? It will be made dark, removed from its collections and releases, emptied of files, and governed by the SDR Graveyard APO. This cannot be undone."
-    unavailable: "Only a deposited item without a draft or an active workflow can be decommissioned."
+    unavailable:
+      decommissioned: "This item has already been decommissioned."
+      not_deposited: "Only a deposited item without a draft or an active workflow can be decommissioned."
     jira_ticket:
       label: "JIRA ticket"
       help_text: "The SDRO ticket recording the request (e.g., SDRO-123), added as a tag and to the version description."

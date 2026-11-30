@@ -3,15 +3,17 @@
 module Show
   # Component for the item page's admin-only Decommission dropdown: a form for the JIRA ticket, confirmed before
   # decommissioning (see Sdr::DecommissionService). Enabled only when the item is Deposited, so not while it has a
-  # Draft or an active workflow.
+  # Draft or an active workflow, and not decommissioned already (governed by the Graveyard APO).
   class DecommissionDropdownComponent < ApplicationComponent
     # @param druid [String] the druid of the item
     # @param title [String] the title of the item, named by the confirmation
+    # @param apo_druid [String] the druid of the item's governing APO
     # @param object_status_presenter [ObjectStatusPresenter] for the item's status
     # @param classes [String] classes for the dropdown (e.g., its spacing in Elements::ButtonListComponent)
-    def initialize(druid:, title:, object_status_presenter:, classes: [])
+    def initialize(druid:, title:, apo_druid:, object_status_presenter:, classes: [])
       @druid = druid
       @title = title
+      @apo_druid = apo_druid
       @object_status_presenter = object_status_presenter
       @classes = classes
       super()
@@ -24,7 +26,14 @@ module Show
     end
 
     def disabled?
-      @object_status_presenter.status != :deposited
+      unavailable_reason.present?
+    end
+
+    # @return [String, nil] why the item can't be decommissioned, if it can't
+    def unavailable_reason
+      return t('decommission.unavailable.decommissioned') if @apo_druid == Settings.graveyard_apo_druid
+
+      t('decommission.unavailable.not_deposited') unless @object_status_presenter.status == :deposited
     end
 
     def decommission_form
