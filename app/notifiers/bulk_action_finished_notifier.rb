@@ -25,7 +25,7 @@ class BulkActionFinishedNotifier < ApplicationNotifier
                   else
                     I18n.t('notifiers.bulk_action_finished.text', label: params[:label])
                   end
-      subject_link(link_text, subject_path)
+      subject_link(link_text)
     end
 
     def subject_label

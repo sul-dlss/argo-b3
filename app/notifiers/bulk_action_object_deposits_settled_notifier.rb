@@ -27,8 +27,7 @@ class BulkActionObjectDepositsSettledNotifier < ApplicationNotifier
     def text
       subject_link(I18n.t('notifiers.bulk_action_object_deposits_settled.text',
                           label: params[:label], count: params[:error_count],
-                          formatted_count: delimited(params[:error_count])),
-                   subject_path)
+                          formatted_count: delimited(params[:error_count])))
     end
 
     def subject_label

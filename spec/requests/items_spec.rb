@@ -665,6 +665,13 @@ RSpec.describe 'Items' do
 
         expect(TrackedDeposit.sole).to have_attributes(druid:, version: 1, user:)
       end
+
+      it 'tracks the additional recipients chosen for the deposit' do
+        recipient = create(:user)
+        patch "/items/#{druid}", params: { item: item_params.merge(recipient_ids: ['', recipient.id.to_s]), commit: }
+
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
+      end
     end
 
     context 'when depositing a later version with a new user version' do
@@ -835,6 +842,17 @@ RSpec.describe 'Items' do
         expect(Capybara.string(response.body)).to have_field('Version description')
         expect(Sdr::VersionService).not_to have_received(:open)
         expect(Sdr::Repository).not_to have_received(:update)
+      end
+
+      it 'keeps the chosen additional recipients' do
+        create(:user, name: 'Jane Stanford', email_address: 'jlstan@stanford.edu').tap do |recipient|
+          item_params[:recipient_ids] = [recipient.id.to_s]
+        end
+
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(Capybara.string(response.body))
+          .to have_select('Additional recipients', visible: :all, selected: ['Jane Stanford (jlstan)'])
       end
     end
 

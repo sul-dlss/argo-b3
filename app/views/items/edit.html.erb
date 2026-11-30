@@ -81,6 +81,7 @@
                                                                           mark_required: true)) do |pane| %>
         <%= render Edit::NewUserVersionComponent.new(form:) %>
         <%= render Edit::VersionDescriptionComponent.new(form:) %>
+        <%= render Edit::DepositRecipientsComponent.new(form:, options: @recipient_options) %>
         <%= render SdrViewComponents::Forms::InvalidFeedbackComponent.new(field_name: :content, form:, classes: 'mb-3') %>
 
         <% pane.with_footer do %>

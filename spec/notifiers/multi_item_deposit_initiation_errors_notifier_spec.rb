@@ -39,7 +39,7 @@ RSpec.describe MultiItemDepositInitiationErrorsNotifier do
       expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'Deposit Initiation found errors')
       expect(toast).to have_no_css('.toast-disappear')
       expect(toast).to have_link('Nothing in Multi-item deposit 1 was deposited because 2 items have errors.',
-                                 href: path)
+                                 href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
   end
 

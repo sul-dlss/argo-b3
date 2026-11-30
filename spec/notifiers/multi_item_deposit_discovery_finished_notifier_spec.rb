@@ -39,7 +39,7 @@ RSpec.describe MultiItemDepositDiscoveryFinishedNotifier do
         .with('notifications', user, target: 'toast-container', html: kind_of(String))
       toast = toast_html.sole
       expect(toast).to have_css('.toast.toast-disappear', text: 'Discovery finished')
-      expect(toast).to have_link('Discovery completed for Multi-item deposit 1.', href: path)
+      expect(toast).to have_link('Discovery completed for Multi-item deposit 1.', href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
   end
 
@@ -50,7 +50,8 @@ RSpec.describe MultiItemDepositDiscoveryFinishedNotifier do
       toast = toast_html.sole
       expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'Discovery finished with errors')
       expect(toast).to have_no_css('.toast-disappear')
-      expect(toast).to have_link('Discovery found errors in 1,200 items of Multi-item deposit 1.', href: path)
+      expect(toast).to have_link('Discovery found errors in 1,200 items of Multi-item deposit 1.',
+                                 href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
 
     it 'summarizes the errors in the detail' do

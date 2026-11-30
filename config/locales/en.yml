@@ -37,6 +37,7 @@ en:
       date_time: "%Y-%m-%d %H:%M:%S PT"
   errors:
     not_authorized: 'You are not authorized to perform the requested action.'
+    not_authorized_notified: "You were notified about %{subject}, but you don't have permission to view it. Ask SDR support for access."
     content_busy: 'Files are being staged, discovered, or structured'
     object_permission:
       duplicate: 'already has this permission'
@@ -195,6 +196,10 @@ en:
       waiting: "Retrying process."
   edit:
     cancel_confirm: 'Are you sure you want to leave this page? Your changes will not be saved.'
+    deposit_recipients:
+      label: 'Additional recipients'
+      help_text: 'Other Argo users to notify when this deposit completes or fails. Being notified does not give them access to the object.'
+      placeholder: 'Search by name or SUNet ID'
     agreements:
       edit:
         title: "Edit agreement"

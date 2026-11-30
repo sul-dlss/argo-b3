@@ -61,7 +61,7 @@ class MultiItemDepositFileCheckFinishedNotifier < ApplicationNotifier
                   else
                     I18n.t('notifiers.multi_item_deposit_file_check_finished.text', name: params[:name])
                   end
-      subject_link(link_text, subject_path)
+      subject_link(link_text)
     end
 
     def subject_label

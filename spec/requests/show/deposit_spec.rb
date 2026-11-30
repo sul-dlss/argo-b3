@@ -33,6 +33,14 @@ RSpec.describe 'Deposit' do
         expect(TrackedDeposit.sole).to have_attributes(druid:, version: 2, user:)
       end
 
+      it 'tracks the additional recipients chosen for the deposit' do
+        recipient = create(:user)
+        post deposit_object_path(druid), params: { deposit: { version_description: 'Fixed the title',
+                                                              recipient_ids: ['', recipient.id.to_s] } }
+
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
+      end
+
       context 'when a Turbo request' do
         it 'shows the toast and refreshes the page with a turbo stream' do
           post deposit_object_path(druid), params:,
