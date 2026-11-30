@@ -8,7 +8,7 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   PER_PAGE = 20
 
   before_action :set_multi_item_deposit_action, only: %i[edit update destroy structural_metadata_csv_template
-                                                         discovery_report structure_report]
+                                                         discovery_report structure_report structural_csv]
   before_action :set_structure_summary, only: %i[edit update]
   skip_verify_authorized only: %i[index]
 
@@ -128,6 +128,20 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
               type: 'text/csv', filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_structure_report.csv"
   end
 
+  # The structural metadata CSV of the structure built by checking files (structuring), which can be uploaded again.
+  def structural_csv
+    authorize! @multi_item_deposit_action, to: :edit?
+
+    # As for the discovery report, a stale tab may link to it while checking is rerunning.
+    if @multi_item_deposit_action.structuring_completed_at.blank?
+      return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
+    end
+
+    send_data StructuralCsv::MultiItemDepositExport.as_csv(multi_item_deposit_action: @multi_item_deposit_action),
+              type: 'text/csv',
+              filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_structural_metadata.csv"
+  end
+
   private
 
   def update_discovery
@@ -226,7 +240,8 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   def saved_manifest_params
     return {} unless @multi_item_deposit_action.manifest_source_upload?
 
-    { manifest_csv: @multi_item_deposit_action.manifest_csv }
+    { manifest_csv: @multi_item_deposit_action.manifest_csv,
+      manifest_filename: @multi_item_deposit_action.manifest_filename }
   end
 
   def filter_form_params
@@ -242,7 +257,8 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   def saved_structural_metadata_csv_params
     return {} unless @multi_item_deposit_action.structural_metadata_csv_source_upload?
 
-    { structural_metadata_csv: @multi_item_deposit_action.structural_metadata_csv }
+    { structural_metadata_csv: @multi_item_deposit_action.structural_metadata_csv,
+      structural_metadata_csv_filename: @multi_item_deposit_action.structural_metadata_csv_filename }
   end
 
   def structure_form_params

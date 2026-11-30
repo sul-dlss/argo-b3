@@ -498,6 +498,23 @@ en:
         not_editable: 'This object is not editable.'
       errors:
         save_failed: 'The APO defaults could not be applied. Try again, or contact SDR support if the problem continues.'
+    object_folio_refreshes:
+      new:
+        title: 'Refresh from FOLIO'
+        default_version_description: 'Refresh from FOLIO'
+        title_unavailable: "The FOLIO record couldn't be retrieved. Try again, or contact SDR support if the problem continues."
+        buttons:
+          deposit: 'Refresh from FOLIO and deposit'
+          draft: 'Refresh from FOLIO and save as draft'
+      toasts:
+        deposit: 'Description refreshed from FOLIO and deposit started.'
+        draft: 'Description refreshed from FOLIO.'
+      warnings:
+        not_editable: 'This object is not editable.'
+        not_refreshable: 'This object has no FOLIO Instance HRID to refresh from.'
+      errors:
+        not_deposited: "Description refreshed from FOLIO, but the deposit couldn't be started (%{message}). Try depositing again, or contact SDR support if the problem continues."
+        save_failed: "The description couldn't be refreshed from FOLIO. Try again, or contact SDR support if the problem continues."
     item_text_extractions:
       new:
         title: 'Extract text'
@@ -508,6 +525,8 @@ en:
       toasts:
         deposit: 'Text extraction started.'
         draft: 'Text extraction will run when the item is deposited.'
+      warnings:
+        not_editable: 'Item is not editable.'
       errors:
         save_failed: 'Text extraction could not be started. Try again, or contact SDR support if the problem continues.'
     items:
@@ -737,14 +756,24 @@ en:
           heading: "Results of checking manifest"
         structure_results:
           heading: "Results of checking files"
+          download_structural_metadata: "Download structural metadata"
         text_extraction:
           ocr_heading: "For book, image, or document/PDF content types"
           speech_to_text_heading: "For media content types"
         discovery_errors_alert:
           title: "We found errors with the manifest."
-          body: 'Please fix your manifest and / or files and click "%{discover_label}" again.'
+          body: 'Fix the errors listed below and click "%{discover_label}" again.'
         no_discovery_errors_alert:
           title: "No errors with manifest"
+          body: 'Click "%{next_label}" to proceed.'
+        structure_errors_alert:
+          title: "We found errors with the files and/or structural metadata CSV."
+          body: >-
+            Fix the errors listed below and click "%{build_structure_label}" again.
+            If you have edited the files in the mount location or Globus, click "%{previous_label}" and
+            run "%{discover_label}" again before proceeding to "%{build_structure_label}".
+        no_structure_errors_alert:
+          title: "No errors with files or structural metadata CSV"
           body: 'Click "%{next_label}" to proceed.'
       fields:
         description:
@@ -768,7 +797,9 @@ en:
           placeholder: "Start typing a mount..."
         manifest_file:
           label: "Upload manifest file"
-          retained: "A manifest has been uploaded. Choose a file to replace it."
+          retained_html: "Last checked manifest: <strong>%{filename}</strong>. Choose a file to replace it."
+          validations:
+            blank: "Upload a manifest file."
         manifest_source:
           label: "Upload manifest"
           mount:
@@ -796,7 +827,7 @@ en:
             required: "A structural metadata CSV is required for media items"
         structural_metadata_csv_file:
           label: "Upload structural metadata CSV"
-          retained: "A structural metadata CSV has been uploaded. Choose a file to replace it."
+          retained_html: "Last checked structural metadata CSV: <strong>%{filename}</strong>. Choose a file to replace it."
           template: "Download structural metadata template CSV"
         version_description:
           help_text: "The version description will only be applied to items that do not already have one."
@@ -850,17 +881,17 @@ en:
       completed: 'Completed %{completed_at}'
       content_types: 'Content types'
       download_report: 'Download report'
-      error_count: '# of errors'
+      error_count: 'Number with errors'
       heading: 'Summary'
-      item_count: '# of items'
+      item_count: 'Number of items'
     structure_summary:
       download_report: 'Download report'
-      error_count: '# with errors'
+      error_count: 'Number with errors'
       file_count_and_size:
         one: '%{file_count} file / %{size}'
         other: '%{file_count} files / %{size}'
       heading: 'Summary'
-      item_count: '# of items'
+      item_count: 'Number of items'
       mime_types_label: 'MIME types:'
       started: 'Started %{started_at}'
       total_size: 'Total size'
@@ -922,6 +953,7 @@ en:
         not_closeable: 'The open version cannot be closed for this object'
         unexpected: 'An unexpected error occurred while checking the deposit. Contact SDR support for assistance.'
         deposit_failed: 'An unexpected error occurred while depositing. Contact SDR support for assistance.'
+        deposit_abandoned: 'The deposit stopped before it was complete: the draft was discarded or the object purged.'
       toasts:
         started: 'Deposit started'
   dashboard:
@@ -1088,6 +1120,12 @@ en:
       text: 'Version %{version} of %{label} was deposited.'
       subject_label: '%{title} (%{bare_druid})'
       detail: 'Version %{version} was deposited.'
+    deposit_failed:
+      title: 'Deposit failed'
+      text: 'Version %{version} of %{label} failed to deposit.'
+      subject_label: '%{title} (%{bare_druid})'
+      staging_failed: 'Staging failed. %{reason}'
+      process_errors: '%{errors}. Retry the process from the item page, or contact SDR support at %{email} for assistance.'
     bulk_action_finished:
       title: 'Bulk action finished'
       title_with_errors: 'Bulk action finished with errors'
@@ -1097,6 +1135,15 @@ en:
         other: '%{label} completed with %{count} errors.'
       subject_label: '%{label} (%{description})'
       detail_with_errors: '%{failure_count} of %{total_count} objects failed.'
+    bulk_action_object_deposits_settled:
+      title: 'Bulk action object deposits finished with errors'
+      text:
+        one: 'Objects deposited by %{label} finished with errors in 1 object.'
+        other: 'Objects deposited by %{label} finished with errors in %{formatted_count} objects.'
+      subject_label: '%{label} (%{description})'
+      detail:
+        one: '1 object has errors.'
+        other: '%{formatted_count} objects have errors.'
     multi_item_deposit_discovery_finished:
       title: 'Discovery finished'
       title_with_errors: 'Discovery finished with errors'
@@ -1117,6 +1164,16 @@ en:
       detail_with_errors:
         one: '1 item has errors.'
         other: '%{formatted_count} items have errors.'
+    multi_item_deposit_settled:
+      title: 'Multi-item deposit complete'
+      title_with_errors: 'Multi-item deposit completed with errors'
+      text: 'All items of %{name} were deposited.'
+      text_with_errors:
+        one: '%{name} completed with errors in 1 item.'
+        other: '%{name} completed with errors in %{formatted_count} items.'
+      detail_with_errors:
+        one: '1 of %{formatted_total_count} items has errors.'
+        other: '%{formatted_count} of %{formatted_total_count} items have errors.'
     multi_item_deposit_initiation_errors:
       title: 'Deposit Initiation found errors'
       text:

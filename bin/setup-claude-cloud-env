@@ -3,14 +3,15 @@
 # installs Matt Pocock's skills (mattpocock/skills) for Claude Code, installs
 # prebuilt Ruby and Node at the versions named in the Dockerfile, installs
 # playwright-cli for screencasts and a ChromeDriver matching Chrome, prepares the
-# development and parallel test databases, and starts the Solr containers.
+# development and parallel test databases, and starts the Solr containers and the
+# rest of the local stack (DSA, SURI, Redis) so the app can run with bin/dev.
 #
 # Call it from the cloud environment's setup script, which starts one directory
 # above the repository:
 #   cd argo-b3 && bin/setup-claude-cloud-env
 #
 # A resumed session skips this script, so .claude/hooks/session-start.sh restarts
-# Postgres, Docker, and the Solr containers; keep its service list in sync.
+# Postgres, Docker, and the containers; keep its service lists in sync.
 #
 # The environment's network access must explicitly allow:
 #   *.github.com      Matt Pocock's skills, prebuilt Ruby (ruby/ruby-builder releases),
@@ -35,6 +36,8 @@ export PATH="$bin_dir:$PATH"
 # Matches bin/parallel_rspec: one test database and Solr per process.
 parallel_processes=4
 solr_services=(solr solr-test1 solr-test2 solr-test3 solr-test4)
+# The rest of the local stack, for running the app; Postgres runs natively instead of db.
+app_services=(redis suri dor-services-app)
 
 step() { printf '\n== %s ==\n' "$*"; }
 
@@ -159,6 +162,14 @@ step "Starting Postgres"
 service postgresql start
 wait_for "Postgres" 30 pg_isready --host localhost
 su postgres --command "psql --quiet --command \"ALTER USER postgres PASSWORD 'postgres'\""
+# DSA and SURI run in containers (compose.cloud.yaml) and use this Postgres, so
+# listen on the Docker network too and accept password logins from it.
+su postgres --command "psql --quiet --command \"ALTER SYSTEM SET listen_addresses = '*'\""
+hba_file="$(su postgres --command "psql --tuples-only --no-align --command 'SHOW hba_file'")"
+docker_hba_line='host all all 172.16.0.0/12 scram-sha-256'
+grep -qxF "$docker_hba_line" "$hba_file" || echo "$docker_hba_line" >> "$hba_file"
+service postgresql restart
+wait_for "Postgres" 30 pg_isready --host localhost
 
 step "Running bin/setup"
 bin/setup --skip-server
@@ -185,5 +196,11 @@ docker compose up --detach --build "${solr_services[@]}"
 for port in 8983 8984 8985 8986 8987; do
   wait_for "Solr on port $port" 120 curl -fsS "http://localhost:$port/solr/argo/admin/ping"
 done
+
+# For running the app (bin/dev, e.g. for screencasts); specs don't need them.
+step "Starting DSA, SURI, and Redis containers"
+docker compose -f compose.yaml -f compose.cloud.yaml up --detach --no-deps "${app_services[@]}"
+wait_for "DSA on port 3003" 180 curl -fsS --noproxy '*' http://localhost:3003/status
+wait_for "SURI on port 3002" 120 curl -fsS --noproxy '*' http://localhost:3002/
 
 step "Done"

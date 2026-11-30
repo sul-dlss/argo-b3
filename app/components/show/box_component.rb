@@ -19,6 +19,13 @@ module Show
 
     attr_reader :heading, :heading_level
 
+    # Overridden by subclasses (e.g., Show::CompactBoxComponent) to style the body and heading.
+    def body_classes = nil
+
+    def heading_classes(*base)
+      merge_classes(*base)
+    end
+
     def classes
       merge_classes('border object-type-border object-type-bg-light', *Array(@classes))
     end
