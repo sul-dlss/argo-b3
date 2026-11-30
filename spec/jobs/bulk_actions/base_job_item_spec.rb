@@ -213,6 +213,16 @@ RSpec.describe BulkActions::BaseJobItem do
 
         expect(TrackedDeposit.sole).to have_attributes(druid:, version: 2, user:, bulk_action:)
       end
+
+      it 'reports a failure to track it, still logging the deposit' do
+        allow(TrackedDeposit).to receive(:track!).and_raise(ActiveRecord::ConnectionNotEstablished)
+        allow(Honeybadger).to receive(:notify)
+
+        bulk_action_item.deposit_if_needed!
+
+        expect(Honeybadger).to have_received(:notify).with(an_instance_of(ActiveRecord::ConnectionNotEstablished))
+        expect(job).to have_received(:log).with('Closed version')
+      end
     end
 
     context 'when depositing starts an assembly workflow' do
