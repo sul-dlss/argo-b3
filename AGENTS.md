@@ -21,6 +21,7 @@ Argo-B3 is a Rails application supporting the management of digital objects in t
 ## Testing notes
 
 - In a new git worktree, run `bin/setup-worktree` before specs or linters (it copies gitignored local files, installs JS dependencies, and builds CSS). Run its dev server with `PORT=<free port> bin/dev`.
+- In a Claude Code cloud session, the setup script and session-start hook start the local stack, with Postgres running natively rather than in the `db` container. Don't run a plain `docker compose up`: it also starts `db`, which conflicts with the native Postgres, and pulls images the session doesn't have. If DSA doesn't answer (`curl --noproxy '*' localhost:3003/status`), run `docker compose -f compose.yaml -f compose.cloud.yaml up --detach --no-deps redis suri dor-services-app`.
 - Run only the specs relevant to the change (`bin/rspec <files>`); for broad or full runs use `bin/parallel_rspec`. Set `COVERAGE=false` to drop SimpleCov output.
 
 ## Integration tests
