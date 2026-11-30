@@ -101,6 +101,41 @@ RSpec.describe BulkAction do
       expect(Noticed::Event.count).to eq(0)
       expect(Noticed::Notification.count).to eq(0)
     end
+
+    it 'ends tracking of its Bulk Action Object Deposits' do
+      create(:tracked_deposit, bulk_action:)
+
+      bulk_action.destroy!
+
+      expect(TrackedDeposit.count).to eq(0)
+    end
+  end
+
+  describe '.awaiting_settled_email' do
+    let(:bulk_actions) do
+      {
+        awaiting: create(:bulk_action, status: 'completed'),
+        cancelled: create(:bulk_action, status: 'cancelled'),
+        running: create(:bulk_action, status: 'started'),
+        emailed: create(:bulk_action, status: 'completed', settled_email_sent_at: 1.minute.ago),
+        without_deposits: create(:bulk_action, status: 'completed')
+      }
+    end
+
+    let(:druids) { %w[druid:bc123df4567 druid:cd234fg5678 druid:df345gh6789 druid:fg456hj7890] }
+
+    before do
+      bulk_actions.except(:without_deposits).values.zip(druids).each do |bulk_action, druid|
+        create(:tracked_deposit, druid:, bulk_action:)
+      end
+    end
+
+    after { bulk_actions.each_value(&:remove_output_directory!) }
+
+    it 'returns the finished Bulk Actions with tracked Deposits that have not had a settled email' do
+      expect(described_class.awaiting_settled_email).to contain_exactly(bulk_actions[:awaiting],
+                                                                        bulk_actions[:cancelled])
+    end
   end
 
   describe '.enqueue_job' do

@@ -145,7 +145,9 @@ CREATE TABLE public.bulk_actions (
     druid_count_total integer DEFAULT 0 NOT NULL,
     status character varying DEFAULT 'created'::character varying NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    user_id bigint NOT NULL
+    user_id bigint NOT NULL,
+    settled_at timestamp(6) without time zone,
+    settled_email_sent_at timestamp(6) without time zone
 );
 
 
@@ -735,7 +737,8 @@ CREATE TABLE public.tracked_deposits (
     updated_at timestamp(6) without time zone NOT NULL,
     staging_failed_at timestamp(6) without time zone,
     process_errored_at timestamp(6) without time zone,
-    item_deposit_action_id bigint
+    item_deposit_action_id bigint,
+    bulk_action_id bigint
 );
 
 
@@ -1318,6 +1321,13 @@ CREATE UNIQUE INDEX index_pinned_tags_on_user_id_and_tag ON public.pinned_tags U
 
 
 --
+-- Name: index_tracked_deposits_on_bulk_action_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tracked_deposits_on_bulk_action_id ON public.tracked_deposits USING btree (bulk_action_id);
+
+
+--
 -- Name: index_tracked_deposits_on_druid_and_version; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1383,6 +1393,14 @@ ALTER TABLE ONLY public.pinned_objects
 
 ALTER TABLE ONLY public.item_deposit_actions
     ADD CONSTRAINT fk_rails_52fa2012d3 FOREIGN KEY (multi_item_deposit_action_id) REFERENCES public.multi_item_deposit_actions(id);
+
+
+--
+-- Name: tracked_deposits fk_rails_70d7caf4a7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposits
+    ADD CONSTRAINT fk_rails_70d7caf4a7 FOREIGN KEY (bulk_action_id) REFERENCES public.bulk_actions(id) ON DELETE CASCADE;
 
 
 --
@@ -1488,6 +1506,7 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130120000'),
 ('20261125220000'),
 ('20261125210000'),
 ('20261125140000'),

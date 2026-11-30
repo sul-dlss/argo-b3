@@ -3,7 +3,7 @@
 # Model for a Multi-Item Deposit: a user-run deposit of many Items, carried out in steps.
 # A step is complete when its *_completed_at is set (by its state machine's transition);
 # failures are recorded on the ItemDepositActions.
-class MultiItemDepositAction < ApplicationRecord
+class MultiItemDepositAction < ApplicationRecord # rubocop:disable Metrics/ClassLength
   include Settleable
 
   belongs_to :user

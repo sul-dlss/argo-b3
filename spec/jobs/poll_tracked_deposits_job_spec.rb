@@ -603,4 +603,188 @@ RSpec.describe PollTrackedDepositsJob do
       end
     end
   end
+
+  describe 'Bulk Action Object Deposits' do
+    let(:bulk_action) { create(:bulk_action, action_type: 'redeposit', user:, status: 'completed') }
+    let(:druids) { %w[druid:bc123df4567 druid:cd234fg5678] }
+    let(:solr_docs) { druids.map { |druid| { 'id' => druid } } }
+    let(:statuses) { druids.index_with { version_status(version: 2, accessioning: true) } }
+
+    before do
+      druids.each { |druid| create(:tracked_deposit, druid:, version: 2, user:, bulk_action:) }
+      allow(objects_client).to receive(:statuses) { statuses.slice(*druids) }
+    end
+
+    after { bulk_action.remove_output_directory! }
+
+    def complete(druid)
+      statuses[druid] = version_status(version: 2)
+    end
+
+    def fail_process(druid)
+      process_errors[druid] = ['accessionWF:shelve:failed']
+    end
+
+    def retry_process(druid)
+      process_errors[druid] = []
+      TrackedDeposit.process_retried!(druid:)
+    end
+
+    def poll
+      perform_enqueued_jobs(except: Noticed::DeliveryMethods::Email) { described_class.perform_now }
+    end
+
+    def send_due_emails
+      perform_enqueued_jobs(only: Noticed::DeliveryMethods::Email)
+    end
+
+    def emails
+      ActionMailer::Base.deliveries
+    end
+
+    context 'when every Bulk Action Object Deposit is Complete' do
+      before do
+        druids.each { |druid| complete(druid) }
+        poll
+      end
+
+      it 'notifies nothing and ends their tracking' do
+        expect(user.notifications).to be_empty
+        expect(TrackedDeposit.count).to eq(0)
+      end
+    end
+
+    context 'when an early Bulk Action Object Deposit is In Error' do
+      before do
+        fail_process('druid:bc123df4567')
+        poll
+      end
+
+      it 'does not notify, even of the Deposit on its own' do
+        expect(user.notifications).to be_empty
+        expect(bulk_action.reload.settled_at).to be_nil
+      end
+    end
+
+    context 'when the Bulk Action is still running' do
+      before do
+        bulk_action.started!
+        fail_process('druid:bc123df4567')
+        complete('druid:cd234fg5678')
+        poll
+      end
+
+      it 'does not notify, since it may deposit more objects' do
+        expect(user.notifications).to be_empty
+      end
+    end
+
+    context 'when the last Bulk Action Object Deposit is Complete and another is In Error' do
+      before do
+        fail_process('druid:bc123df4567')
+        poll
+        complete('druid:cd234fg5678')
+        poll
+      end
+
+      it 'notifies the owner with a red toast and an inbox entry immediately' do
+        notification = user.notifications.sole
+        expect(notification).to be_a(BulkActionObjectDepositsSettledNotifier::Notification)
+        expect(notification.record).to eq(bulk_action)
+        expect(notification.params).to include(label: 'Redeposit', error_count: 1)
+        expect(toast_html.sole).to have_css('.toast .bg-stanford-digital-red',
+                                            text: 'Bulk action object deposits finished with errors')
+        expect(toast_html.sole).to have_link('Objects deposited by Redeposit finished with errors in 1 object.',
+                                             href: "/bulk_actions/#{bulk_action.id}")
+      end
+
+      it 'emails 10 minutes after settling, then no longer notifies of settling' do
+        expect(emails).to be_empty
+        expect(Noticed::DeliveryMethods::Email).to have_been_enqueued.at(be_within(5.seconds).of(10.minutes.from_now))
+
+        travel 10.minutes
+        send_due_emails
+
+        expect(emails.sole.subject).to eq("SDR bulk action #{bulk_action.id} object deposits finished with errors")
+        expect(bulk_action.reload.settled_email_sent_at).to be_present
+
+        retry_process('druid:bc123df4567')
+        fail_process('druid:bc123df4567')
+        poll
+
+        expect(user.notifications.count).to eq(1)
+      end
+
+      it 'cancels the email when the errored Deposit is Complete by the next poll, as after a retry outside Argo-B3' do
+        complete('druid:bc123df4567')
+        poll
+        travel 10.minutes
+        send_due_emails
+
+        expect(emails).to be_empty
+        expect(bulk_action.reload.settled_at).to be_nil
+        expect(BulkAction.awaiting_settled_email).to be_empty
+      end
+    end
+
+    describe 'retrying within the 10 minutes' do
+      before do
+        fail_process('druid:bc123df4567')
+        complete('druid:cd234fg5678')
+        poll
+        travel 5.minutes
+        retry_process('druid:bc123df4567')
+      end
+
+      it 'cancels the email, and notifies afresh when they settle with errors again' do
+        poll
+        travel 5.minutes
+        send_due_emails
+
+        expect(emails).to be_empty
+
+        fail_process('druid:bc123df4567')
+        poll
+
+        expect(user.notifications.count).to eq(2)
+        travel 10.minutes
+        send_due_emails
+
+        expect(emails.count).to eq(1)
+      end
+
+      it 'cancels the email, and notifies nothing when the retried Deposit is Complete' do
+        complete('druid:bc123df4567')
+        poll
+        travel 10.minutes
+        send_due_emails
+
+        expect(emails).to be_empty
+        expect(user.notifications.count).to eq(1)
+        expect(TrackedDeposit.count).to eq(0)
+      end
+    end
+
+    context 'when notifying fails' do
+      before do
+        fail_process('druid:bc123df4567')
+        complete('druid:cd234fg5678')
+        allow(Honeybadger).to receive(:notify)
+      end
+
+      it 'undoes settling, so the next run notifies' do
+        allow(BulkActionObjectDepositsSettledNotifier).to receive(:with)
+          .and_raise(ActiveRecord::ConnectionNotEstablished)
+        poll
+
+        expect(bulk_action.reload.settled_at).to be_nil
+        expect(Honeybadger).to have_received(:notify)
+
+        allow(BulkActionObjectDepositsSettledNotifier).to receive(:with).and_call_original
+        poll
+
+        expect(user.notifications.count).to eq(1)
+      end
+    end
+  end
 end

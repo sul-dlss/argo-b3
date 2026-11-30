@@ -3,7 +3,8 @@
 # Emails Notifications to their recipients. Delivered by the Notifiers' `deliver_by :email`, which passes the
 # Notification's record and recipient, along with the Notifier's params, as the mailer's params.
 class NotificationMailer < ApplicationMailer
-  # The most errors listed in an email; the rest are in the File Check report, linked from the Multi-Item Deposit.
+  # The most errors (or objects with errors) listed in an email; the rest are in the File Check report, linked from
+  # the Multi-Item Deposit, or are found by searching for objects with errors.
   MAX_LISTED_ERRORS = 100
 
   def multi_item_deposit_file_check_finished
@@ -23,6 +24,18 @@ class NotificationMailer < ApplicationMailer
     @deposit_label = deposit_label
 
     mail to: params[:recipient].email_address, subject: settled_subject
+  end
+
+  def bulk_action_object_deposits_settled
+    @bulk_action = params[:record]
+    # Counted when sent, as are the listed druids, since an errored deposit may have ended since settling (e.g., the
+    # draft was discarded).
+    @error_count = bulk_action_deposits_in_error.count
+    @bulk_action_label = bulk_action_label
+    @listed_druids = bulk_action_deposits_in_error.order(:druid).limit(MAX_LISTED_ERRORS).pluck(:druid)
+    @unlisted_count = @error_count - @listed_druids.size
+
+    mail to: params[:recipient].email_address, subject: bulk_action_object_deposits_settled_subject
   end
 
   def deposit_failed
@@ -73,6 +86,20 @@ class NotificationMailer < ApplicationMailer
     label = "SDR multi-item deposit #{@multi_item_deposit_action.id}"
     description = @multi_item_deposit_action.description
     description.present? ? "#{label} (#{description})" : label
+  end
+
+  # @return [String] the Bulk Action's label, followed by its description if it has one
+  def bulk_action_label
+    [@bulk_action.label, @bulk_action.description.presence].compact.join(': ')
+  end
+
+  def bulk_action_object_deposits_settled_subject
+    prefix = @bulk_action.description.present? ? "#{@bulk_action.description} " : ''
+    "#{prefix}SDR bulk action #{@bulk_action.id} object deposits finished with errors"
+  end
+
+  def bulk_action_deposits_in_error
+    @bulk_action.tracked_deposits.in_error
   end
 
   # @return [String] the Multi-Item Deposit's description and a space, or nothing if it has no description

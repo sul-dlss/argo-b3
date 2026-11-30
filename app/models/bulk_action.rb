@@ -2,8 +2,12 @@
 
 # Model for tracking a bulk action.
 class BulkAction < ApplicationRecord
+  include Settleable
+
   belongs_to :user
   has_many :noticed_events, as: :record, dependent: :destroy, class_name: 'Noticed::Event'
+  # Its Bulk Action Object Deposits; the database deletes them with it, ending their tracking.
+  has_many :tracked_deposits, dependent: nil
 
   enum :status, {
     created: 'created',
@@ -30,6 +34,15 @@ class BulkAction < ApplicationRecord
   FILTER_STATUSES = DISPLAY_STATUSES.except('cancelling').freeze
 
   delegate :exports, :label, to: :bulk_action_config
+
+  # Bulk Actions that have finished running and that still notify when their Bulk Action Object Deposits settle,
+  # since no settled email has gone out: those with Bulk Action Object Deposits still tracked, or settled ones (whose
+  # last tracked ones may since have become Complete). Once every one is Complete, none is tracked.
+  scope :awaiting_settled_email, lambda {
+    awaiting = where(status: %w[completed cancelled], settled_email_sent_at: nil)
+    awaiting.where(id: TrackedDeposit.where.not(bulk_action_id: nil).select(:bulk_action_id))
+            .or(awaiting.where.not(settled_at: nil))
+  }
 
   # @param filter_statuses [Array<String>] keys of FILTER_STATUSES (others are ignored)
   # @return [ActiveRecord::Relation] the bulk actions with any of the filter statuses
@@ -69,6 +82,14 @@ class BulkAction < ApplicationRecord
     return 'processing' unless completed?
 
     druid_count_fail.positive? ? 'completed_with_errors' : 'completed'
+  end
+
+  # Once no Bulk Action Object Deposit is tracked, every one is Complete (e.g., after a retry outside Argo-B3), so
+  # they are no longer settled with errors, and a pending email is cancelled.
+  def record_settling!
+    return super if tracked_deposits.exists?
+
+    update!(settled_at: nil) if settled_at
   end
 
   def bulk_action_config

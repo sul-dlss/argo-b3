@@ -1113,6 +1113,15 @@ en:
         other: '%{label} completed with %{count} errors.'
       subject_label: '%{label} (%{description})'
       detail_with_errors: '%{failure_count} of %{total_count} objects failed.'
+    bulk_action_object_deposits_settled:
+      title: 'Bulk action object deposits finished with errors'
+      text:
+        one: 'Objects deposited by %{label} finished with errors in 1 object.'
+        other: 'Objects deposited by %{label} finished with errors in %{formatted_count} objects.'
+      subject_label: '%{label} (%{description})'
+      detail:
+        one: '1 object has errors.'
+        other: '%{formatted_count} objects have errors.'
     multi_item_deposit_discovery_finished:
       title: 'Discovery finished'
       title_with_errors: 'Discovery finished with errors'
