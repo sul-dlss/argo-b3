@@ -132,9 +132,8 @@ RSpec.describe BulkAction do
 
     after { bulk_actions.each_value(&:remove_output_directory!) }
 
-    it 'returns the finished Bulk Actions with tracked Deposits that have not had a settled email' do
-      expect(described_class.awaiting_settled_email).to contain_exactly(bulk_actions[:awaiting],
-                                                                        bulk_actions[:cancelled])
+    it 'returns the completed Bulk Actions with tracked Deposits that have not had a settled email' do
+      expect(described_class.awaiting_settled_email).to contain_exactly(bulk_actions[:awaiting])
     end
   end
 

@@ -35,11 +35,11 @@ class BulkAction < ApplicationRecord
 
   delegate :exports, :label, to: :bulk_action_config
 
-  # Bulk Actions that have finished running and that still notify when their Bulk Action Object Deposits settle,
+  # Completed Bulk Actions that still notify when their Bulk Action Object Deposits settle (a cancelled one never does),
   # since no settled email has gone out: those with Bulk Action Object Deposits still tracked, or settled ones (whose
   # last tracked ones may since have become Complete). Once every one is Complete, none is tracked.
   scope :awaiting_settled_email, lambda {
-    awaiting = where(status: %w[completed cancelled], settled_email_sent_at: nil)
+    awaiting = completed.where(settled_email_sent_at: nil)
     awaiting.where(id: TrackedDeposit.where.not(bulk_action_id: nil).select(:bulk_action_id))
             .or(awaiting.where.not(settled_at: nil))
   }
