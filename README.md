@@ -463,9 +463,11 @@ The worker task belongs to one person's claude.ai account: sessions use that acc
 
 The cloud environment's network access is **Limited**, with **Allow package managers** checked, plus these **Allowed domains**:
 
-- `*.github.com`: Matt Pocock's skills, prebuilt Ruby, and the Solr config, all fetched by `bin/setup-claude-cloud-env`.
+- `*.github.com`: Matt Pocock's skills and prebuilt Ruby, fetched by `bin/setup-claude-cloud-env`, and the Solr config, fetched when `bin/cloud-services` builds the Solr image.
 - `cdn.jsdelivr.net`: JavaScript and styles that the app's pages load in system specs.
 - `private-user-images.githubusercontent.com`: images in issues and PRs (the `ok-claude` skill says how sessions download them).
+
+Sessions start Docker and the local services only when specs or `bin/dev` first need them (`bin/cloud-services`), so a session pulls only the images it uses. The environment variables `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a read-only Docker Hub token) let those pulls avoid Docker Hub's anonymous rate limit, which cloud sessions share by IP address.
 
 To debug, check the workflow's runs in the Actions tab, then the worker task's runs (and their logs) in Claude Code.
 

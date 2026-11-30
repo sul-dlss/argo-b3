@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Starts local services in a Claude Code cloud session on first use, rather than with
+# the session, so a session pulls and builds only the images it needs. Called by the
+# spec suite (spec/support/solr.rb) and bin/dev; safe to run by hand.
+#
+#   bin/cloud-services solr-test2   # one test Solr (solr, solr-test1 ... solr-test4)
+#   bin/cloud-services app          # what bin/dev needs: Solr, Redis, SURI, and DSA
+#
+# Postgres runs natively (see bin/setup-claude-cloud-env and the session-start hook),
+# so the containers use compose.cloud.yaml and are started without the db service.
+#
+# When the environment sets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (a read-only token),
+# it logs in to Docker Hub first: anonymous pulls are rate limited per IP address, which
+# cloud sessions share.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [[ "${CLAUDE_CODE_REMOTE:-}" != "true" ]]; then
+  echo "bin/cloud-services is for Claude Code cloud sessions. Locally, run docker compose up -d." >&2
+  exit 1
+fi
+
+solr_image=argo-b3-solr
+compose=(docker compose -f compose.yaml -f compose.cloud.yaml)
+
+say() { echo "cloud-services: $*" >&2; }
+
+wait_for() {
+  local description="$1" seconds="$2"
+  shift 2
+  for _ in $(seq "$seconds"); do
+    "$@" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  say "Timed out after ${seconds}s waiting for $description."
+  exit 1
+}
+
+solr_port() {
+  case "$1" in
+    solr) echo 8983 ;;
+    solr-test[1-4]) echo $((8983 + ${1#solr-test})) ;;
+    *) return 1 ;;
+  esac
+}
+
+solr_up() { curl -fsS --noproxy '*' "http://localhost:$1/solr/argo/admin/ping"; }
+redis_up() { (: </dev/tcp/localhost/6379); }
+suri_up() { curl -fsS --noproxy '*' http://localhost:3002/; }
+dsa_up() { curl -fsS --noproxy '*' http://localhost:3003/status; }
+
+service_up() {
+  case "$1" in
+    app) solr_up 8983 && redis_up && suri_up && dsa_up ;;
+    *) solr_up "$(solr_port "$1")" ;;
+  esac
+} >/dev/null 2>&1
+
+start_docker() {
+  docker info >/dev/null 2>&1 && return 0
+  if ! pgrep -x dockerd >/dev/null; then
+    # A cloud container that restarts leaves these PID files behind, and their PIDs can
+    # belong to other processes after the restart, which makes dockerd wait on a
+    # containerd that isn't there and then exit.
+    rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
+    say "Starting Docker."
+    # Started directly: the init script fails in cloud containers, which don't permit its ulimit call.
+    setsid dockerd >>/var/log/dockerd.log 2>&1 </dev/null &
+  fi
+  wait_for "Docker (see /var/log/dockerd.log)" 60 docker info
+}
+
+docker_login() {
+  [[ -n "${DOCKERHUB_USERNAME:-}" && -n "${DOCKERHUB_TOKEN:-}" ]] || return 0
+  grep -q '"https://index.docker.io/v1/"' ~/.docker/config.json 2>/dev/null && return 0
+  printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin >/dev/null ||
+    say "Docker Hub login failed, so images are pulled anonymously and may be rate limited."
+}
+
+# compose.cloud.yaml runs every Solr service from this one image.
+build_solr_image() {
+  docker image inspect "$solr_image" >/dev/null 2>&1 && return 0
+  say "Building the Solr image."
+  docker build --quiet --file Dockerfile-solr --tag "$solr_image" . >/dev/null
+}
+
+start_solr() {
+  build_solr_image
+  say "Starting $1."
+  "${compose[@]}" up --detach --no-build --no-deps "$1" >/dev/null
+  wait_for "$1 on port $(solr_port "$1")" 120 solr_up "$(solr_port "$1")"
+}
+
+start_app() {
+  solr_up 8983 >/dev/null 2>&1 || start_solr solr
+  say "Starting Redis, SURI, and DSA (DSA can take a few minutes on first start)."
+  "${compose[@]}" up --detach --no-deps redis suri dor-services-app >/dev/null
+  wait_for "Redis on port 6379" 60 redis_up
+  wait_for "SURI on port 3002" 120 suri_up
+  wait_for "DSA on port 3003" 180 dsa_up
+}
+
+[[ $# -gt 0 ]] || { echo "Usage: bin/cloud-services (solr | solr-test1 ... solr-test4 | app)..." >&2; exit 1; }
+for service in "$@"; do
+  [[ "$service" == app ]] || solr_port "$service" >/dev/null ||
+    { echo "Unknown service: $service" >&2; exit 1; }
+done
+
+pending=()
+for service in "$@"; do
+  service_up "$service" || pending+=("$service")
+done
+[[ ${#pending[@]} -gt 0 ]] || exit 0
+
+# Callers that start at once (e.g., bin/parallel_rspec's processes) share Docker and the
+# Solr image, so they take turns.
+mkdir -p tmp
+exec 9>tmp/cloud-services.lock
+flock 9
+
+start_docker
+docker_login
+for service in "${pending[@]}"; do
+  service_up "$service" && continue
+  if [[ "$service" == app ]]; then start_app; else start_solr "$service"; fi
+done
