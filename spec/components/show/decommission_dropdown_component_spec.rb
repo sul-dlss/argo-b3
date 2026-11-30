@@ -21,29 +21,25 @@ RSpec.describe Show::DecommissionDropdownComponent, type: :component do
     expect(form).to have_field('JIRA ticket')
     expect(form).to have_css('input[name="decommission[jira_ticket]"][required]')
     expect(page.all('.dropdown-menu button').map { it.text.strip }).to eq(%w[Cancel Decommission])
-    expect(page).to have_no_text('can be decommissioned')
   end
 
   context 'when the item has a draft' do
     let(:status) { :draft }
 
-    it 'renders a disabled toggle with the reason' do
+    it 'renders a disabled toggle' do
       render_inline(component)
 
       expect(page).to have_button('Decommission', class: 'dropdown-toggle', disabled: true)
-      expect(page).to have_text('Only a deposited item without a draft or an active workflow can be decommissioned.')
     end
   end
 
   context 'when the item is already decommissioned' do
     let(:apo_druid) { Settings.graveyard_apo_druid }
 
-    it 'renders a disabled toggle with the reason' do
+    it 'renders a disabled toggle' do
       render_inline(component)
 
       expect(page).to have_button('Decommission', class: 'dropdown-toggle', disabled: true)
-      expect(page).to have_text('This item has already been decommissioned.')
-      expect(page).to have_no_text('can be decommissioned')
     end
   end
 end

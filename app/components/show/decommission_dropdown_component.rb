@@ -25,15 +25,9 @@ module Show
       merge_classes('dropdown', @classes)
     end
 
+    # Design standard deviation: AVAIL-4. Per review, disabled with no reason shown.
     def disabled?
-      unavailable_reason.present?
-    end
-
-    # @return [String, nil] why the item can't be decommissioned, if it can't
-    def unavailable_reason
-      return t('decommission.unavailable.decommissioned') if @apo_druid == Settings.graveyard_apo_druid
-
-      t('decommission.unavailable.not_deposited') unless @object_status_presenter.status == :deposited
+      @apo_druid == Settings.graveyard_apo_druid || @object_status_presenter.status != :deposited
     end
 
     def decommission_form
