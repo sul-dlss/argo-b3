@@ -4,6 +4,8 @@
 
 Follow README "Development": `docker compose up -d` (Postgres, Redis, Solr, DSA, SURI), `bin/rails db:prepare`, then `PORT=<free port> bin/dev` from this checkout. If Docker isn't running, start it first.
 
+**In a Claude Code cloud session**, the whole stack is already running: `bin/setup-claude-cloud-env` and the session-start hook start Postgres natively and Solr, Redis, SURI, and DSA in containers. Don't run a plain `docker compose up`, because its `db` container conflicts with the native Postgres. Just run `PORT=<free port> bin/dev`. If DSA doesn't answer (`curl --noproxy '*' localhost:3003/status`), start the containers with `docker compose -f compose.yaml -f compose.cloud.yaml up --detach --no-deps redis suri dor-services-app`.
+
 - **Whose server is it?** Before trusting a server already on a port, confirm it runs from this checkout: `lsof -a -p "$(lsof -nP -iTCP:<port> -sTCP:LISTEN -t | head -1)" -d cwd -Fn` prints its directory.
 - **Stopping**: `bin/overmind quit`, run from the checkout that started it.
 
