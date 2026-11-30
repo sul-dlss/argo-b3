@@ -65,6 +65,9 @@ The Deposit of one object made by a Bulk Action, either Redeposit or a Bulk Acti
 ### Goobi Redeposit
 Sending an existing image or book Item to Goobi to be processed again, opening a Version if one is not already open. It is not a Deposit: Goobi deposits the Item later, outside Argo-B3, which closes the Version. Its outcome is not reported to the user who started it, so it is not a Tracked Deposit.
 
+### Refresh from FOLIO
+Replacing an object's description with one made from its FOLIO record: the FOLIO Instance HRID marked **Refresh on deposit**. Only items and collections have FOLIO records. It needs an open Version, so it creates a Draft (or changes the open one).
+
 ### Deposit Lifecycle
 The stages a Deposit passes through: **Initiating** (MID Item Deposits only, while Deposit Initiation runs), **Staging**, **Assembling** (an assembly workflow, e.g., `assemblyWF`, `gisAssemblyWF` and the `gisDerivativeWF` it starts, `ocrWF`, is active and the Version is still open), **Accessioning** (the Version is closed and `accessionWF` is active, including while it waits on `preservationIngestWF`), and **Complete** (`accessionWF` has finished for the Version). Use "Accessioning" even though the UI labels that stage "Depositing", and "Complete" for what the UI shows as "Deposited".
 
@@ -75,10 +78,13 @@ A Deposit is in error when Staging failed (fixed by saving or depositing again f
 A Deposit started in Argo-B3, remembered with who deposited it from when it starts until it is Complete, so its outcome can be reported to that user.
 
 ### Notification
-A message to a user about an event in work they started (e.g., a Multi-Item Deposit settled, or a deposit failed), shown live as a toast, listed among their recent notifications, and for some events emailed. Notifications are personal; only the most recent are listed, and they are kept for a limited period.
+A message to a user about an event in work they started (e.g., a Multi-Item Deposit settled, or a deposit failed), shown live as a toast, listed among their recent notifications, and for some events emailed. Notifications are personal; only the most recent are listed, and they are kept for a limited period. A Notification goes to the user who started the work and, for a Single-Object Deposit, to any **additional recipients** that user chose when depositing. Being an additional recipient grants no permissions.
 
 ### Purge
 Permanently deleting an object from SDR, along with its Mutable Content and staged files. Only an object that has never been submitted for accessioning can be purged, which in practice means a first version. Unlike discarding a Draft, which returns the object to its last closed version, purging leaves no object behind.
+
+### Decommission
+Retiring a deposited Item at the request recorded in an SDRO JIRA ticket, which an admin enters: the Item is tagged `Ticket : SDRO-###`, and a new Version ("Decommissioned per SDRO-###") withdraws its Release Tags, removes it from its collections and removes its files, and makes it dark under the SDR Graveyard APO with that APO's defaults, then is deposited. Its files remain in Preservation. Unlike Purge, the object remains. An Item with a Draft or an active workflow can't be decommissioned, nor can one never deposited (purge it instead).
 
 ### Last Updated
 When, and by whom, an object was most recently registered, opened, updated, or closed. Other activity, such as accessioning or releasing, does not count.

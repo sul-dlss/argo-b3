@@ -11,6 +11,18 @@
   }
 }
 
+// A box in a Show::CompactBoxRowComponent (e.g., the Multi-Item Deposit summaries).
+// Design standard deviation: LAY-6. The designer's 170px x 75px has no Bootstrap utility; 82px fits a heading and value.
+// As in other boxes, a longer value scrolls.
+.box-row-compact > .show-box {
+  width: 170px;
+
+  > .border {
+    height: 82px;
+    overflow-wrap: anywhere;
+  }
+}
+
 // Object show page
 .object-show {
   .embargo-banner {
@@ -223,7 +235,9 @@
   color: #ad4e00;
 }
 
-// The status box's Deposit dropdown form, wider than the box. It is narrower on small screens, so that it fits.
-.deposit-dropdown-menu {
+// The status box's Deposit dropdown form, wider than the box, and the left nav's Decommission dropdown form, wider
+// than the nav. They are narrower on small screens, so that they fit.
+.deposit-dropdown-menu,
+.decommission-dropdown-menu {
   width: min(40rem, calc(100vw - 2rem));
 }

@@ -8,9 +8,14 @@ RSpec.describe BulkActions::BaseJobItem do
 
   let(:druid) { 'druid:bb111cc2222' }
 
-  let(:job) { instance_double(BulkActions::DruidsJob, user:, user_id: user.sunetid, close_version?: close_version) }
-  let(:user) { instance_double(User, sunetid: 'a_user') }
+  let(:job) do
+    instance_double(BulkActions::DruidsJob, user:, user_id: user.sunetid, close_version?: close_version, bulk_action:)
+  end
+  let(:user) { create(:user, email_address: 'a_user@stanford.edu') }
+  let(:bulk_action) { create(:bulk_action, user:) }
   let(:close_version) { true }
+
+  after { bulk_action.remove_output_directory! }
 
   describe '.success!' do
     before do
@@ -202,6 +207,22 @@ RSpec.describe BulkActions::BaseJobItem do
           .with(cocina_object: refound_cocina_object, user_name: 'a_user', lane_id: 'default')
         expect(job).to have_received(:log).with('Closed version')
       end
+
+      it 'tracks the Bulk Action Object Deposit of the version' do
+        bulk_action_item.deposit_if_needed!
+
+        expect(TrackedDeposit.sole).to have_attributes(druid:, version: 2, user:, bulk_action:)
+      end
+
+      it 'reports a failure to track it, still logging the deposit' do
+        allow(TrackedDeposit).to receive(:track!).and_raise(ActiveRecord::ConnectionNotEstablished)
+        allow(Honeybadger).to receive(:notify)
+
+        bulk_action_item.deposit_if_needed!
+
+        expect(Honeybadger).to have_received(:notify).with(an_instance_of(ActiveRecord::ConnectionNotEstablished))
+        expect(job).to have_received(:log).with('Closed version')
+      end
     end
 
     context 'when depositing starts an assembly workflow' do
@@ -220,9 +241,10 @@ RSpec.describe BulkActions::BaseJobItem do
           .and_raise(Sdr::DepositDraftService::UnsavedChangesError, 'Files have unsaved changes')
       end
 
-      it 'raises a not deposited error' do
+      it 'raises a not deposited error, without tracking a Deposit' do
         expect { bulk_action_item.deposit_if_needed! }
           .to raise_error(described_class::NotDepositedError, 'Saved, but not deposited: Files have unsaved changes')
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 

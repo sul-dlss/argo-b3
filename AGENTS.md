@@ -8,6 +8,7 @@ Argo-B3 is a Rails application supporting the management of digital objects in t
 - The database schema is `db/structure.sql` (there is no `schema.rb`); local services (Postgres, Redis, Solr, DSA, SURI) are in `compose.yaml`.
 - Authorization: `ApplicationPolicy` has `pre_check :allow_admins`, so admins pass every rule; policy rules decide only for non-admins.
 - `Current.effective_groups` is read only by the `Authentication` concern and Action Policy classes. Search and Solr services never read it; they receive a `Permissions::UserScope` as an explicit `user_scope:` argument, which controllers and jobs supply (`current_user_scope` in controllers).
+- Solr is a derived index that lags DSA. Use it for search and for display values (e.g., titles), but read the state of an object that code acts on (workflow and Process status, version status, milestones) from DSA through the `Sdr::*` services (e.g., `Sdr::WorkflowService`, `Sdr::VersionService`).
 
 ## Conventions
 
@@ -20,6 +21,7 @@ Argo-B3 is a Rails application supporting the management of digital objects in t
 ## Testing notes
 
 - In a new git worktree, run `bin/setup-worktree` before specs or linters (it copies gitignored local files, installs JS dependencies, and builds CSS). Run its dev server with `PORT=<free port> bin/dev`.
+- In a Claude Code cloud session, the setup script and session-start hook start the local stack, with Postgres running natively rather than in the `db` container. Don't run a plain `docker compose up`: it also starts `db`, which conflicts with the native Postgres, and pulls images the session doesn't have. If DSA doesn't answer (`curl --noproxy '*' localhost:3003/status`), run `docker compose -f compose.yaml -f compose.cloud.yaml up --detach --no-deps redis suri dor-services-app`.
 - Run only the specs relevant to the change (`bin/rspec <files>`); for broad or full runs use `bin/parallel_rspec`. Set `COVERAGE=false` to drop SimpleCov output.
 
 ## Integration tests

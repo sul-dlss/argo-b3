@@ -148,17 +148,21 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
   def save_and_stage(content:)
     # Saving also saves the content's text extraction settings, resets its flow, and rebases it onto the new lock.
     @contents_item_form.save!(user_name: current_user.sunetid)
-    content.start_staging!(user: current_user, accession: deposit?)
-    # Saving may have opened a new version, so track the version the form saved.
-    if deposit?
-      TrackedDeposit.track!(druid: content.druid, version: @contents_item_form.previous_cocina_object.version,
-                            user: current_user)
-    end
+    # Tracked before staging starts, so that a staging failure can be reported for the Deposit.
+    track_deposit(content:) if deposit?
+    content.start_staging!(user: current_user, accession: deposit?,
+                           new_user_version: deposit? && @contents_item_form.new_user_version?)
     true
   rescue Sdr::Repository::Error => e
     Rails.logger.error(e.full_message)
     Honeybadger.notify(e)
     false
+  end
+
+  # Saving may have opened a new version, so track the version the form saved.
+  def track_deposit(content:)
+    @contents_item_form.track_deposit!(druid: content.druid, user: current_user,
+                                       version: @contents_item_form.previous_cocina_object.version)
   end
 
   # Opens on the step for where managing files was entered from (see Contents::ManageFilesFlow#open_on!), then
@@ -209,6 +213,7 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
 
   def render_step(cocina_object:, content:, status: :ok)
     set_structure_step(cocina_object:, content:) if @manage_files_flow.structure_step?
+    @recipient_options = @contents_item_form.recipient_options
     render @manage_files_flow.current_step, status:
   end
 

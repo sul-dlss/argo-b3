@@ -14,7 +14,8 @@ RSpec.describe DeliveryMethods::TurboToast do
 
       notification_methods do
         def title = 'Something happened'
-        def text = subject_link('See it', '/somewhere')
+        def subject_path = '/somewhere'
+        def text = subject_link('See it')
       end
     end
     stub_const('TestNotifier', notifier_class)
@@ -32,7 +33,7 @@ RSpec.describe DeliveryMethods::TurboToast do
         .with('notifications', user, target: 'toast-container', html: kind_of(String))
       toast = toast_html.sole
       expect(toast).to have_css('.toast.toast-disappear', text: 'Something happened')
-      expect(toast).to have_link('See it', href: '/somewhere')
+      expect(toast).to have_link('See it', href: "/somewhere?notification=#{Noticed::Notification.sole.id}")
     end
   end
 end

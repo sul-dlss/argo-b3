@@ -47,6 +47,7 @@ RSpec.describe BulkActions do
 
       it 'omits configs with a rule and sections left empty' do
         expect(sections.keys).not_to include(:permissions)
+        expect(sections[:modify_objects].map(&:label)).not_to include('Decommission')
         expect(sections[:perform_actions].map(&:label)).to eq(['Manage release', 'Republish', 'Reindex'])
       end
     end
@@ -55,7 +56,7 @@ RSpec.describe BulkActions do
       rules = []
       described_class.available_sections { |rule| rules << rule }
 
-      expect(rules).to eq(%i[manage_permissions? manage_permissions?])
+      expect(rules).to eq(%i[decommission? manage_permissions? manage_permissions?])
     end
   end
 

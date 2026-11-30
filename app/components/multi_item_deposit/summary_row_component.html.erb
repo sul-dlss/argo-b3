@@ -1,6 +1,6 @@
 <%= render SdrViewComponents::Tables::RowComponent.new do |row_component| %>
   <% row_component.with_cell do %>
-    <%= bare_druid %>
+    <%= helpers.link_to_object_in_new_tab(bare_druid, item_deposit_action.druid) %>
   <% end %>
   <% row_component.with_cell do %>
     <%= path %>

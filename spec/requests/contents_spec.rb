@@ -170,6 +170,34 @@ RSpec.describe 'Contents' do
       end
     end
 
+    context 'when on the deposit step of a later version' do
+      let(:version) { 2 }
+      let(:legend) { 'Do you want to keep the previous version accessible as a public version?' }
+
+      before do
+        content.update!(step: 'deposit', content_type: Cocina::Models::ObjectType.book, access_view: 'world',
+                        access_download: 'world')
+      end
+
+      it 'asks whether to keep the previous version public' do
+        get edit_content_path(druid)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('fieldset:not([hidden]) legend', text: legend)
+      end
+
+      context 'when the item details make the item dark' do
+        before { content.update!(access_view: 'dark', access_download: 'none') }
+
+        it 'hides the question' do
+          get edit_content_path(druid)
+
+          page = Capybara.string(response.body)
+          expect(page).to have_css('fieldset[hidden][disabled] legend', text: legend, visible: :hidden)
+        end
+      end
+    end
+
     context 'when opening on the first step' do
       before { content.update!(step: 'deposit') }
 
@@ -258,11 +286,12 @@ RSpec.describe 'Contents' do
     context 'when the initial version' do
       before { content.update!(step: 'deposit') }
 
-      it 'does not render the version description' do
+      it 'does not render the version description, but does render the additional recipients' do
         get edit_content_path(druid)
 
         expect(response).to have_http_status(:ok)
         expect(Capybara.string(response.body)).to have_no_field('Version description')
+        expect(Capybara.string(response.body)).to have_select('Additional recipients', visible: :all, selected: [])
       end
     end
 
@@ -543,7 +572,8 @@ RSpec.describe 'Contents' do
             description: cocina_object.description
           ), user_name: user.sunetid, description: nil)
         expect(content.reload).to have_attributes(lock: 'updated-lock', staging_state: 'staging')
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: true, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
         expect(flash[:toast]).to eq(I18n.t('edit.items.new.toasts.staging_started'))
       end
 
@@ -552,6 +582,68 @@ RSpec.describe 'Contents' do
                                              contents_item: { viewing_direction: 'right-to-left' } }
 
         expect(TrackedDeposit.sole).to have_attributes(druid:, version: 1, user:)
+      end
+
+      it 'tracks the additional recipients chosen for the deposit' do
+        recipient = create(:user)
+        patch content_path(druid), params: { commit: ContentsController::DEPOSIT_VALUE,
+                                             contents_item: { viewing_direction: 'right-to-left',
+                                                              recipient_ids: ['', recipient.id.to_s] } }
+
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
+      end
+    end
+
+    context 'when depositing a later version with a new user version' do
+      let(:version) { 2 }
+
+      it 'stages with accessioning and a new user version' do
+        patch content_path(druid), params: { commit: ContentsController::DEPOSIT_VALUE,
+                                             contents_item: { new_user_version: true, version_description: 'Fix',
+                                                              access_view: 'world', access_download: 'world' } }
+
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: true)
+      end
+    end
+
+    context 'when depositing a later version with a new user version and the feature is off' do
+      let(:version) { 2 }
+
+      before { allow(Settings.feature_flags).to receive(:new_user_version).and_return(false) }
+
+      it 'stages with accessioning without a new user version' do
+        patch content_path(druid), params: { commit: ContentsController::DEPOSIT_VALUE,
+                                             contents_item: { new_user_version: true, version_description: 'Fix',
+                                                              access_view: 'world', access_download: 'world' } }
+
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
+      end
+    end
+
+    context 'when depositing a later version as dark with a new user version' do
+      let(:version) { 2 }
+
+      it 'stages with accessioning without a new user version' do
+        patch content_path(druid), params: { commit: ContentsController::DEPOSIT_VALUE,
+                                             contents_item: { new_user_version: true, version_description: 'Fix',
+                                                              access_view: 'dark', access_download: 'none' } }
+
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
+      end
+    end
+
+    context 'when saving a later version as a draft with a new user version' do
+      let(:version) { 2 }
+
+      it 'stages without accessioning or a new user version' do
+        patch content_path(druid), params: { commit: ContentsController::DRAFT_VALUE,
+                                             contents_item: { new_user_version: true, version_description: 'Fix' } }
+
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: false, user:, new_user_version: false)
       end
     end
 
@@ -578,7 +670,8 @@ RSpec.describe 'Contents' do
         patch content_path(druid), params: { commit: ContentsController::DEPOSIT_VALUE }
 
         expect(response).to redirect_to(object_path(druid))
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: true, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
         expect(flash[:toast]).to eq(I18n.t('edit.items.new.toasts.staging_started'))
       end
     end
@@ -610,7 +703,8 @@ RSpec.describe 'Contents' do
 
         expect(response).to redirect_to(object_path(druid))
         expect(content.reload.staging_state).to eq('staging')
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: true, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
       end
 
       it 'tracks the deposit for the user who deposited it again' do
@@ -643,7 +737,8 @@ RSpec.describe 'Contents' do
                                              contents_item: { viewing_direction: 'right-to-left' } }
 
         expect(response).to redirect_to(object_path(druid))
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: false, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: false, user:, new_user_version: false)
         expect(TrackedDeposit.count).to eq(0)
       end
     end
@@ -656,7 +751,8 @@ RSpec.describe 'Contents' do
         expect(response).to redirect_to(object_path(druid))
         expect(Sdr::Repository).not_to have_received(:update)
         expect(content.reload.lock).to eq(cocina_object.lock)
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: true, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
       end
     end
 
@@ -671,7 +767,8 @@ RSpec.describe 'Contents' do
         expect(Sdr::Repository).not_to have_received(:update)
         expect(content.reload).to have_attributes(lock: cocina_object.lock, perform_ocr: true,
                                                   ocr_languages: ['English'])
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: false, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: false, user:, new_user_version: false)
       end
     end
 
@@ -685,7 +782,8 @@ RSpec.describe 'Contents' do
         expect(response).to redirect_to(object_path(druid))
         expect(Sdr::Repository).not_to have_received(:update)
         expect(content.reload).to have_attributes(lock: cocina_object.lock, perform_speech_to_text: true)
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: false, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: false, user:, new_user_version: false)
       end
     end
 
@@ -746,7 +844,8 @@ RSpec.describe 'Contents' do
                                                contents_item: { content_type: Cocina::Models::ObjectType.book } }
 
           expect(response).to redirect_to(object_path(druid))
-          expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: false, user:)
+          expect(StageFilesJob).to have_received(:perform_later)
+            .with(content:, accession: false, user:, new_user_version: false)
         end
       end
 
@@ -756,7 +855,8 @@ RSpec.describe 'Contents' do
                                                contents_item: { content_type: Cocina::Models::ObjectType.object } }
 
           expect(response).to redirect_to(object_path(druid))
-          expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: true, user:)
+          expect(StageFilesJob).to have_received(:perform_later)
+            .with(content:, accession: true, user:, new_user_version: false)
         end
       end
     end
@@ -813,7 +913,8 @@ RSpec.describe 'Contents' do
         expect(Sdr::Repository).not_to have_received(:update)
         expect(content.reload.lock).to eq('opened-lock')
         expect(Sdr::VersionService).to have_received(:new).with(druid:).once
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: false, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: false, user:, new_user_version: false)
       end
 
       it 'tracks the deposit of the opened version' do
@@ -848,7 +949,8 @@ RSpec.describe 'Contents' do
         expect(version_service).to have_received(:update_description)
           .with(description: 'Added files', user_name: user.sunetid)
         expect(Sdr::VersionService).not_to have_received(:open)
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: true, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: true, user:, new_user_version: false)
       end
     end
 
@@ -865,7 +967,8 @@ RSpec.describe 'Contents' do
         expect(response).to redirect_to(object_path(druid))
         expect(Sdr::Repository).to have_received(:update)
         expect(content.reload).to have_attributes(perform_ocr: true, ocr_languages: ['English'])
-        expect(StageFilesJob).to have_received(:perform_later).with(content:, accession: false, user:)
+        expect(StageFilesJob).to have_received(:perform_later)
+          .with(content:, accession: false, user:, new_user_version: false)
       end
 
       context 'when depositing' do
@@ -931,12 +1034,13 @@ RSpec.describe 'Contents' do
                             content_file_binary: create(:content_file_binary, content:, mime_type: 'image/tiff'))
     end
 
-    it 'renders the strategy, the validation frame, the restructure button, the CSV uploads, update labels, ' \
-       'and delete all' do
+    it 'renders the validation frame, the restructure button, the CSV uploads, update labels, and delete all ' \
+       'without naming a model' do
       get edit_content_path(druid)
 
       page = response.parsed_body
-      expect(page.text).to include('Strategy for structuring: Book (resource per page)')
+      expect(page.text).not_to include('Book (resource per page)')
+      expect(page.at_css('.alert-info')).to be_nil
       frame = page.at_css("turbo-frame#structure-validation_content_#{content.id}")
       # The selected content type and access are read from the content, so they are not params.
       expect(frame['src']).to match(%r{\A/contents/[^/?]+/structure/validation\z})
@@ -959,16 +1063,6 @@ RSpec.describe 'Contents' do
       expect(labels_form.at_css('input[name="_method"]')['value']).to eq('patch')
       expect(labels_form.at_css('button').text.strip).to eq('Update labels if you reordered resources')
       expect(page.text).not_to include('Append files to structure')
-    end
-
-    context 'when item details were saved with the content' do
-      before { content.update!(content_type: Cocina::Models::ObjectType.image) }
-
-      it 'renders the strategy for the saved content type' do
-        get edit_content_path(druid)
-
-        expect(response.body).to include('Strategy for structuring: Image (resource per image)')
-      end
     end
 
     context 'when the content type does not have numbered labels' do
@@ -1231,6 +1325,30 @@ RSpec.describe 'Contents' do
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include('Row 2: page_0002.tif is not an existing file (files cannot be added)')
         expect(content.content_file_sets.reload.sole.content_files.sole.content_file_binary).to eq(content_file_binary)
+      end
+    end
+
+    context 'when rows have problems of different kinds' do
+      let(:csv_string) do
+        table = CSV.parse(StructuralCsv::Export.as_csv(content:), headers: true)
+        second_row = CSV::Row.new(table.headers, table.first.fields)
+        table.first['publish'] = 'maybe'
+        second_row['sequence'] = '2'
+        second_row['rights_view'] = 'stanfrod'
+        table << second_row
+        table.to_csv
+      end
+
+      it 'renders every error at once' do
+        upload
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.text).to include(
+          'Row 2: Value for "publish" ("maybe") must be yes, no, true, or false'
+        )
+        expect(response.parsed_body.text).to include(
+          'Row 3: Value for "rights_view" ("stanfrod") is not a valid view access'
+        )
       end
     end
 

@@ -83,25 +83,25 @@ RSpec.describe 'Show bulk actions history' do
 
     visit bulk_actions_path
 
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '35 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '36 of 36 selected')
     click_button 'Select none'
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 36 selected')
     click_button 'Select all'
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '35 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '36 of 36 selected')
     click_button 'Select none'
     find('#bulk_actions_filter_action_types + .ts-wrapper .ts-control').click
     find('.ts-dropdown .option', text: 'Redeposit').click
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 36 selected')
     click_button 'Filter'
 
     expect(page).to have_css("tr##{dom_id(redeposit_bulk_action, 'row')}")
     expect(page).to have_no_css("tr##{dom_id(reindex_bulk_action, 'row')}")
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 36 selected')
 
     # The select (and the filter) are retained when the page reloads.
     other_redeposit_bulk_action = create(:bulk_action, user:, action_type: 'REDEPOSIT')
     expect(page).to have_css("tr##{dom_id(other_redeposit_bulk_action, 'row')}")
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 36 selected')
     expect(page).to have_no_css('#bulk-actions-filter select[multiple]:not(.tomselected)', visible: :all)
   end
 
@@ -110,12 +110,12 @@ RSpec.describe 'Show bulk actions history' do
 
     click_button 'Select none'
     find('#bulk_actions_filter_action_types + .ts-wrapper .ts-control').click
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 36 selected')
 
     bulk_action = create(:bulk_action, user:, action_type: 'REDEPOSIT')
     expect(page).to have_css("tr##{dom_id(bulk_action, 'row')}")
     expect(page).to have_css('#bulk_actions_filter_action_types + .ts-wrapper .ts-dropdown')
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 36 selected')
 
     # Closes the dropdown, leaving the selection unsubmitted.
     find('h1').click
@@ -123,7 +123,7 @@ RSpec.describe 'Show bulk actions history' do
 
     other_bulk_action = create(:bulk_action, user:, action_type: 'REINDEX')
     expect(page).to have_css("tr##{dom_id(other_bulk_action, 'row')}")
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '0 of 36 selected')
   end
 
   context 'when an admin' do
@@ -168,12 +168,12 @@ RSpec.describe 'Show bulk actions history' do
 
     expect(page).to have_css("tr##{dom_id(redeposit_bulk_action, 'row')}")
     expect(page).to have_css("tr##{dom_id(reindex_bulk_action, 'row')}")
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '35 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '36 of 36 selected')
 
     page.go_back
 
     expect(page).to have_no_css("tr##{dom_id(reindex_bulk_action, 'row')}")
-    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 35 selected')
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: '1 of 36 selected')
     expect(page).to have_css('#bulk_actions_filter_action_types + .ts-wrapper', count: 1)
     expect(page).to have_css('#bulk_actions_filter_action_types-count', count: 1)
   end

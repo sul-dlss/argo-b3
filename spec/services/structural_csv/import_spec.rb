@@ -262,7 +262,7 @@ RSpec.describe StructuralCsv::Import do
     end
   end
 
-  context 'when the built records are invalid' do
+  context 'when the resource type, shelve, or access rights are invalid' do
     let(:csv_string) do
       <<~CSV
         #{headers}
@@ -276,15 +276,93 @@ RSpec.describe StructuralCsv::Import do
       expect(result).to be_failure
       expect(result.failure).to eq(
         [
-          StructuralCsv::ValidationError.new(2, 'File set type is not included in the list'),
-          StructuralCsv::ValidationError.new(3, 'image2.tif: Shelve requires publish or preserve'),
+          StructuralCsv::ValidationError.new(2, 'Value for "resource_type" ("bogus") is not a valid resource type'),
+          StructuralCsv::ValidationError.new(3, 'Value for "shelve" ("yes") requires publish or preserve'),
           StructuralCsv::ValidationError.new(
-            4, 'image3.tif: Access rights are not a valid combination of view, download, and location'
+            4, 'Access rights (view "location-based", download "none", location blank) are not a valid combination'
           )
         ]
       )
       expect(file_sets.map(&:file_set_type)).to eq(%w[image image image])
       expect(image1_binary.reload.mime_type).to eq('image/tiff')
+    end
+  end
+
+  context 'when a file language is not RFC 4646' do
+    let(:csv_string) do
+      <<~CSV
+        #{headers}
+        bc123df4567,Image 1,image,1,image1.tif,Image 1 label,yes,yes,yes,world,world,,image/tiff,,fr-CA,no,no
+        bc123df4567,Image 2,image,2,image2.tif,Image 2 label,yes,yes,yes,world,world,,image/tiff,,es_MX,no,no
+        bc123df4567,Image 3,image,3,image3.tif,Image 3 label,yes,yes,yes,world,world,,image/tiff,,,no,no
+      CSV
+    end
+
+    it 'returns failure on the file row and does not change the content' do
+      expect(result).to be_failure
+      expect(result.failure).to eq(
+        [
+          StructuralCsv::ValidationError.new(
+            3, 'image2.tif: Language tag is not a valid RFC 4646 language tag (e.g., en or en-US)'
+          )
+        ]
+      )
+      expect(file_sets.flat_map(&:content_files).map(&:language_tag)).to all(eq('en'))
+    end
+  end
+
+  context 'when the rights columns are absent' do
+    let(:csv_string) do
+      <<~CSV
+        druid,sequence,filename,publish,preserve
+        bc123df4567,1,image1.tif,yes,yes
+        bc123df4567,2,image2.tif,yes,yes
+        bc123df4567,3,image3.tif,yes,yes
+      CSV
+    end
+
+    context 'with a default file access' do
+      subject(:result) { described_class.call(rows:, content:, default_file_access:) }
+
+      let(:default_file_access) { { view: 'location-based', download: 'location-based', location: 'music' } }
+
+      it 'gives every file the default file access' do
+        expect(result).to be_success
+
+        expect(file_sets.flat_map(&:content_files).map { |file| file.slice(:view, :download, :location) })
+          .to all(eq('view' => 'location-based', 'download' => 'location-based', 'location' => 'music'))
+      end
+    end
+
+    context 'without a default file access' do
+      it 'returns the column errors' do
+        expect(result.failure.map(&:reason)).to eq(
+          ['Missing required column "rights_view"', 'Missing required column "rights_download"',
+           'Missing required column "rights_location"']
+        )
+      end
+    end
+  end
+
+  context 'when the rights columns are present with a default file access' do
+    subject(:result) do
+      described_class.call(rows:, content:, default_file_access: { view: 'dark', download: 'none', location: nil })
+    end
+
+    let(:csv_string) do
+      <<~CSV
+        druid,sequence,filename,publish,preserve,rights_view,rights_download
+        bc123df4567,1,image1.tif,yes,yes,stanford,stanford
+        bc123df4567,2,image2.tif,yes,yes,world,world
+        bc123df4567,3,image3.tif,yes,yes,world,world
+      CSV
+    end
+
+    it 'uses the rights from the CSV' do
+      expect(result).to be_success
+
+      expect(file_sets.first.content_files.first).to have_attributes(view: 'stanford', download: 'stanford',
+                                                                     location: nil)
     end
   end
 end

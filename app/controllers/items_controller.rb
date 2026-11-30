@@ -74,7 +74,8 @@ class ItemsController < ApplicationController
     @edit_item_form.save!(user_name: current_user.sunetid, accession: deposit?)
     # Saving may have opened a new version, so track the version the form deposited.
     if deposit?
-      TrackedDeposit.track!(druid: @druid, version: @edit_item_form.previous_cocina_object.version, user: current_user)
+      @edit_item_form.track_deposit!(druid: @druid, version: @edit_item_form.previous_cocina_object.version,
+                                     user: current_user)
     end
     redirect_updated
   end
@@ -104,14 +105,14 @@ class ItemsController < ApplicationController
     @draft_actions_presenter = DraftActionsPresenter.new(cocina_version: @cocina_object.version, version_service:)
     @druid_token = generate_token(@druid)
     set_apo_and_collection_options(form: @edit_item_form)
+    @recipient_options = @edit_item_form.recipient_options
   end
 
   def set_apo_and_collection_options(form:)
     @apo_options = apo_options(current_apo_druid: form.previous_cocina_object&.administrative&.hasAdminPolicy)
     # Only the selected collections are options, since other options are loaded as the user types.
     druids = form.collection_druids
-    titles = Searchers::CollectionListByDruid.call(druids:).to_h(&:reverse)
-    @collection_options = druids.map { |druid| [titles[druid] || DruidSupport.bare_druid_from(druid), druid] }
+    @collection_options = Searchers::TitlesByDruid.call(druids:).map { |druid, title| [title, druid] }
   end
 
   def create_redirect_path

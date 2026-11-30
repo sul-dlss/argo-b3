@@ -15,6 +15,7 @@ class ContentFile < ApplicationRecord
   # In earlier parts of the flow for managing files, some of these fields may not be populated / in correct state.
   validates :external_identifier, presence: true, on: :deposit
 
+  validates :language_tag, language_tag: true
   validate :validate_shelve
   validate :validate_access
 

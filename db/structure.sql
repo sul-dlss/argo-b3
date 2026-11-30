@@ -145,7 +145,9 @@ CREATE TABLE public.bulk_actions (
     druid_count_total integer DEFAULT 0 NOT NULL,
     status character varying DEFAULT 'created'::character varying NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    user_id bigint NOT NULL
+    user_id bigint NOT NULL,
+    settled_at timestamp(6) without time zone,
+    settled_email_sent_at timestamp(6) without time zone
 );
 
 
@@ -344,6 +346,38 @@ ALTER SEQUENCE public.contents_id_seq OWNED BY public.contents.id;
 
 
 --
+-- Name: email_opt_outs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_opt_outs (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    notifier_kind character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: email_opt_outs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.email_opt_outs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: email_opt_outs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.email_opt_outs_id_seq OWNED BY public.email_opt_outs.id;
+
+
+--
 -- Name: form_validation_actions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -453,7 +487,11 @@ CREATE TABLE public.multi_item_deposit_actions (
     manifest_source character varying DEFAULT 'upload'::character varying NOT NULL,
     manifest_csv text,
     globus_path character varying,
-    perform_speech_to_text boolean DEFAULT false NOT NULL
+    perform_speech_to_text boolean DEFAULT false NOT NULL,
+    manifest_filename character varying,
+    structural_metadata_csv_filename character varying,
+    settled_at timestamp(6) without time zone,
+    settled_email_sent_at timestamp(6) without time zone
 );
 
 
@@ -687,6 +725,38 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: tracked_deposit_recipients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tracked_deposit_recipients (
+    id bigint NOT NULL,
+    tracked_deposit_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: tracked_deposit_recipients_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.tracked_deposit_recipients_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: tracked_deposit_recipients_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.tracked_deposit_recipients_id_seq OWNED BY public.tracked_deposit_recipients.id;
+
+
+--
 -- Name: tracked_deposits; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -696,7 +766,11 @@ CREATE TABLE public.tracked_deposits (
     version integer NOT NULL,
     user_id bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    staging_failed_at timestamp(6) without time zone,
+    process_errored_at timestamp(6) without time zone,
+    item_deposit_action_id bigint,
+    bulk_action_id bigint
 );
 
 
@@ -809,6 +883,13 @@ ALTER TABLE ONLY public.contents ALTER COLUMN id SET DEFAULT nextval('public.con
 
 
 --
+-- Name: email_opt_outs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_opt_outs ALTER COLUMN id SET DEFAULT nextval('public.email_opt_outs_id_seq'::regclass);
+
+
+--
 -- Name: form_validation_actions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -869,6 +950,13 @@ ALTER TABLE ONLY public.pinned_searches ALTER COLUMN id SET DEFAULT nextval('pub
 --
 
 ALTER TABLE ONLY public.pinned_tags ALTER COLUMN id SET DEFAULT nextval('public.pinned_tags_id_seq'::regclass);
+
+
+--
+-- Name: tracked_deposit_recipients id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposit_recipients ALTER COLUMN id SET DEFAULT nextval('public.tracked_deposit_recipients_id_seq'::regclass);
 
 
 --
@@ -958,6 +1046,14 @@ ALTER TABLE ONLY public.contents
 
 
 --
+-- Name: email_opt_outs email_opt_outs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_opt_outs
+    ADD CONSTRAINT email_opt_outs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: form_validation_actions form_validation_actions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1038,6 +1134,14 @@ ALTER TABLE ONLY public.schema_migrations
 
 
 --
+-- Name: tracked_deposit_recipients tracked_deposit_recipients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposit_recipients
+    ADD CONSTRAINT tracked_deposit_recipients_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: tracked_deposits tracked_deposits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1051,6 +1155,13 @@ ALTER TABLE ONLY public.tracked_deposits
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_on_tracked_deposit_id_user_id_51aa69287c; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_tracked_deposit_id_user_id_51aa69287c ON public.tracked_deposit_recipients USING btree (tracked_deposit_id, user_id);
 
 
 --
@@ -1149,6 +1260,13 @@ CREATE UNIQUE INDEX index_content_files_on_content_file_set_id_and_position ON p
 --
 
 CREATE UNIQUE INDEX index_contents_on_druid_and_lock_and_immutable ON public.contents USING btree (druid, lock, immutable);
+
+
+--
+-- Name: index_email_opt_outs_on_user_id_and_notifier_kind; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_email_opt_outs_on_user_id_and_notifier_kind ON public.email_opt_outs USING btree (user_id, notifier_kind);
 
 
 --
@@ -1257,10 +1375,31 @@ CREATE UNIQUE INDEX index_pinned_tags_on_user_id_and_tag ON public.pinned_tags U
 
 
 --
+-- Name: index_tracked_deposit_recipients_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tracked_deposit_recipients_on_user_id ON public.tracked_deposit_recipients USING btree (user_id);
+
+
+--
+-- Name: index_tracked_deposits_on_bulk_action_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tracked_deposits_on_bulk_action_id ON public.tracked_deposits USING btree (bulk_action_id);
+
+
+--
 -- Name: index_tracked_deposits_on_druid_and_version; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_tracked_deposits_on_druid_and_version ON public.tracked_deposits USING btree (druid, version);
+
+
+--
+-- Name: index_tracked_deposits_on_item_deposit_action_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tracked_deposits_on_item_deposit_action_id ON public.tracked_deposits USING btree (item_deposit_action_id);
 
 
 --
@@ -1294,6 +1433,14 @@ ALTER TABLE ONLY public.content_files
 
 
 --
+-- Name: email_opt_outs fk_rails_49136c1f4a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_opt_outs
+    ADD CONSTRAINT fk_rails_49136c1f4a FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: pinned_objects fk_rails_4bde216498; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1307,6 +1454,22 @@ ALTER TABLE ONLY public.pinned_objects
 
 ALTER TABLE ONLY public.item_deposit_actions
     ADD CONSTRAINT fk_rails_52fa2012d3 FOREIGN KEY (multi_item_deposit_action_id) REFERENCES public.multi_item_deposit_actions(id);
+
+
+--
+-- Name: tracked_deposit_recipients fk_rails_5b56f83266; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposit_recipients
+    ADD CONSTRAINT fk_rails_5b56f83266 FOREIGN KEY (tracked_deposit_id) REFERENCES public.tracked_deposits(id) ON DELETE CASCADE;
+
+
+--
+-- Name: tracked_deposits fk_rails_70d7caf4a7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposits
+    ADD CONSTRAINT fk_rails_70d7caf4a7 FOREIGN KEY (bulk_action_id) REFERENCES public.bulk_actions(id) ON DELETE CASCADE;
 
 
 --
@@ -1326,6 +1489,14 @@ ALTER TABLE ONLY public.pinned_searches
 
 
 --
+-- Name: tracked_deposits fk_rails_9450457005; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposits
+    ADD CONSTRAINT fk_rails_9450457005 FOREIGN KEY (item_deposit_action_id) REFERENCES public.item_deposit_actions(id) ON DELETE CASCADE;
+
+
+--
 -- Name: active_storage_variant_records fk_rails_993965df05; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1339,6 +1510,14 @@ ALTER TABLE ONLY public.active_storage_variant_records
 
 ALTER TABLE ONLY public.content_files
     ADD CONSTRAINT fk_rails_9c2751e3c0 FOREIGN KEY (content_file_set_id) REFERENCES public.content_file_sets(id);
+
+
+--
+-- Name: tracked_deposit_recipients fk_rails_9f7058bd88; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tracked_deposit_recipients
+    ADD CONSTRAINT fk_rails_9f7058bd88 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -1404,6 +1583,12 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130130000'),
+('20261130120000'),
+('20261125220000'),
+('20261125210000'),
+('20261125140000'),
+('20261125120000'),
 ('20261124230000'),
 ('20261124164108'),
 ('20261124164107'),

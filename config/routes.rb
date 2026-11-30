@@ -94,6 +94,7 @@ Rails.application.routes.draw do
   resources :notifications, only: %i[index] do
     collection do
       get 'email_settings'
+      patch 'email_settings', action: :update_email_settings
     end
   end
 
@@ -157,6 +158,8 @@ Rails.application.routes.draw do
   scope 'objects/:druid', as: :object do
     resource :tags, only: %i[edit update], controller: 'administrative_tags'
     resource :apo_defaults, only: %i[new create], controller: 'object_apo_defaults'
+    resource :decommission, only: %i[create], controller: 'object_decommissions'
+    resource :folio_refresh, only: %i[new create], controller: 'object_folio_refreshes'
     patch 'workflows/:workflow_name/processes/:process', to: 'workflow_processes#update', as: :workflow_process
   end
 
@@ -179,6 +182,7 @@ Rails.application.routes.draw do
     get 'structural_metadata_csv_template', on: :member
     get 'discovery_report', on: :member
     get 'structure_report', on: :member
+    get 'structural_csv', on: :member
     resource :globus, only: %i[new create], controller: 'multi_item_deposit_globus'
   end
 
@@ -203,6 +207,8 @@ Rails.application.routes.draw do
   end
 
   resources :collection_options, only: %i[index], defaults: { format: :json }
+
+  resources :user_options, only: %i[index], defaults: { format: :json }
 
   resources :catalog_titles, only: %i[index], defaults: { format: :json }
 

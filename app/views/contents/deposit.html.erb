@@ -4,8 +4,10 @@
     <p class="mb-3"><%= t('edit.contents.steps.deposit_help_text') %></p>
 
     <% unless @contents_item_form.initial_version? %>
+      <%= render Edit::NewUserVersionComponent.new(form: item_form) %>
       <%= render Edit::VersionDescriptionComponent.new(form: item_form) %>
     <% end %>
+    <%= render Edit::DepositRecipientsComponent.new(form: item_form, options: @recipient_options) %>
 
     <div class="mt-5">
       <%= render Item::ManageFilesStepFooterComponent.new(manage_files_flow: @manage_files_flow, form_id: 'item_form', druid: @contents_item_form.druid,

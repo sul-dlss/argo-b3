@@ -19,6 +19,9 @@ export default class extends Controller {
 
   cancel () {
     this.formTarget.reset()
+    // Tom Select doesn't follow a form reset. Its selects in these forms start empty (e.g., the additional
+    // recipients), so they are cleared.
+    this.formTarget.querySelectorAll('select').forEach((select) => select.tomselect?.clear())
     this.close()
     this.toggleTarget.focus()
   }

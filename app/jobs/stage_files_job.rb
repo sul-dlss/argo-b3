@@ -12,8 +12,10 @@ class StageFilesJob < ApplicationJob
   # @param [String] staging_location where to stage, unless files are already staged elsewhere or the object stages to
   #   the assembly location (see StagingSupport.stages_to_assembly?)
   # @param [String] lane_id the lane for assembly / accessioning
+  # @param [Boolean] new_user_version whether accessioning creates a new User Version (see
+  #   Sdr::Repository::NEW_USER_VERSION_CONTEXT)
   def perform(content:, user:, accession: false, notify: true, staging_location: Settings.staging_location, # rubocop:disable Metrics/ParameterLists
-              lane_id: 'high')
+              lane_id: 'high', new_user_version: false)
     @content = Content.with_structural_associations.find(content.id) # Pre-fetching for efficiency.
     @user = user
     @notify = notify
@@ -25,12 +27,12 @@ class StageFilesJob < ApplicationJob
     analyze! # Generate digests, size, and mimetypes
     stage! # Copy to staging
     updated_cocina_object = update_sdr!(content:)
-    accession!(content:, cocina_object: updated_cocina_object, lane_id:) if accession
+    accession!(content:, cocina_object: updated_cocina_object, lane_id:, new_user_version:) if accession
     content.staging_completed!
 
     perform_broadcast
   rescue StandardError => e
-    handle_failure(error: e, content:, user:, notify:)
+    handle_failure(error: e, content:, user:, notify:, accession:)
   end
 
   attr_reader :content, :user, :notify, :staging_location
@@ -81,9 +83,10 @@ class StageFilesJob < ApplicationJob
   end
 
   # The Content becomes immutable only once accessioning has started, so that it stays mutable if accessioning fails.
-  def accession!(content:, cocina_object:, lane_id:)
-    Sdr::Repository.accession(cocina_object:, user_name: user.sunetid, lane_id:,
-                              context: content.workflow_context(content_type: cocina_object.type))
+  def accession!(content:, cocina_object:, lane_id:, new_user_version:)
+    context = content.workflow_context(content_type: cocina_object.type)
+    context = context.merge(Sdr::Repository::NEW_USER_VERSION_CONTEXT) if new_user_version
+    Sdr::Repository.accession(cocina_object:, user_name: user.sunetid, lane_id:, context:)
     make_immutable!(content:, lock: cocina_object.lock)
   end
 
@@ -111,7 +114,7 @@ class StageFilesJob < ApplicationJob
       content_file_binary.file_location_stage!
     end
     # Before SDR is updated, so that a failure leaves the cocina object unchanged.
-    Contents::StacksStager.call(content:, staging_location:)
+    Contents::StacksStager.call(content:, staging_location:, version: cocina_object.version)
   end
 
   # Files deleted while managing files keep their staged copies until the cocina object no longer references them.
@@ -132,7 +135,7 @@ class StageFilesJob < ApplicationJob
   end
 
   # Uses the arguments passed to #perform, since the failure may have happened before they were assigned.
-  def handle_failure(error:, content:, user:, notify:)
+  def handle_failure(error:, content:, user:, notify:, accession:)
     Rails.logger.error(error.full_message)
     Honeybadger.notify(error)
 
@@ -140,10 +143,42 @@ class StageFilesJob < ApplicationJob
     content.reload
     content.staging_errored! if content.staging?
     Turbo::StreamsChannel.broadcast_refresh_to('objects', content.druid)
+    report_failure(druid: content.druid, error:, user:, notify:, accession:)
+  end
+
+  def report_failure(druid:, error:, user:, notify:, accession:)
+    # A Multi-Item Deposit stages its MID Item Deposits without notifying; the failure counts toward its settling.
+    return record_item_deposit_staging_failure(druid:) if accession && !notify
     return unless notify
+    return if accession && notify_deposit_failed(druid:, error:)
 
     broadcast_toast(title: I18n.t('edit.items.new.toasts.staging_failed'), text: staging_failed_text(error:),
                     user:, disappearing: false, variant: :red)
+  end
+
+  # A Single-Object Deposit whose staging failed is In Error, so its depositing user gets a Deposit failed
+  # Notification in place of the staging failed toast.
+  # @return [Boolean] true if notified; false if the Deposit isn't tracked, is a MID Item Deposit, or notifying failed
+  def notify_deposit_failed(druid:, error:)
+    tracked_deposit = TrackedDeposit.latest_for(druid:)
+    return false unless tracked_deposit
+
+    tracked_deposit.staging_failed!(
+      title: Searchers::TitlesByDruid.call(druids: [druid])[druid],
+      error_summary: I18n.t('notifiers.deposit_failed.staging_failed', reason: staging_failed_text(error:))
+    )
+  rescue StandardError => e
+    Rails.logger.error(e.full_message)
+    Honeybadger.notify(e, context: { druid: })
+    false
+  end
+
+  def record_item_deposit_staging_failure(druid:)
+    tracked_deposit = TrackedDeposit.latest_for(druid:)
+    tracked_deposit.staging_failed! if tracked_deposit&.item_deposit_action_id
+  rescue StandardError => e
+    Rails.logger.error(e.full_message)
+    Honeybadger.notify(e, context: { druid: })
   end
 
   def staging_failed_text(error:)

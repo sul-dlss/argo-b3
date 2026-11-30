@@ -9,6 +9,9 @@
                           action: 'turbo:submit-start->dropdown-form#close' } do |form| %>
       <%= render Edit::VersionDescriptionComponent.new(form:, label_classes: 'fw-bold', container_classes: 'mb-4',
                                                        required: true) %>
+      <%# Recipients are chosen afresh for each Deposit, so none are chosen when the page loads. %>
+      <%= render Edit::DepositRecipientsComponent.new(form:, options: [], label_classes: 'fw-bold',
+                                                      container_classes: 'mb-4') %>
       <div class="d-flex align-items-center gap-3">
         <%= render SdrViewComponents::Elements::ButtonComponent.new(label: t('show.status.deposit_dropdown.cancel'),
                                                                     variant: :link,

@@ -4,6 +4,8 @@
 
 Follow README "Development": `docker compose up -d` (Postgres, Redis, Solr, DSA, SURI), `bin/rails db:prepare`, then `PORT=<free port> bin/dev` from this checkout. If Docker isn't running, start it first.
 
+**In a Claude Code cloud session**, the stack is already running (see AGENTS.md "Testing notes"), so just run `PORT=<free port> bin/dev`.
+
 - **Whose server is it?** Before trusting a server already on a port, confirm it runs from this checkout: `lsof -a -p "$(lsof -nP -iTCP:<port> -sTCP:LISTEN -t | head -1)" -d cwd -Fn` prints its directory.
 - **Stopping**: `bin/overmind quit`, run from the checkout that started it.
 

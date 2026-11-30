@@ -16,6 +16,15 @@ module Sdr
     end
 
     # @param [String] druid the druid of the object
+    # @param [Array<String>] tags the administrative tags to add to the object's tags
+    # @raise [Error] if there is an error adding the tags
+    def self.create(druid:, tags:)
+      Dor::Services::Client.object(druid).administrative_tags.create(tags:)
+    rescue Dor::Services::Client::Error => e
+      raise Error, "Adding administrative tags failed: #{e.message}"
+    end
+
+    # @param [String] druid the druid of the object
     # @param [Array<String>] tags the administrative tags to replace the object's tags with (empty removes all tags)
     # @raise [Error] if there is an error replacing the tags
     def self.replace(druid:, tags:)

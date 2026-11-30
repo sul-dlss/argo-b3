@@ -1,0 +1,17 @@
+<%= form_with model: @bulk_action_form, url: @bulk_action_config.create_path,
+              data: { turbo_confirm: t('bulk_actions.decommission.confirm') } do |form| %>
+  <%= render BulkActions::FormComponent.new(bulk_action_config: @bulk_action_config, form:) do %>
+    <%= render BulkActions::SelectSourceComponent.new(form:, search_form: @last_search_form, total_results: @total_results, example_druids: @example_druids) %>
+
+    <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :info, classes: 'mt-2') do %>
+      <%= t('bulk_actions.decommission.note') %>
+    <% end %>
+
+    <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:, field_name: :jira_ticket,
+                                                                container_classes: 'my-field',
+                                                                label_text: t('decommission.jira_ticket.label'),
+                                                                label_classes: 'fw-bold',
+                                                                label_mark_required: true,
+                                                                help_text: t('decommission.jira_ticket.help_text')) %>
+  <% end %>
+<% end %>
