@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Policy for Multi-Item Deposits. Only the owner can run steps, edit, or delete one; its additional recipients can
-# also view it.
+# Policy for Multi-Item Deposits. Only the owner can run steps, edit, or delete one; once it is submitted, its
+# additional recipients can also view it (a Multi-Item Deposit that isn't submitted is shown by its edit page).
 class MultiItemDepositActionPolicy < ApplicationPolicy
   alias_rule :update?, :edit?, :destroy?, to: :manage?
 
@@ -15,6 +15,6 @@ class MultiItemDepositActionPolicy < ApplicationPolicy
   end
 
   def show?
-    manage? || record.recipient?(user)
+    manage? || (record.submitted_step? && record.recipient?(user))
   end
 end
