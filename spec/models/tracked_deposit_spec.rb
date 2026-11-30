@@ -35,6 +35,70 @@ RSpec.describe TrackedDeposit do
     end
   end
 
+  context 'when the version is tracked for a Bulk Action' do
+    let(:bulk_action) { create(:bulk_action) }
+    let(:user) { create(:user) }
+
+    before { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, bulk_action:) }
+
+    after { bulk_action.remove_output_directory! }
+
+    it 'keeps it part of the Bulk Action when deposited again' do
+      described_class.track!(druid: 'druid:bc123df4567', version: 2, user:)
+
+      expect(described_class.sole).to have_attributes(user:, bulk_action:)
+    end
+
+    it 'moves it to a Multi-Item Deposit that deposits it again' do
+      item_deposit_action = create(:item_deposit_action)
+      described_class.track!(druid: 'druid:bc123df4567', version: 2, user:, item_deposit_action:)
+
+      expect(described_class.sole).to have_attributes(item_deposit_action:, bulk_action: nil)
+    end
+  end
+
+  describe 'retrying a Bulk Action Object Deposit' do
+    let(:bulk_action) { create(:bulk_action, status: 'completed', settled_at: 1.minute.ago) }
+    let(:other_bulk_action) { create(:bulk_action, status: 'completed', settled_at: 1.minute.ago) }
+
+    before do
+      create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, staging_failed_at: 1.minute.ago,
+                               process_errored_at: 1.minute.ago, bulk_action:)
+      create(:tracked_deposit, druid: 'druid:cd234fg5678', version: 2, process_errored_at: 1.minute.ago,
+                               bulk_action: other_bulk_action)
+    end
+
+    after { [bulk_action, other_bulk_action].each(&:remove_output_directory!) }
+
+    it 'unsettles its Bulk Action when a Process is retried' do
+      described_class.process_retried!(druid: 'druid:bc123df4567')
+
+      expect(bulk_action.reload.settled_at).to be_nil
+      expect(other_bulk_action.reload.settled_at).to be_present
+    end
+
+    it 'unsettles its Bulk Action when staging is retried' do
+      described_class.staging_retried!(druid: 'druid:bc123df4567')
+
+      expect(bulk_action.reload.settled_at).to be_nil
+      expect(other_bulk_action.reload.settled_at).to be_present
+    end
+  end
+
+  describe 'a Bulk Action Object Deposit going In Error' do
+    let(:bulk_action) { create(:bulk_action) }
+    let(:tracked_deposit) { create(:tracked_deposit, bulk_action:) }
+
+    after { bulk_action.remove_output_directory! }
+
+    it 'records the error without notifying' do
+      tracked_deposit.process_errors_found!(workflow_errors: ['accessionWF:shelve:failed'], title: 'Maps')
+
+      expect(tracked_deposit.process_errored_at).to be_present
+      expect(Noticed::Event.count).to eq(0)
+    end
+  end
+
   describe 'retrying a MID Item Deposit' do
     let(:multi_item_deposit_action) { create(:multi_item_deposit_action, settled_at: 1.minute.ago) }
     let(:other_multi_item_deposit_action) { create(:multi_item_deposit_action, settled_at: 1.minute.ago) }

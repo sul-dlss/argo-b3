@@ -3,12 +3,11 @@
 # Notifies the owner of a Submitted Multi-Item Deposit that it has settled: every MID Item Deposit is Complete
 # (complete) or In Error, with at least one In Error (with errors). Delivered from PollTrackedDepositsJob.
 #
-# The complete email is sent immediately; the with errors email 10 minutes later. Either is cancelled if the
-# Multi-Item Deposit has unsettled since the Notification (an errored Process or staging was retried), even if it has
-# settled again, since its next settling notifies afresh. Once an email has gone out, settling no longer notifies.
-# The email is also skipped when the recipient has turned off Multi-Item Deposit settled emails; that still counts as
-# the email having gone out, so the recipient isn't notified again on each retry.
+# The complete email is sent immediately; the with errors email 10 minutes later. Either is cancelled or skipped as
+# SettledNotifier describes.
 class MultiItemDepositSettledNotifier < ApplicationNotifier
+  include SettledNotifier
+
   EMAIL_WAIT = 10.minutes
 
   self.email_notifier_kind = 'multi_item_deposit_settled'
@@ -23,23 +22,6 @@ class MultiItemDepositSettledNotifier < ApplicationNotifier
   # @return [ActiveSupport::Duration] how long after settling the email is sent
   def email_wait
     params[:error_count].positive? ? EMAIL_WAIT : 0.seconds
-  end
-
-  # Evaluated when the email is due. An email that is not cancelled has gone out, even if the recipient's switch
-  # skips it, so later settling no longer notifies.
-  # @return [Boolean] whether the email is not sent
-  def email_cancelled?(notification)
-    return true if unsettled_since_notification?
-
-    record.update!(settled_email_sent_at: Time.current) if record.settled_email_sent_at.nil?
-    email_turned_off?(notification)
-  end
-
-  private
-
-  # Settling again records a later settled_at.
-  def unsettled_since_notification?
-    record.settled_at.nil? || record.settled_at.after?(created_at)
   end
 
   notification_methods do

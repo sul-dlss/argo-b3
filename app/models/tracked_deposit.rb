@@ -7,44 +7,52 @@
 # (process_errored_at). Each time it goes In Error for either cause, the depositing user is notified
 # (DepositFailedNotifier); the times let the Notification's delayed email tell whether it has left In Error since.
 #
-# A MID Item Deposit's Tracked Deposit belongs to its ItemDepositAction and never notifies on its own: its errors are
-# recorded the same way, and it counts toward its Multi-Item Deposit's settling (see Settleable).
+# A MID Item Deposit's Tracked Deposit belongs to its ItemDepositAction, and a Bulk Action Object Deposit's to its
+# BulkAction. Neither notifies on its own: its errors are recorded the same way, and it counts toward its Multi-Item
+# Deposit's or Bulk Action's settling (see Settleable).
 class TrackedDeposit < ApplicationRecord
   CAUSES = %w[staging process].freeze
 
   belongs_to :user
   belongs_to :item_deposit_action, optional: true
+  belongs_to :bulk_action, optional: true
 
   scope :in_error, -> { where.not(staging_failed_at: nil).or(where.not(process_errored_at: nil)) }
   scope :not_in_error, -> { where(staging_failed_at: nil, process_errored_at: nil) }
 
   # Starts tracking the Deposit of a version. Depositing the same version again (e.g., after staging failed) tracks
-  # it for the user who deposited it last. Depositing a MID Item Deposit's version again from manage files keeps
-  # it part of its Multi-Item Deposit, so that the retry counts toward the Multi-Item Deposit's settling.
+  # it for the user who deposited it last. Depositing a MID Item Deposit's or Bulk Action Object Deposit's version
+  # again from manage files keeps it part of its Multi-Item Deposit or Bulk Action, so that the retry counts toward
+  # its settling; depositing it again from a Multi-Item Deposit or Bulk Action moves it to that one.
   # @param druid [String]
   # @param version [Integer] the version being deposited
   # @param user [User] the depositing user
   # @param item_deposit_action [ItemDepositAction, nil] the MID Item Deposit, if the Deposit is one
-  def self.track!(druid:, version:, user:, item_deposit_action: nil)
+  # @param bulk_action [BulkAction, nil] the Bulk Action, if the Deposit is a Bulk Action Object Deposit
+  def self.track!(druid:, version:, user:, item_deposit_action: nil, bulk_action: nil)
     attributes = { druid:, version:, user_id: user.id }
-    attributes[:item_deposit_action_id] = item_deposit_action.id if item_deposit_action
+    if item_deposit_action || bulk_action
+      attributes[:item_deposit_action_id] = item_deposit_action&.id
+      attributes[:bulk_action_id] = bulk_action&.id
+    end
     # An upsert, so that concurrent deposits of the same version (e.g., a double submit) can't violate the unique index.
     upsert(attributes, unique_by: %i[druid version], update_only: attributes.keys - %i[druid version]) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  # A Process of the object in error is retried (or skipped or completed) in Argo-B3, so any Multi-Item Deposit the
-  # object's Deposit belongs to has unsettled. The next poll finds whether a Process is still in error.
+  # A Process of the object in error is retried (or skipped or completed) in Argo-B3, so any Multi-Item Deposit or
+  # Bulk Action the object's Deposit belongs to has unsettled. The next poll finds whether a Process is still in error.
   # @param druid [String]
   def self.process_retried!(druid:)
-    unsettle_multi_item_deposits!(where(druid:))
+    unsettle!(where(druid:))
   end
 
   # @param tracked_deposits [ActiveRecord::Relation<TrackedDeposit>]
-  def self.unsettle_multi_item_deposits!(tracked_deposits)
+  def self.unsettle!(tracked_deposits)
     item_deposit_actions = ItemDepositAction.where(id: tracked_deposits.select(:item_deposit_action_id))
     MultiItemDepositAction.unsettle!(item_deposit_actions.select(:multi_item_deposit_action_id))
+    BulkAction.unsettle!(tracked_deposits.where.not(bulk_action_id: nil).select(:bulk_action_id))
   end
-  private_class_method :unsettle_multi_item_deposits!
+  private_class_method :unsettle!
 
   # @param druid [String]
   # @return [TrackedDeposit, nil] the Tracked Deposit of the object's latest tracked version
@@ -57,8 +65,14 @@ class TrackedDeposit < ApplicationRecord
   # @param druid [String]
   def self.staging_retried!(druid:)
     staging_failed = where(druid:).where.not(staging_failed_at: nil)
-    unsettle_multi_item_deposits!(staging_failed)
+    unsettle!(staging_failed)
     staging_failed.update_all(staging_failed_at: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # @return [Boolean] true if it is a MID Item Deposit or a Bulk Action Object Deposit, which counts toward its
+  #   Multi-Item Deposit's or Bulk Action's settling rather than notifying on its own
+  def settles_with_group?
+    item_deposit_action_id.present? || bulk_action_id.present?
   end
 
   # @param status [Dor::Services::Client::ObjectVersion::VersionStatus, nil] the object's version status; nil if the
@@ -79,10 +93,10 @@ class TrackedDeposit < ApplicationRecord
     status.nil? || status.version < version
   end
 
-  # Records that staging failed during the Deposit, and notifies the depositing user (unless it is a MID Item
-  # Deposit, which only records it).
-  # @param title [String, nil] the object's title; nil only for a MID Item Deposit
-  # @param error_summary [String, nil] what went wrong and what to do about it; nil only for a MID Item Deposit
+  # Records that staging failed during the Deposit, and notifies the depositing user (unless it settles with a
+  # group, which only records it).
+  # @param title [String, nil] the object's title; nil only when it settles with a group
+  # @param error_summary [String, nil] what went wrong and what to do about it; nil only when it settles with a group
   # @return [Boolean] true if the depositing user was notified
   def staging_failed!(title: nil, error_summary: nil)
     went_in_error!(cause: 'staging', title:, error_summary:)
@@ -112,12 +126,13 @@ class TrackedDeposit < ApplicationRecord
   private
 
   # The time is recorded before notifying, so that it precedes the Notification; if notifying fails, it is cleared,
-  # so that the next error (or, for Processes, the next poll) notifies. A MID Item Deposit never notifies on its own.
+  # so that the next error (or, for Processes, the next poll) notifies. A MID Item Deposit or Bulk Action Object
+  # Deposit never notifies on its own.
   # @return [Boolean] true if the depositing user was notified
   def went_in_error!(cause:, title:, error_summary:)
     attribute = cause == 'staging' ? :staging_failed_at : :process_errored_at
     update!(attribute => Time.current)
-    return false if item_deposit_action_id
+    return false if settles_with_group?
 
     DepositFailedNotifier.with(druid:, version:, title:, cause:, error_summary:).deliver(user, queue: :real_time)
     true

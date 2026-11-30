@@ -45,6 +45,7 @@ RSpec.describe BulkActions::RedepositJob do
       expect(log.string).to include('Opened new version (Reaccession)')
       expect(log.string).to include('Started assemblyWF, which will close the version')
       expect(log.string).to include("#{druid}\tSuccess: Object successfully redeposited")
+      expect(TrackedDeposit.sole).to have_attributes(druid:, version: 2, user:, bulk_action:)
     end
   end
 
