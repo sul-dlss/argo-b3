@@ -214,6 +214,30 @@ RSpec.describe 'Multi-item deposit actions' do
       end
     end
 
+    context 'when the user is an additional recipient of the multi-item deposit action' do
+      let(:owner) { create(:user) }
+
+      before do
+        multi_item_deposit_action.recipients << user
+        create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567')
+        allow(Searchers::ItemByDruid).to receive(:call).and_return(
+          [SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:bc123df4567'))]
+        )
+        allow(Sdr::VersionService).to receive(:statuses).and_return(
+          { 'druid:bc123df4567' => Dor::Services::Client::ObjectVersion::VersionStatus.new(
+            open: false, openable: true, assembling: false, accessioning: false, closeable: false
+          ) }
+        )
+      end
+
+      it 'renders the deposit status' do
+        get multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to have_http_status(:ok)
+        expect(rendered_page).to have_css('table[aria-label="Deposit status"]')
+      end
+    end
+
     context 'when the multi-item deposit action belongs to another user' do
       let(:owner) { create(:user) }
 
@@ -656,6 +680,24 @@ RSpec.describe 'Multi-item deposit actions' do
           expect(response).to have_http_status(:ok)
           expect(rendered_page).to have_field('Version description', disabled: false)
           expect(rendered_page).to have_no_text('Version description is automatically set for initial deposits.')
+        end
+      end
+
+      context 'when Deposit Initiation was started with additional recipients' do
+        let(:recipient) { create(:user, name: 'Ada Lovelace', email_address: 'ada@stanford.edu') }
+
+        before do
+          create(:item_deposit_action, multi_item_deposit_action:, initial_version: true)
+          multi_item_deposit_action.recipients << recipient
+        end
+
+        it 'renders the additional recipients field with them chosen' do
+          get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+          field = rendered_page.find_field('Additional recipients')
+          expect(field[:multiple]).to be_present
+          expect(field).to have_css('option[selected]', text: 'Ada Lovelace (ada)')
+          expect(rendered_page).to have_text("Recipients can't be changed after depositing.")
         end
       end
     end
@@ -1307,10 +1349,30 @@ RSpec.describe 'Multi-item deposit actions' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         expect(multi_item_deposit_action.reload.version_description).to eq('Fixed typos')
+        expect(multi_item_deposit_action.recipients).to be_empty
         expect(multi_item_deposit_action).to be_initiating_depositing
         expect(MultiItemDeposit::DepositJob).to have_been_enqueued
           .with(multi_item_deposit_action:, effective_groups: [workgroup])
         expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
+      end
+    end
+
+    context 'when depositing with additional recipients' do
+      let(:owner) { user }
+      let(:multi_item_deposit_action) { create(:multi_item_deposit_action, user: owner, step: 'deposit') }
+      let(:recipient) { create(:user) }
+      let(:params) do
+        { multi_item_deposit_deposit: { version_description: 'Fixed typos', recipient_ids: ['', recipient.id] } }
+      end
+
+      before do
+        create(:item_deposit_action, multi_item_deposit_action:, initial_version: false)
+      end
+
+      it 'saves the recipients' do
+        patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
+
+        expect(multi_item_deposit_action.reload.recipients).to contain_exactly(recipient)
       end
     end
 

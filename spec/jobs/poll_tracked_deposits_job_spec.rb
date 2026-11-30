@@ -477,6 +477,48 @@ RSpec.describe PollTrackedDepositsJob do
       end
     end
 
+    context 'when the Multi-Item Deposit has additional recipients' do
+      let(:user) { create(:user, name: 'Grace Hopper') }
+      let(:recipient) { create(:user) }
+      let(:opted_out_recipient) { create(:user) }
+
+      before do
+        multi_item_deposit_action.recipients << [recipient, opted_out_recipient]
+        EmailOptOut.create!(user: opted_out_recipient, notifier_kind: 'multi_item_deposit_settled')
+        fail_process('druid:bc123df4567')
+        poll
+      end
+
+      it 'does not notify them of an early MID Item Deposit In Error' do
+        expect(recipient.notifications).to be_empty
+      end
+
+      context 'when it settles with errors' do
+        before do
+          complete('druid:cd234fg5678')
+          poll
+          send_due_emails
+        end
+
+        it 'notifies the owner and the recipients, emailing each under their own email settings' do
+          [user, recipient, opted_out_recipient].each do |notified_user|
+            expect(notified_user.notifications.sole.title).to eq('Multi-item deposit completed with errors')
+          end
+          expect(emails.map(&:to)).to contain_exactly([user.email_address], [recipient.email_address])
+
+          body = Capybara.string(emails.find { |email| email.to == [recipient.email_address] }.body.to_s)
+          expect(body).to have_css('p', text: 'Grace Hopper added you as a recipient of notifications about their ' \
+                                              'multi-item deposit.')
+          expect(body).to have_css('p', text: "The SDR multi-item deposit #{multi_item_deposit_action.id} (Maps) " \
+                                              'has completed with errors: 1 item of 2 could not be deposited. ' \
+                                              'View details in Argo at')
+          owner_body = Capybara.string(emails.find { |email| email.to == [user.email_address] }.body.to_s)
+          expect(owner_body).to have_no_text('added you as a recipient')
+          expect(owner_body).to have_text('Your SDR multi-item deposit')
+        end
+      end
+    end
+
     context 'when the owner turned off Multi-Item Deposit settled emails' do
       before do
         EmailOptOut.create!(user:, notifier_kind: 'multi_item_deposit_settled')

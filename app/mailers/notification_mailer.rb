@@ -21,6 +21,7 @@ class NotificationMailer < ApplicationMailer
     set_multi_item_deposit
     @error_count = params[:error_count]
     @item_deposit_count = params[:item_deposit_count]
+    @depositor_name = @multi_item_deposit_action.user.name unless params[:notification].recipient_is_depositor?
 
     mail to: params[:recipient].email_address, subject: settled_subject
   end

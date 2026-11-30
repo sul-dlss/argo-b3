@@ -10,6 +10,9 @@ class MultiItemDepositAction < ApplicationRecord # rubocop:disable Metrics/Class
   has_many :item_deposit_actions, dependent: :destroy
   has_many :tracked_deposits, through: :item_deposit_actions
   has_many :noticed_events, as: :record, dependent: :destroy, class_name: 'Noticed::Event'
+  # The additional recipients of its settled Notifications, chosen by its owner at Deposit Initiation.
+  has_many :multi_item_deposit_recipients, dependent: :delete_all
+  has_many :recipients, through: :multi_item_deposit_recipients, source: :user
 
   # Item Deposit content types are stored as the last segment of the cocina type URI.
   OCR_CONTENT_TYPES = Sdr::TextExtraction::OCR_TYPES.map { |type| UriSupport.last(uri: type) }.freeze
@@ -222,6 +225,17 @@ class MultiItemDepositAction < ApplicationRecord # rubocop:disable Metrics/Class
     before_transition on: :initiating_deposit_completed do |multi_item_deposit_action|
       multi_item_deposit_action.initiating_deposit_completed_at = Time.current
     end
+  end
+
+  # @return [Array<User>] the owner, followed by the additional recipients, for its settled Notifications
+  def notified_users
+    [user, *recipients]
+  end
+
+  # @param user [User]
+  # @return [Boolean] whether the user is one of the additional recipients
+  def recipient?(user)
+    multi_item_deposit_recipients.exists?(user_id: user.id)
   end
 
   def name

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# Notifies the owner of a Submitted Multi-Item Deposit that it has settled: every MID Item Deposit is Complete
-# (complete) or In Error, with at least one In Error (with errors). Delivered from PollTrackedDepositsJob.
+# Notifies the owner and additional recipients of a Submitted Multi-Item Deposit that it has settled: every MID Item
+# Deposit is Complete (complete) or In Error, with at least one In Error (with errors). Delivered from
+# PollTrackedDepositsJob.
 #
 # The complete email is sent immediately; the with errors email 10 minutes later. Either is cancelled or skipped as
 # SettledNotifier describes.

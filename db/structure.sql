@@ -515,6 +515,38 @@ ALTER SEQUENCE public.multi_item_deposit_actions_id_seq OWNED BY public.multi_it
 
 
 --
+-- Name: multi_item_deposit_recipients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.multi_item_deposit_recipients (
+    id bigint NOT NULL,
+    multi_item_deposit_action_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: multi_item_deposit_recipients_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.multi_item_deposit_recipients_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: multi_item_deposit_recipients_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.multi_item_deposit_recipients_id_seq OWNED BY public.multi_item_deposit_recipients.id;
+
+
+--
 -- Name: noticed_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -911,6 +943,13 @@ ALTER TABLE ONLY public.multi_item_deposit_actions ALTER COLUMN id SET DEFAULT n
 
 
 --
+-- Name: multi_item_deposit_recipients id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.multi_item_deposit_recipients ALTER COLUMN id SET DEFAULT nextval('public.multi_item_deposit_recipients_id_seq'::regclass);
+
+
+--
 -- Name: noticed_events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1078,6 +1117,14 @@ ALTER TABLE ONLY public.multi_item_deposit_actions
 
 
 --
+-- Name: multi_item_deposit_recipients multi_item_deposit_recipients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.multi_item_deposit_recipients
+    ADD CONSTRAINT multi_item_deposit_recipients_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: noticed_events noticed_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1155,6 +1202,13 @@ ALTER TABLE ONLY public.tracked_deposits
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_on_multi_item_deposit_action_id_user_id_7fdbd1bcb6; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_multi_item_deposit_action_id_user_id_7fdbd1bcb6 ON public.multi_item_deposit_recipients USING btree (multi_item_deposit_action_id, user_id);
 
 
 --
@@ -1302,6 +1356,13 @@ CREATE UNIQUE INDEX index_item_deposit_actions_on_multi_item_deposit_and_druid O
 --
 
 CREATE INDEX index_multi_item_deposit_actions_on_user_id ON public.multi_item_deposit_actions USING btree (user_id);
+
+
+--
+-- Name: index_multi_item_deposit_recipients_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_multi_item_deposit_recipients_on_user_id ON public.multi_item_deposit_recipients USING btree (user_id);
 
 
 --
@@ -1457,6 +1518,22 @@ ALTER TABLE ONLY public.item_deposit_actions
 
 
 --
+-- Name: multi_item_deposit_recipients fk_rails_5841b9ab6d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.multi_item_deposit_recipients
+    ADD CONSTRAINT fk_rails_5841b9ab6d FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: multi_item_deposit_recipients fk_rails_5a731bf625; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.multi_item_deposit_recipients
+    ADD CONSTRAINT fk_rails_5a731bf625 FOREIGN KEY (multi_item_deposit_action_id) REFERENCES public.multi_item_deposit_actions(id) ON DELETE CASCADE;
+
+
+--
 -- Name: tracked_deposit_recipients fk_rails_5b56f83266; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1583,6 +1660,7 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130140000'),
 ('20261130130000'),
 ('20261130120000'),
 ('20261125220000'),
