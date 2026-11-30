@@ -7,18 +7,9 @@ module Sdr
   class DecommissionService
     # A subclass of Sdr::Repository::Error, so callers can handle any SDR update failure together.
     class Error < Sdr::Repository::Error; end
-    # Superclass of the reasons the object can't be decommissioned; its message is for the user.
+    # Raised when the object can't be decommissioned (e.g., it is not an Item, or it has a Draft); its message, which
+    # gives the reason, is for the user.
     class CannotDecommissionError < Error; end
-    # Raised when the object is not an Item (e.g., a Virtual Object or a collection).
-    class NotItemError < CannotDecommissionError; end
-    # Raised when the item has never been deposited, so it should be purged instead.
-    class NeverDepositedError < CannotDecommissionError; end
-    # Raised when the item has a Draft.
-    class DraftError < CannotDecommissionError; end
-    # Raised when a workflow is active for the item (e.g., it is accessioning) or has a process in error.
-    class ActiveWorkflowError < CannotDecommissionError; end
-    # Raised when a Content for the item is staging or discovering.
-    class ContentBusyError < CannotDecommissionError; end
 
     def self.call(...)
       new(...).call
@@ -35,7 +26,7 @@ module Sdr
       @lane_id = lane_id
     end
 
-    # @raise [CannotDecommissionError] if the object can't be decommissioned (see the subclasses)
+    # @raise [CannotDecommissionError] if the object can't be decommissioned
     # @raise [Error] if updating SDR fails
     # @return [Boolean] true if decommissioned; false if it was already, since it is governed by the Graveyard APO
     def call
@@ -77,20 +68,20 @@ module Sdr
     end
 
     def check_item!
-      raise NotItemError, I18n.t('decommission.errors.not_item') unless CocinaSupport.item?(cocina_object)
+      raise CannotDecommissionError, I18n.t('decommission.errors.not_item') unless CocinaSupport.item?(cocina_object)
     end
 
     def check_content!
-      raise ContentBusyError, I18n.t('decommission.errors.content_busy') if Content.where(druid:).any?(&:busy?)
+      raise CannotDecommissionError, I18n.t('decommission.errors.content_busy') if Content.where(druid:).any?(&:busy?)
     end
 
     def check_version!
       return if version_service.closed? && version_service.openable?
-      raise ActiveWorkflowError, I18n.t('decommission.errors.active_workflow') unless version_service.open?
+      raise CannotDecommissionError, I18n.t('decommission.errors.active_workflow') unless version_service.open?
       # An open first version has never been deposited.
-      raise NeverDepositedError, I18n.t('decommission.errors.never_deposited') if version_service.version == 1
+      raise CannotDecommissionError, I18n.t('decommission.errors.never_deposited') if version_service.version == 1
 
-      raise DraftError, I18n.t('decommission.errors.draft')
+      raise CannotDecommissionError, I18n.t('decommission.errors.draft')
     end
 
     # @return [Array<String>] the targets the item is released to, by its own tags or its collections'

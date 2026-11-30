@@ -47,7 +47,7 @@ RSpec.describe 'Decommission an item' do
     context 'when the item cannot be decommissioned' do
       before do
         allow(Sdr::DecommissionService).to receive(:call)
-          .and_raise(Sdr::DecommissionService::DraftError, 'This item has a draft.')
+          .and_raise(Sdr::DecommissionService::CannotDecommissionError, 'This item has a draft.')
       end
 
       it 'redirects with a warning' do

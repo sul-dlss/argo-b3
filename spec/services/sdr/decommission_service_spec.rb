@@ -109,7 +109,8 @@ RSpec.describe Sdr::DecommissionService do
     end
 
     it 'raises without changing the object' do
-      expect { decommission }.to raise_error(described_class::NotItemError, 'Only items can be decommissioned.')
+      expect { decommission }.to raise_error(described_class::CannotDecommissionError,
+                                             'Only items can be decommissioned.')
       expect(version_client).not_to have_received(:open)
     end
   end
@@ -118,7 +119,8 @@ RSpec.describe Sdr::DecommissionService do
     let(:cocina_object) { build(:collection_with_metadata, id: druid) }
 
     it 'raises' do
-      expect { decommission }.to raise_error(described_class::NotItemError)
+      expect { decommission }.to raise_error(described_class::CannotDecommissionError,
+                                             'Only items can be decommissioned.')
     end
   end
 
@@ -129,7 +131,7 @@ RSpec.describe Sdr::DecommissionService do
     end
 
     it 'raises without changing the item' do
-      expect { decommission }.to raise_error(described_class::NeverDepositedError,
+      expect { decommission }.to raise_error(described_class::CannotDecommissionError,
                                              'This item has never been deposited. Purge it instead.')
       expect(tags_client).not_to have_received(:create)
     end
@@ -142,7 +144,7 @@ RSpec.describe Sdr::DecommissionService do
     end
 
     it 'raises without changing the item' do
-      expect { decommission }.to raise_error(described_class::DraftError)
+      expect { decommission }.to raise_error(described_class::CannotDecommissionError, /\AThis item has a draft\./)
       expect(tags_client).not_to have_received(:create)
     end
   end
@@ -154,7 +156,8 @@ RSpec.describe Sdr::DecommissionService do
     end
 
     it 'raises without changing the item' do
-      expect { decommission }.to raise_error(described_class::ActiveWorkflowError)
+      expect { decommission }.to raise_error(described_class::CannotDecommissionError,
+                                             /\AThis item has an active workflow/)
       expect(tags_client).not_to have_received(:create)
     end
   end
@@ -165,7 +168,8 @@ RSpec.describe Sdr::DecommissionService do
     end
 
     it 'raises without changing the item' do
-      expect { decommission }.to raise_error(described_class::ContentBusyError)
+      expect { decommission }.to raise_error(described_class::CannotDecommissionError,
+                                             /\AFiles for this item are being staged/)
       expect(tags_client).not_to have_received(:create)
     end
   end
