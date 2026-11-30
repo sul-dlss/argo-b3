@@ -4,35 +4,51 @@ module StructuralCsv
   # Validates the structural metadata CSV rows for a single object, before any records are built.
   # See StructuralCsv::Import for the columns and how blank cells are handled.
   class Validator
-    REQUIRED_COLUMNS = %w[druid sequence filename publish preserve rights_view rights_download rights_location].freeze
+    RIGHTS_COLUMNS = %w[rights_view rights_download rights_location].freeze
+    REQUIRED_COLUMNS = (%w[druid sequence filename publish preserve] + RIGHTS_COLUMNS).freeze
 
     def self.call(...)
       new(...).call
     end
 
+    # When the rights are optional, the rights columns may be left out together (so that each file gets the default
+    # file access), and rights_location may be left out alone (as if every cell were blank).
+    # @param headers [Array<String>] the CSV's headers
+    # @param rights_optional [Boolean] whether the rights columns may be left out
+    # @return [Array<String>] the columns that the CSV must have
+    def self.required_columns(headers:, rights_optional: false)
+      return REQUIRED_COLUMNS unless rights_optional
+      return REQUIRED_COLUMNS - RIGHTS_COLUMNS unless headers.intersect?(RIGHTS_COLUMNS)
+
+      REQUIRED_COLUMNS - ['rights_location']
+    end
+
     # @param rows [Array<Row>] the rows for a single object
     # @param content_file_binaries_by_filepath [Hash<String, ContentFileBinary>] the Content's binaries
     # @param allow_file_deletion [Boolean] whether files omitted from the rows may be deleted
-    def initialize(rows:, content_file_binaries_by_filepath:, allow_file_deletion: true)
+    # @param rights_optional [Boolean] whether the rights columns may be left out (see required_columns)
+    def initialize(rows:, content_file_binaries_by_filepath:, allow_file_deletion: true, rights_optional: false)
       @all_rows = rows
       @content_file_binaries_by_filepath = content_file_binaries_by_filepath
       @allow_file_deletion = allow_file_deletion
+      @rights_optional = rights_optional
       @errors = []
     end
 
-    # Missing columns are reported alone, since the row checks would just be noise.
+    # Missing columns are reported alone, since the row checks would just be noise. Otherwise, every problem is
+    # reported, so that the CSV can be fixed in one pass, by row number and with errors that are not for a row last.
     # @return [Array<ValidationError>]
     def call
       validate_columns
       return errors if errors.any?
 
       validate_rows
-      errors
+      errors.sort_by.with_index { |error, index| [error.line_number ? 0 : 1, error.line_number.to_i, index] }
     end
 
     private
 
-    attr_reader :all_rows, :content_file_binaries_by_filepath, :allow_file_deletion, :errors
+    attr_reader :all_rows, :content_file_binaries_by_filepath, :allow_file_deletion, :rights_optional, :errors
 
     def add_error(row, reason)
       errors << ValidationError.new(row.number, reason)
@@ -53,7 +69,7 @@ module StructuralCsv
 
     # Validates that every required column is present in the headers.
     def validate_columns
-      (REQUIRED_COLUMNS - headers).each do |column|
+      (self.class.required_columns(headers:, rights_optional:) - headers).each do |column|
         errors << ValidationError.new(1, "Missing required column \"#{column}\"")
       end
     end
@@ -69,13 +85,40 @@ module StructuralCsv
       validate_file_deletion
     end
 
-    # Validates the values of a single row.
+    # Validates the values of a single row. A value is reported once: when it is missing or not allowed, the checks
+    # that depend on it (e.g., the combination of access rights) are skipped.
     def validate_row(row)
       validate_sequence(row)
       validate_required_values(row)
       validate_required_booleans(row)
       validate_optional_booleans(row)
       validate_content_file_binary(row)
+      validate_resource_type(row)
+      validate_access(row)
+      validate_shelve(row)
+    end
+
+    # Validates that resource_type (when its column is present and the cell has a value) is a file set type.
+    def validate_resource_type(row)
+      return if !column?('resource_type') || row.blank?('resource_type') || valid_resource_type?(row)
+
+      add_error(row, "Value for \"resource_type\" (\"#{row.value('resource_type')}\") is not a valid resource type")
+    end
+
+    # Without the rights columns, the files get the default file access, so there is nothing to validate.
+    def validate_access(row)
+      return unless column?('rights_view')
+
+      AccessValidator.call(row:).each { |reason| add_error(row, reason) }
+    end
+
+    # Validates that a shelved file is published or preserved. Without a shelve column, shelve follows publish.
+    def validate_shelve(row)
+      return unless column?('shelve')
+      return unless %w[shelve publish preserve].all? { |column| row.boolean?(column) }
+      return unless row.boolean('shelve') && !row.boolean('publish') && !row.boolean('preserve')
+
+      add_error(row, "Value for \"shelve\" (\"#{row.value('shelve')}\") requires publish or preserve")
     end
 
     # Validates that the sequence is a positive integer (e.g., not blank, 0, 01, or 1.0).
@@ -85,11 +128,11 @@ module StructuralCsv
       add_error(row, "Sequence \"#{row.value('sequence')}\" is not a positive integer")
     end
 
-    # Validates that cells that cannot be blank have a value: filename, rights_view, and rights_download, as well as
-    # resource_type and mimetype when their (optional) columns are present.
+    # Validates that cells that cannot be blank have a value: filename, as well as rights_view, rights_download,
+    # resource_type, and mimetype when their columns are present.
     def validate_required_values(row)
-      required_columns = %w[filename rights_view rights_download] +
-                         %w[resource_type mimetype].select { |column| column?(column) }
+      required_columns = %w[filename] +
+                         %w[rights_view rights_download resource_type mimetype].select { |column| column?(column) }
       required_columns.each do |column|
         add_error(row, "Value for \"#{column}\" is missing") if row.blank?(column)
       end
@@ -168,15 +211,21 @@ module StructuralCsv
     end
 
     # Validates that resource_label and resource_type (when their columns are present) are the same for every row in
-    # a group, since they are values of the file set.
+    # a group, since they are values of the file set. A resource type that is missing or not allowed is already
+    # reported, so it is not compared.
     def validate_group_consistency(group)
       %w[resource_label resource_type].select { |column| column?(column) }.each do |column|
-        group.drop(1).each do |row|
-          next if row.value(column) == group.first.value(column)
+        compared_rows = column == 'resource_type' ? group.select { |row| valid_resource_type?(row) } : group
+        compared_rows.drop(1).each do |row|
+          next if row.value(column) == compared_rows.first.value(column)
 
           add_error(row, "Value for \"#{column}\" must be the same for every row with sequence #{row.sequence}")
         end
       end
+    end
+
+    def valid_resource_type?(row)
+      FileSetTypes::ALL.include?(row.value('resource_type'))
     end
 
     # Validates that a filename appears at most once in a group. The same filename in different groups is allowed

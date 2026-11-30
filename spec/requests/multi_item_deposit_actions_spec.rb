@@ -289,12 +289,12 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(rendered_page).to have_link(
           'Download report', href: discovery_report_multi_item_deposit_action_path(multi_item_deposit_action)
         )
-        expect(rendered_page).to have_css('.card.text-danger', text: '# of errors')
+        expect(rendered_page).to have_css('.card.text-danger', text: 'Number with errors')
         expect(rendered_page).to have_no_css('.alert-success')
         expect(rendered_page).to have_css('.alert-danger', text: 'We found errors with the manifest.')
         expect(rendered_page).to have_css(
           '.alert-danger',
-          text: 'Please fix your manifest and / or files and click "Discover files and check manifest" again.'
+          text: 'Fix the errors listed below and click "Discover files and check manifest" again.'
         )
 
         table = rendered_page.find('table[aria-label="Error details"]')
@@ -336,7 +336,7 @@ RSpec.describe 'Multi-item deposit actions' do
         get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(rendered_page).to have_field('Include with your files below', type: 'radio', checked: true)
-        expect(rendered_page).to have_no_text('A manifest has been uploaded.')
+        expect(rendered_page).to have_no_text('Last checked manifest')
       end
     end
 
@@ -345,15 +345,41 @@ RSpec.describe 'Multi-item deposit actions' do
 
       before do
         multi_item_deposit_action.update!(discovery_completed_at: Time.current, manifest_source: 'upload',
-                                          manifest_csv: "druid,folder\ndruid:bc123df4567,folder1\n")
+                                          manifest_csv: "druid,folder\ndruid:bc123df4567,folder1\n",
+                                          manifest_filename: 'manifest-batch-3.csv')
       end
 
-      it 'notes the saved manifest without carrying it in the form' do
+      it 'notes the saved manifest as the file field description without carrying it in the form' do
         get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(rendered_page).to have_field('Upload from a computer', type: 'radio', checked: true)
-        expect(rendered_page).to have_text('A manifest has been uploaded.')
+        expect(rendered_page).to have_css('#multi_item_deposit_discovery_manifest_file_help',
+                                          exact_text: 'Last checked manifest: manifest-batch-3.csv. ' \
+                                                      'Choose a file to replace it.')
+        expect(rendered_page).to have_css('#multi_item_deposit_discovery_manifest_file_help strong',
+                                          exact_text: 'manifest-batch-3.csv')
+        expect(rendered_page).to have_css('input[type="file"]' \
+                                          '[aria-describedby~="multi_item_deposit_discovery_manifest_file_help"]')
         expect(rendered_page).to have_no_field('multi_item_deposit_discovery[manifest_csv]', type: :hidden)
+        expect(rendered_page).to have_no_field('multi_item_deposit_discovery[manifest_filename]', type: :hidden)
+      end
+    end
+
+    context 'when the structure step has a saved uploaded structural metadata CSV' do
+      let(:owner) { user }
+      let(:multi_item_deposit_action) do
+        create(:multi_item_deposit_action, user: owner, step: 'structure', structural_metadata_csv: 'druid',
+                                           structural_metadata_csv_filename: 'structure-batch-3.csv',
+                                           structural_metadata_csv_source: 'upload')
+      end
+
+      it 'notes the saved CSV as the file field description without carrying it in the form' do
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_css('#multi_item_deposit_structure_structural_metadata_csv_file_help',
+                                          exact_text: 'Last checked structural metadata CSV: ' \
+                                                      'structure-batch-3.csv. Choose a file to replace it.')
+        expect(rendered_page).to have_no_field('multi_item_deposit_structure[structural_metadata_csv]', type: :hidden)
       end
     end
 
@@ -405,11 +431,62 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(rendered_page).to have_css('h2', text: 'Results of checking files')
         expect(fields_before('Results of checking files')).to be_empty
         expect(rendered_page).to have_css('h3', text: 'Summary')
-        expect(rendered_page).to have_css('.card', text: '# with errors')
+        expect(rendered_page).to have_css('.card', text: 'Number with errors')
         expect(rendered_page).to have_css('table[aria-label="Summary"] td', text: 'bc123df4567')
         expect(rendered_page).to have_link(
           'Download report', href: structure_report_multi_item_deposit_action_path(multi_item_deposit_action), count: 1
         )
+      end
+
+      it 'renders the structural metadata download in line with the results heading' do
+        multi_item_deposit_action.update!(structuring_started_at: 1.minute.ago, structuring_completed_at: Time.current)
+        create(:item_deposit_action, multi_item_deposit_action:, content_type_structure_errors: ['An error'])
+
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_css('.d-flex:has(> h2) a[download]', text: 'Download structural metadata')
+        expect(rendered_page).to have_link(
+          'Download structural metadata',
+          href: structural_csv_multi_item_deposit_action_path(multi_item_deposit_action)
+        )
+      end
+
+      it 'renders the no errors alert when structuring found only warnings' do
+        multi_item_deposit_action.update!(structuring_started_at: 1.minute.ago, structuring_completed_at: Time.current)
+        create(:item_deposit_action, multi_item_deposit_action:, content_type_structure_warnings: ['A warning'])
+
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_no_css('.alert-danger')
+        expect(rendered_page).to have_css('.alert-success', text: 'No errors with files or structural metadata CSV')
+        expect(rendered_page).to have_css('.alert-success', text: 'Click "Next" to proceed.')
+        expect(rendered_page).to have_xpath("//h2[normalize-space()='Results of checking files']" \
+                                            "/following::*[contains(@class, 'alert-success')]" \
+                                            "[following::h3[normalize-space()='Summary']]")
+      end
+
+      it 'renders the errors alert when structuring found errors' do
+        multi_item_deposit_action.update!(structuring_started_at: 1.minute.ago, structuring_completed_at: Time.current)
+        create(:item_deposit_action, multi_item_deposit_action:, content_type_structure_errors: ['An error'])
+
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_no_css('.alert-success')
+        expect(rendered_page).to have_css('.alert-danger',
+                                          text: 'We found errors with the files and/or structural metadata CSV.')
+        expect(rendered_page).to have_css(
+          '.alert-danger',
+          text: 'Fix the errors listed below and click "Check files" again. If you have edited the files in the ' \
+                'mount location or Globus, click "Previous" and run "Discover files and check manifest" again ' \
+                'before proceeding to "Check files".'
+        )
+      end
+
+      it 'does not render a results alert before structuring has completed' do
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_no_css('.alert-success, .alert-danger')
+        expect(rendered_page).to have_no_link('Download structural metadata', exact: true)
       end
 
       it 'does not render the summary before structuring has completed' do
@@ -673,21 +750,35 @@ RSpec.describe 'Multi-item deposit actions' do
       let(:params) do
         { multi_item_deposit_discovery: { manifest_source: 'upload', manifest_file:, **mount_params } }
       end
-      let(:manifest_file) { Rack::Test::UploadedFile.new(csv_tempfile.path, 'text/csv') }
+      let(:manifest_file) do
+        Rack::Test::UploadedFile.new(csv_tempfile.path, 'text/csv', original_filename: 'manifest-batch-3.csv')
+      end
       let(:csv_tempfile) do
         Tempfile.new(['manifest', '.csv']).tap do |file|
           file.write("druid,folder\ncd234fg5678,folder2\n") && file.flush
         end
       end
 
-      it 'saves the normalized manifest and creates the Item Deposits from it' do
+      it 'saves the normalized manifest and its filename and creates the Item Deposits from it' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         multi_item_deposit_action.reload
         expect(multi_item_deposit_action.item_deposit_actions.pluck(:druid)).to eq(['druid:cd234fg5678'])
         expect(multi_item_deposit_action).to be_manifest_source_upload
         expect(multi_item_deposit_action.manifest_csv).to eq("druid,folder\ndruid:cd234fg5678,folder2\n")
+        expect(multi_item_deposit_action.manifest_filename).to eq('manifest-batch-3.csv')
         expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
+      end
+
+      context 'when the mount path with backslashes is not valid' do
+        let(:mount_params) { { file_location: 'mount', mount_path: '\\dor\\staging/missing' } }
+
+        it 'renders the discovery page with the mount path in forward slashes' do
+          patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(rendered_page).to have_field('multi_item_deposit_discovery[mount_path]', with: '/dor/staging/missing')
+        end
       end
 
       context 'when the mount path is not valid' do
@@ -697,9 +788,13 @@ RSpec.describe 'Multi-item deposit actions' do
           patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
           expect(response).to have_http_status(:unprocessable_content)
-          expect(rendered_page).to have_text('A manifest has been uploaded.')
+          expect(rendered_page).to have_css('#multi_item_deposit_discovery_manifest_file_help',
+                                            exact_text: 'Last checked manifest: manifest-batch-3.csv. ' \
+                                                        'Choose a file to replace it.')
           expect(rendered_page.find_field('multi_item_deposit_discovery[manifest_csv]', type: :hidden).value)
             .to eq("druid,folder\ndruid:cd234fg5678,folder2\n")
+          expect(rendered_page.find_field('multi_item_deposit_discovery[manifest_filename]', type: :hidden).value)
+            .to eq('manifest-batch-3.csv')
         end
       end
     end
@@ -709,14 +804,16 @@ RSpec.describe 'Multi-item deposit actions' do
       let(:params) do
         { multi_item_deposit_discovery: { manifest_source: 'upload',
                                           manifest_csv: "druid,folder\r\ndruid:cd234fg5678,folder2\r\n",
+                                          manifest_filename: 'manifest-batch-3.csv',
                                           **mount_params } }
       end
 
-      it 'creates the Item Deposits from the earlier manifest' do
+      it 'creates the Item Deposits from the earlier manifest and saves its filename' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         expect(multi_item_deposit_action.reload.item_deposit_actions.pluck(:druid, :path))
           .to eq([['druid:cd234fg5678', 'folder2']])
+        expect(multi_item_deposit_action.manifest_filename).to eq('manifest-batch-3.csv')
         expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
       end
     end
@@ -725,15 +822,17 @@ RSpec.describe 'Multi-item deposit actions' do
       let(:owner) { user }
       let(:multi_item_deposit_action) do
         create(:multi_item_deposit_action, user: owner, manifest_source: 'upload',
-                                           manifest_csv: "druid,folder\ndruid:cd234fg5678,folder2\n")
+                                           manifest_csv: "druid,folder\ndruid:cd234fg5678,folder2\n",
+                                           manifest_filename: 'manifest-batch-2.csv')
       end
       let(:params) { { multi_item_deposit_discovery: { manifest_source: 'upload', **mount_params } } }
 
-      it 'creates the Item Deposits from the saved manifest' do
+      it 'creates the Item Deposits from the saved manifest and keeps its filename' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         expect(multi_item_deposit_action.reload.item_deposit_actions.pluck(:druid, :path))
           .to eq([['druid:cd234fg5678', 'folder2']])
+        expect(multi_item_deposit_action.manifest_filename).to eq('manifest-batch-2.csv')
         expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
       end
     end
@@ -750,7 +849,8 @@ RSpec.describe 'Multi-item deposit actions' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(rendered_page).to have_text("can't be blank")
+        expect(rendered_page).to have_css('#multi_item_deposit_discovery_manifest_file_error',
+                                          exact_text: 'Upload a manifest file.')
       end
     end
 
@@ -762,7 +862,8 @@ RSpec.describe 'Multi-item deposit actions' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(rendered_page).to have_text("can't be blank")
+        expect(rendered_page).to have_css('#multi_item_deposit_discovery_manifest_file_error',
+                                          exact_text: 'Upload a manifest file.')
         expect(multi_item_deposit_action.reload.mount_path).to be_nil
       end
     end
@@ -953,16 +1054,20 @@ RSpec.describe 'Multi-item deposit actions' do
       let(:params) do
         { multi_item_deposit_structure: {
           structural_metadata_csv_choice: 'upload',
-          structural_metadata_csv_file: Rack::Test::UploadedFile.new(csv_tempfile.path, 'text/csv')
+          structural_metadata_csv_file: csv_file
         } }
       end
+      let(:csv_file) do
+        Rack::Test::UploadedFile.new(csv_tempfile.path, 'text/csv', original_filename: 'structure-batch-3.csv')
+      end
 
-      it 'saves the CSV and starts structuring' do
+      it 'saves the CSV and its filename and starts structuring' do
         patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
         expect(multi_item_deposit_action.reload).to be_structuring
         expect(multi_item_deposit_action).to have_attributes(
           structural_metadata_csv: "#{csv_header}\ndruid:bc123df4567,1,file1.tif,yes,yes,world,world,\n",
+          structural_metadata_csv_filename: 'structure-batch-3.csv',
           structural_metadata_csv_source: 'upload', publish_preserve_all: false
         )
       end
@@ -971,16 +1076,26 @@ RSpec.describe 'Multi-item deposit actions' do
         let(:params) do
           { multi_item_deposit_structure: {
             structural_metadata_csv_choice: 'upload', perform_ocr: 'true', ocr_languages: [''],
-            structural_metadata_csv_file: Rack::Test::UploadedFile.new(csv_tempfile.path, 'text/csv')
+            structural_metadata_csv_file: csv_file
           } }
         end
 
-        it 'retains the uploaded CSV in the re-rendered form' do
+        it 'retains the uploaded CSV in the re-rendered form and describes the file field with its filename' do
           patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
           expect(response).to have_http_status(:unprocessable_content)
-          expect(rendered_page).to have_text('A structural metadata CSV has been uploaded.')
+          expect(rendered_page).to have_css('#multi_item_deposit_structure_structural_metadata_csv_file_help',
+                                            exact_text: 'Last checked structural metadata CSV: ' \
+                                                        'structure-batch-3.csv. Choose a file to replace it.')
+          expect(rendered_page).to have_css('#multi_item_deposit_structure_structural_metadata_csv_file_help strong',
+                                            exact_text: 'structure-batch-3.csv')
+          expect(rendered_page).to have_css(
+            'input[type="file"]' \
+            '[aria-describedby~="multi_item_deposit_structure_structural_metadata_csv_file_help"]'
+          )
           expect(rendered_page).to have_field('multi_item_deposit_structure[structural_metadata_csv]', type: :hidden)
+          expect(rendered_page.find_field('multi_item_deposit_structure[structural_metadata_csv_filename]',
+                                          type: :hidden).value).to eq('structure-batch-3.csv')
         end
       end
     end
@@ -1033,7 +1148,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(rendered_page).to have_css('h3', text: 'Summary')
-        expect(rendered_page).to have_css('.card', text: '# of items') do |box|
+        expect(rendered_page).to have_css('.card', text: 'Number of items') do |box|
           box.has_css?('.card-text p', exact_text: '0')
         end
       end
@@ -1066,6 +1181,7 @@ RSpec.describe 'Multi-item deposit actions' do
       let(:owner) { user }
       let(:multi_item_deposit_action) do
         create(:multi_item_deposit_action, user: owner, step: 'structure', structural_metadata_csv: 'druid',
+                                           structural_metadata_csv_filename: 'structure-batch-3.csv',
                                            structural_metadata_csv_source: 'upload')
       end
       let(:params) do
@@ -1077,6 +1193,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
         expect(multi_item_deposit_action.reload).to be_structuring
         expect(multi_item_deposit_action).to have_attributes(structural_metadata_csv: nil,
+                                                             structural_metadata_csv_filename: nil,
                                                              structural_metadata_csv_source: nil,
                                                              publish_preserve_all: true)
       end
@@ -1355,6 +1472,8 @@ RSpec.describe 'Multi-item deposit actions' do
     before do
       create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', content:)
       create(:content_file_binary, content:, filepath: 'image1.tif', mime_type: 'image/tiff')
+      allow(Sdr::Repository).to receive(:find_all)
+        .and_return('druid:bc123df4567' => build(:dro, id: 'druid:bc123df4567'))
     end
 
     context 'when the multi-item deposit action belongs to the user' do
@@ -1366,7 +1485,7 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(response).to have_http_status(:ok)
         expect(response.media_type).to eq('text/csv')
         expect(response.headers['Content-Disposition']).to include('attachment; filename="structural_metadata.csv"')
-        expect(response.body.lines.second).to eq("bc123df4567,,,,image1.tif,,,,,,,,image/tiff,,,,\n")
+        expect(response.body.lines.second).to eq("bc123df4567,,,,image1.tif,,,,,dark,none,,image/tiff,,,,\n")
       end
     end
 
@@ -1475,6 +1594,58 @@ RSpec.describe 'Multi-item deposit actions' do
 
       it 'denies access' do
         get structure_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to redirect_to(root_path)
+      end
+    end
+  end
+
+  describe 'structural_csv' do
+    let(:multi_item_deposit_action) do
+      create(:multi_item_deposit_action, user: owner, step: 'structure', structuring_completed_at: Time.current)
+    end
+    let(:content) { create(:content, :mutable, druid: 'druid:bc123df4567') }
+
+    before do
+      create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', content:,
+                                   structural_csv_errors: ['Row 2: Missing filename'])
+      create(:content_file_binary, content:, filepath: 'image1.tif', mime_type: 'image/tiff')
+    end
+
+    context 'when the multi-item deposit action belongs to the user' do
+      let(:owner) { user }
+
+      it 'downloads the structural metadata CSV' do
+        get structural_csv_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq('text/csv')
+        filename = "multi_item_deposit_#{multi_item_deposit_action.id}_structural_metadata.csv"
+        expect(response.headers['Content-Disposition']).to include("attachment; filename=\"#{filename}\"")
+        expect(response.body.lines.first).to eq("#{StructuralCsv::Export::HEADERS.join(',')}\n")
+        expect(response.body.lines.second).to eq("bc123df4567,,,,image1.tif,,,,,,,,image/tiff,,,,\n")
+      end
+    end
+
+    context 'when checking files has not completed' do
+      let(:owner) { user }
+      let(:multi_item_deposit_action) do
+        create(:multi_item_deposit_action, user: owner, step: 'structure', structuring_state: 'structuring',
+                                           structuring_completed_at: nil)
+      end
+
+      it 'redirects to the Multi-Item Deposit' do
+        get structural_csv_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
+      end
+    end
+
+    context 'when the multi-item deposit action belongs to another user' do
+      let(:owner) { create(:user) }
+
+      it 'denies access' do
+        get structural_csv_multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to redirect_to(root_path)
       end

@@ -87,16 +87,26 @@ module BulkActions
       deposit!(failure_prefix: 'Saved, but not deposited')
     end
 
-    # Deposits the draft, re-finding the object first.
+    # Deposits the draft, re-finding the object first. The Bulk Action Object Deposit is tracked, so that its outcome
+    # counts toward the Bulk Action's settling.
     # @param failure_prefix [String] begins the error message if the draft cannot be deposited
     # @raise [NotDepositedError] if the draft cannot be deposited (e.g., it has unsaved changes)
     def deposit!(failure_prefix:)
       # Re-found, since the item's change may have updated the object (e.g., its structure).
       @cocina_object = Sdr::Repository.find(druid:)
       workflow_name = Sdr::DepositDraftService.call(cocina_object:, user_name: user_id, lane_id: 'default')
+      track_deposit
       log(workflow_name ? "Started #{workflow_name}, which will close the version" : 'Closed version')
     rescue Sdr::DepositDraftService::Error => e
       raise NotDepositedError, "#{failure_prefix}: #{e.message}"
+    end
+
+    # The object is depositing, so a failure to track it is reported rather than failing the item.
+    def track_deposit
+      TrackedDeposit.track!(druid:, version: cocina_object.version, user:, bulk_action: job.bulk_action)
+    rescue StandardError => e
+      Rails.logger.error(e.full_message)
+      Honeybadger.notify(e)
     end
 
     def check_update_ability?

@@ -1,0 +1,11 @@
+<% url = bulk_action_url(@bulk_action) %>
+<p>Your SDR bulk action <%= @bulk_action.id %> (<%= @bulk_action_label %>) has finished depositing objects with errors in <%= pluralize(number_with_delimiter(@error_count), 'object') %>. View the bulk action in Argo at <%= link_to url, url %>, and address the errors from each object's page in Argo.</p>
+<p>Objects with errors:</p>
+<ul>
+  <% @listed_druids.each do |druid| %>
+    <li><%= link_to DruidSupport.bare_druid_from(druid), object_url(druid) %></li>
+  <% end %>
+</ul>
+<% if @unlisted_count.positive? %>
+  <p>And <%= pluralize(number_with_delimiter(@unlisted_count), 'more object') %> with errors.</p>
+<% end %>

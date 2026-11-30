@@ -3,9 +3,12 @@
 # Model for a Multi-Item Deposit: a user-run deposit of many Items, carried out in steps.
 # A step is complete when its *_completed_at is set (by its state machine's transition);
 # failures are recorded on the ItemDepositActions.
-class MultiItemDepositAction < ApplicationRecord
+class MultiItemDepositAction < ApplicationRecord # rubocop:disable Metrics/ClassLength
+  include Settleable
+
   belongs_to :user
   has_many :item_deposit_actions, dependent: :destroy
+  has_many :tracked_deposits, through: :item_deposit_actions
   has_many :noticed_events, as: :record, dependent: :destroy, class_name: 'Noticed::Event'
 
   # Item Deposit content types are stored as the last segment of the cocina type URI.
@@ -30,6 +33,11 @@ class MultiItemDepositAction < ApplicationRecord
     'structuring' => { structuring_state: 'structuring' },
     'not_submitted' => nil
   }.freeze
+
+  # Submitted Multi-Item Deposits that Deposit Initiation has finished starting, and that still notify when they
+  # settle, since no settled email has gone out.
+  scope :awaiting_settled_email,
+        -> { submitted_step.where(settled_email_sent_at: nil).where.not(initiating_deposit_completed_at: nil) }
 
   enum :file_location, { globus: 'globus', mount: 'mount' }, prefix: true, validate: true
   enum :step, { discovery: 'discovery', structure: 'structure', deposit: 'deposit', submitted: 'submitted' },
@@ -81,6 +89,12 @@ class MultiItemDepositAction < ApplicationRecord
   # Discovery has completed and found no errors, so the deposit can proceed to the structure step.
   def discovery_succeeded?
     discovery_completed_at.present? && item_deposit_actions.with_discovery_errors.none?
+  end
+
+  # Item Deposits without a Content (e.g., with discovery errors) are omitted, since they have no files.
+  # @return [ActiveRecord::Relation<ItemDepositAction>] in manifest order
+  def item_deposit_actions_with_content
+    item_deposit_actions.where.not(content_id: nil).includes(:content).order(:manifest_line_number)
   end
 
   # Structuring has completed and found no errors, so the deposit can proceed to the deposit step.

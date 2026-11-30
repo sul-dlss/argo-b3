@@ -168,6 +168,43 @@ RSpec.describe MultiItemDeposit::StructureJob do
     end
   end
 
+  context 'when the structural metadata CSV has bare druids and the manifest has prefixed druids' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,resource_type,filename,publish,preserve,rights_view,rights_download,rights_location
+        bc123df4567,1,page,page2.tif,no,yes,world,world,
+        bc123df4567,2,page,page1.tif,no,yes,world,world,
+      CSV
+    end
+
+    it 'imports the rows for the object' do
+      perform
+
+      expect(item_deposit_action.structural_csv_errors).to eq([])
+      expect(file_set_summary).to eq([['page', ['page2.tif']], ['page', ['page1.tif']]])
+    end
+  end
+
+  context 'when the structural metadata CSV has prefixed druids and the manifest has bare druids' do
+    let(:item_deposit_action) do
+      create(:item_deposit_action, multi_item_deposit_action:, druid: 'bc123df4567', content:, content_type:)
+    end
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,resource_type,filename,publish,preserve,rights_view,rights_download,rights_location
+        #{druid},1,page,page2.tif,no,yes,world,world,
+        #{druid},2,page,page1.tif,no,yes,world,world,
+      CSV
+    end
+
+    it 'imports the rows for the object' do
+      perform
+
+      expect(item_deposit_action.structural_csv_errors).to eq([])
+      expect(file_set_summary).to eq([['page', ['page2.tif']], ['page', ['page1.tif']]])
+    end
+  end
+
   context 'when the structural metadata CSV rows are invalid' do
     let(:structural_metadata_csv) do
       <<~CSV
@@ -214,6 +251,94 @@ RSpec.describe MultiItemDeposit::StructureJob do
       expect(perform.structural_csv_errors).to eq(['Files not in structural metadata CSV: page2.tif'])
       expect(content.reload.content_file_binaries.pluck(:filepath)).to contain_exactly('page1.tif', 'page2.tif')
       expect(content.content_file_sets).to be_empty
+    end
+  end
+
+  context 'when discovered files are not in the structural metadata CSV and its rows have errors' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,filename,publish,preserve,rights_view,rights_download,rights_location
+        #{druid},1,page1.tif,maybe,yes,stanfrod,world,
+      CSV
+    end
+
+    it 'records the row errors and then the missing files, and retains the files' do
+      expect(perform.structural_csv_errors).to eq(
+        [
+          'Row 2: Value for "publish" ("maybe") must be yes, no, true, or false',
+          'Row 2: Value for "rights_view" ("stanfrod") is not a valid view access',
+          'Files not in structural metadata CSV: page2.tif'
+        ]
+      )
+      expect(content.reload.content_file_binaries.pluck(:filepath)).to contain_exactly('page1.tif', 'page2.tif')
+    end
+  end
+
+  context 'when the structural metadata CSV leaves out the rights columns' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,resource_type,filename,publish,preserve
+        #{druid},1,page,page1.tif,yes,yes
+        #{druid},2,page,page2.tif,yes,yes
+      CSV
+    end
+
+    def file_access
+      content.reload.content_files.map { |content_file| [content_file.view, content_file.download] }
+    end
+
+    context 'when the object is citation-only' do
+      let(:access) { { view: 'citation-only', download: 'none' } }
+
+      it 'gives every file dark access' do
+        expect(perform.structural_csv_errors).to eq([])
+        expect(file_access).to eq([%w[dark none], %w[dark none]])
+      end
+    end
+
+    context 'when the object is embargoed' do
+      let(:access) do
+        { view: 'stanford', download: 'stanford',
+          embargo: { releaseDate: 1.month.from_now.iso8601, view: 'world', download: 'world' } }
+      end
+
+      it 'gives every file the current access' do
+        expect(perform.structural_csv_errors).to eq([])
+        expect(file_access).to eq([%w[stanford stanford], %w[stanford stanford]])
+      end
+    end
+  end
+
+  context 'when the structural metadata CSV leaves out only rights_location' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,resource_type,filename,publish,preserve,rights_view,rights_download
+        #{druid},1,page,page1.tif,yes,yes,world,world
+        #{druid},2,page,page2.tif,yes,yes,location-based,location-based
+      CSV
+    end
+
+    it 'records an error for the location-based row' do
+      expect(perform.structural_csv_errors).to eq(
+        ['Row 3: Access rights (view "location-based", download "location-based", location blank) ' \
+         'are not a valid combination']
+      )
+    end
+  end
+
+  context 'when the structural metadata CSV has rights_location but not rights_view or rights_download' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,filename,publish,preserve,rights_location
+        #{druid},1,page1.tif,yes,yes,
+      CSV
+    end
+
+    it 'records the missing columns, as well as the missing files' do
+      expect(perform.structural_csv_errors).to eq(
+        ['Row 1: Missing required column "rights_view"', 'Row 1: Missing required column "rights_download"',
+         'Files not in structural metadata CSV: page2.tif']
+      )
     end
   end
 

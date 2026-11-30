@@ -8,7 +8,25 @@
 
   <%= form_with model: @structure_form, url: multi_item_deposit_action_path(@multi_item_deposit_action), method: :patch, class: 'b3-form' do |form| %>
     <% if @multi_item_deposit_action.structuring_completed_at.present? %>
-      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('edit.multi_item_deposits.edit.structure_results.heading'), classes: 'mb-3') %>
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 mb-3">
+        <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('edit.multi_item_deposits.edit.structure_results.heading'), classes: 'mb-0') %>
+        <%= link_to structural_csv_multi_item_deposit_action_path(@multi_item_deposit_action), download: true do %>
+          <%= download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('edit.multi_item_deposits.edit.structure_results.download_structural_metadata') %>
+        <% end %>
+      </div>
+
+      <% if @multi_item_deposit_action.structuring_succeeded? %>
+        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :success, title: t('edit.multi_item_deposits.edit.no_structure_errors_alert.title')) do %>
+          <%= t('edit.multi_item_deposits.edit.no_structure_errors_alert.body', next_label: t('edit.multi_item_deposits.edit.buttons.next')) %>
+        <% end %>
+      <% else %>
+        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :danger, title: t('edit.multi_item_deposits.edit.structure_errors_alert.title')) do %>
+          <%= t('edit.multi_item_deposits.edit.structure_errors_alert.body',
+                build_structure_label: t('edit.multi_item_deposits.edit.buttons.build_structure'),
+                previous_label: t('edit.multi_item_deposits.edit.buttons.previous'),
+                discover_label: t('edit.multi_item_deposits.edit.buttons.discover')) %>
+        <% end %>
+      <% end %>
 
       <%= render MultiItemDeposit::StructureSummaryComponent.new(multi_item_deposit_action: @multi_item_deposit_action, summary: @structure_summary) %>
 
@@ -50,10 +68,10 @@
          ) do %>
         <% if @structure_form.unsaved_structural_metadata_csv? %>
           <%= form.hidden_field :structural_metadata_csv, value: @structure_form.retainable_structural_metadata_csv %>
+          <%= form.hidden_field :structural_metadata_csv_filename, value: @structure_form.retainable_structural_metadata_csv_filename %>
         <% end %>
-        <% if @structure_form.retainable_structural_metadata_csv.present? %>
-          <p class="mb-2"><%= t('edit.multi_item_deposits.fields.structural_metadata_csv_file.retained') %></p>
-        <% end %>
+        <% structural_metadata_csv_filename = @structure_form.retainable_structural_metadata_csv_filename %>
+        <% structural_metadata_csv_help_text = t('edit.multi_item_deposits.fields.structural_metadata_csv_file.retained_html', filename: structural_metadata_csv_filename) if structural_metadata_csv_filename %>
         <div class="my-2">
           <%= link_to structural_metadata_csv_template_multi_item_deposit_action_path(@multi_item_deposit_action), download: true do %>
             <%= download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('edit.multi_item_deposits.fields.structural_metadata_csv_file.template') %>
@@ -62,7 +80,9 @@
         <%= render SdrViewComponents::Forms::FileComponent.new(form:,
                                                                field_name: :structural_metadata_csv_file,
                                                                container_classes: 'my-field',
-                                                               label_text: t('edit.multi_item_deposits.fields.structural_metadata_csv_file.label')) %>
+                                                               label_text: t('edit.multi_item_deposits.fields.structural_metadata_csv_file.label'),
+                                                               help_text: structural_metadata_csv_help_text,
+                                                               variant: :help_text_below) %>
       <% end %>
 
       <% if @multi_item_deposit_action.mount_structural_metadata_csv_path %>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Restarts the services bin/setup-claude-cloud-env starts (Postgres, Docker, and the
-# Solr containers) when they aren't running. A cloud container that goes idle is shut
+# Restarts the services bin/setup-claude-cloud-env starts (Postgres, Docker, the Solr
+# containers, and the DSA, SURI, and Redis containers) when they aren't running. A cloud container that goes idle is shut
 # down, killing them; when the session resumes, the setup script doesn't run again.
 # Fast when everything is already up (e.g., right after the setup script ran).
 set -uo pipefail
@@ -12,6 +12,7 @@ cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 # Keep in sync with bin/setup-claude-cloud-env.
 solr_services=(solr solr-test1 solr-test2 solr-test3 solr-test4)
 solr_ports=(8983 8984 8985 8986 8987)
+app_services=(redis suri dor-services-app)
 
 # Warnings go to stdout, which a SessionStart hook adds to the session's context.
 warn() { echo "session-start hook: $*"; }
@@ -40,7 +41,10 @@ if ! pg_isready --host localhost >/dev/null 2>&1; then
   wait_for 30 pg_isready --host localhost || warn "Postgres did not start."
 fi
 
-all_solr_up && exit 0
+dsa_up() { curl -fsS --noproxy '*' http://localhost:3003/status; }
+suri_up() { curl -fsS --noproxy '*' http://localhost:3002/; }
+
+all_solr_up && dsa_up >/dev/null 2>&1 && suri_up >/dev/null 2>&1 && exit 0
 
 if ! docker info >/dev/null 2>&1; then
   # Started directly, as in bin/setup-claude-cloud-env: the init script fails in
@@ -59,4 +63,11 @@ fi
 for port in "${solr_ports[@]}"; do
   wait_for 120 solr_up "$port" || warn "Solr on port $port did not answer its ping."
 done
+
+if ! docker compose -f compose.yaml -f compose.cloud.yaml up --detach --no-deps "${app_services[@]}" >/dev/null 2>&1; then
+  warn "docker compose up failed for ${app_services[*]}, so the app can't run with bin/dev."
+  exit 0
+fi
+wait_for 180 dsa_up || warn "DSA on port 3003 did not answer, so the app can't run with bin/dev."
+wait_for 120 suri_up || warn "SURI on port 3002 did not answer, so the app can't register objects."
 exit 0

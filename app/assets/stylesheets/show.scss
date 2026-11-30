@@ -11,6 +11,18 @@
   }
 }
 
+// A box in a Show::CompactBoxRowComponent (e.g., the Multi-Item Deposit summaries).
+// Design standard deviation: LAY-6. The designer's 170px x 75px has no Bootstrap utility; 82px fits a heading and value.
+// As in other boxes, a longer value scrolls.
+.box-row-compact > .show-box {
+  width: 170px;
+
+  > .border {
+    height: 82px;
+    overflow-wrap: anywhere;
+  }
+}
+
 // Object show page
 .object-show {
   .embargo-banner {

@@ -148,9 +148,10 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
   def save_and_stage(content:)
     # Saving also saves the content's text extraction settings, resets its flow, and rebases it onto the new lock.
     @contents_item_form.save!(user_name: current_user.sunetid)
+    # Tracked before staging starts, so that a staging failure can be reported for the Deposit.
+    track_deposit(content:) if deposit?
     content.start_staging!(user: current_user, accession: deposit?,
                            new_user_version: deposit? && @contents_item_form.new_user_version?)
-    track_deposit(content:) if deposit?
     true
   rescue Sdr::Repository::Error => e
     Rails.logger.error(e.full_message)
