@@ -230,10 +230,12 @@ RSpec.describe 'Multi-item deposit actions' do
         )
       end
 
-      it 'renders the deposit status' do
+      it 'renders the deposit status, naming the owner' do
         get multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to have_http_status(:ok)
+        expect(rendered_page).to have_css('p', text: "#{owner.name}'s deposit has been submitted and is in progress. " \
+                                                     'You were added as a recipient of its notifications.')
         expect(rendered_page).to have_css('table[aria-label="Deposit status"]')
       end
     end

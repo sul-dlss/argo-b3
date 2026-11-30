@@ -15,7 +15,12 @@
 
   <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.label'), classes: 'mb-2') %>
 
-  <p><%= t('edit.multi_item_deposits.show.description') %></p>
+  <% if @multi_item_deposit_action.user != current_user && @multi_item_deposit_action.recipient?(current_user) %>
+    <%# An additional recipient, who can view the deposit but not address its errors. %>
+    <p><%= t('edit.multi_item_deposits.show.recipient_description', name: @multi_item_deposit_action.user.name) %></p>
+  <% else %>
+    <p><%= t('edit.multi_item_deposits.show.description') %></p>
+  <% end %>
 
   <%= render MultiItemDeposit::DepositStatusCountsComponent.new(object_status_presenters: @object_status_presenters) %>
 

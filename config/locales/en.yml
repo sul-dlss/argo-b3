@@ -739,6 +739,7 @@ en:
       show:
         title: "Multi-item deposit"
         description: "Your deposit has been submitted and is in progress. If you have errors below, go to the items' pages to address."
+        recipient_description: "%{name}'s deposit has been submitted and is in progress. You were added as a recipient of its notifications."
       edit:
         title: "Multi-item deposit"
         page_titles:
