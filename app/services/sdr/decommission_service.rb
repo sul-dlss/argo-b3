@@ -76,7 +76,8 @@ module Sdr
     end
 
     def check_version!
-      return if version_service.closed? && version_service.openable?
+      # Openable means closed, with no active workflow.
+      return if version_service.openable?
       raise CannotDecommissionError, I18n.t('decommission.errors.active_workflow') unless version_service.open?
       # An open first version has never been deposited.
       raise CannotDecommissionError, I18n.t('decommission.errors.never_deposited') if version_service.version == 1
