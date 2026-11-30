@@ -18,8 +18,9 @@ module Edit
       Settings.feature_flags.new_user_version && !form.object.initial_version?
     end
 
-    def dark?
-      !form.object.ask_new_user_version?
+    # Hidden and disabled when depositing can't create a new User Version, e.g., for a dark Item.
+    def new_user_version_allowed?
+      form.object.new_user_version_allowed?
     end
   end
 end

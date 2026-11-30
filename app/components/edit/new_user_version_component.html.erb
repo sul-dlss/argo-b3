@@ -4,8 +4,8 @@
       label: t('edit.items.fields.new_user_version.label'),
       mark_required: true,
       classes: 'mb-3',
-      hidden: dark?,
-      disabled: dark?,
+      hidden: !new_user_version_allowed?,
+      disabled: !new_user_version_allowed?,
       data: { controller: 'new-user-version', action: 'change@document->new-user-version#update' }
     ) do |group| %>
   <% group.with_radio_button(label_text: t('edit.items.fields.new_user_version.yes'), input_value: 'true',
