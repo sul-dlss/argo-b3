@@ -65,8 +65,9 @@ start_docker() {
     # containerd that isn't there and then exit.
     rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
     say "Starting Docker."
-    # Started directly: the init script fails in cloud containers, which don't permit its ulimit call.
-    setsid dockerd >>/var/log/dockerd.log 2>&1 </dev/null &
+    # Started directly: the init script fails in cloud containers, which don't permit its
+    # ulimit call. 9>&- keeps dockerd, which outlives this script, from holding the lock.
+    setsid dockerd >>/var/log/dockerd.log 2>&1 </dev/null 9>&- &
   fi
   wait_for "Docker (see /var/log/dockerd.log)" 60 docker info
 }
@@ -117,7 +118,7 @@ done
 # Solr image, so they take turns.
 mkdir -p tmp
 exec 9>tmp/cloud-services.lock
-flock 9
+flock --wait 600 9 || { say "Timed out after 600s waiting for another bin/cloud-services."; exit 1; }
 
 start_docker
 docker_login
