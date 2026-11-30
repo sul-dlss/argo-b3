@@ -17,13 +17,15 @@ class EditItemForm < CocinaModels::Dro
   include CatalogRecordIdFormConcern
   include CatalogRecordIdExistsFormConcern
   include FolioCatalogLinksFormConcern
+  include DepositRecipientsFormConcern
 
   # A refreshed description would replace the spreadsheet's description.
   validate :description_csv_file_absent_when_refreshed
   validate :description_csv_must_be_valid, if: -> { description_csv_file.present? && !catalog_link_refresh? }
 
   # catalog_record_id is not form-only, since changing it can move refresh and serials to another Folio catalog link.
-  form_only_attributes :with_embargo, :limit_collection_by_apo, :description_csv_file, :overwrite_file_access
+  form_only_attributes :with_embargo, :limit_collection_by_apo, :description_csv_file, :overwrite_file_access,
+                       :recipient_ids
 
   private
 

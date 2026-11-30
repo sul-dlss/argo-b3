@@ -2,6 +2,8 @@
 
 # Form for depositing a Draft as last staged from the object page's status box, after describing its version.
 class DepositDraftForm < ApplicationForm
+  include DepositRecipientsFormConcern
+
   model_name_for :deposit
 
   # Required in the browser; a blank one keeps the open version's description (see Sdr::DepositDraftService).

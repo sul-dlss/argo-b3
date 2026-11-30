@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 # A Deposit started in Argo-B3, remembered from when it starts until it is Complete, so that its outcome can be
-# reported to the depositing user (see PollTrackedDepositsJob). Tracking ends by destroying the record.
+# reported to the depositing user and, for a Single-Object Deposit, to the additional recipients the depositing user
+# chose (see PollTrackedDepositsJob). Tracking ends by destroying the record.
 #
 # A Tracked Deposit is In Error while its staging has failed (staging_failed_at) or a Process is in error
-# (process_errored_at). Each time it goes In Error for either cause, the depositing user is notified
+# (process_errored_at). Each time it goes In Error for either cause, the depositing user and recipients are notified
 # (DepositFailedNotifier); the times let the Notification's delayed email tell whether it has left In Error since.
 #
 # A MID Item Deposit's Tracked Deposit belongs to its ItemDepositAction, and a Bulk Action Object Deposit's to its
@@ -16,6 +17,8 @@ class TrackedDeposit < ApplicationRecord
   belongs_to :user
   belongs_to :item_deposit_action, optional: true
   belongs_to :bulk_action, optional: true
+  has_many :tracked_deposit_recipients, dependent: :delete_all
+  has_many :recipients, through: :tracked_deposit_recipients, source: :user
 
   scope :in_error, -> { where.not(staging_failed_at: nil).or(where.not(process_errored_at: nil)) }
   scope :not_in_error, -> { where(staging_failed_at: nil, process_errored_at: nil) }
@@ -23,21 +26,35 @@ class TrackedDeposit < ApplicationRecord
   # Starts tracking the Deposit of a version. Depositing the same version again (e.g., after staging failed) tracks
   # it for the user who deposited it last. Depositing a MID Item Deposit's or Bulk Action Object Deposit's version
   # again from manage files keeps it part of its Multi-Item Deposit or Bulk Action, so that the retry counts toward
-  # its settling; depositing it again from a Multi-Item Deposit or Bulk Action moves it to that one.
+  # its settling; depositing it again from a Multi-Item Deposit or Bulk Action moves it to that one. The recipients
+  # are those chosen for the latest Deposit, since they are chosen afresh for each Deposit.
   # @param druid [String]
   # @param version [Integer] the version being deposited
   # @param user [User] the depositing user
   # @param item_deposit_action [ItemDepositAction, nil] the MID Item Deposit, if the Deposit is one
   # @param bulk_action [BulkAction, nil] the Bulk Action, if the Deposit is a Bulk Action Object Deposit
-  def self.track!(druid:, version:, user:, item_deposit_action: nil, bulk_action: nil)
+  # @param recipients [Enumerable<User>] the additional recipients of a Single-Object Deposit's Notifications
+  def self.track!(druid:, version:, user:, item_deposit_action: nil, bulk_action: nil, recipients: []) # rubocop:disable Metrics/ParameterLists
     attributes = { druid:, version:, user_id: user.id }
     if item_deposit_action || bulk_action
       attributes[:item_deposit_action_id] = item_deposit_action&.id
       attributes[:bulk_action_id] = bulk_action&.id
     end
     # An upsert, so that concurrent deposits of the same version (e.g., a double submit) can't violate the unique index.
-    upsert(attributes, unique_by: %i[druid version], update_only: attributes.keys - %i[druid version]) # rubocop:disable Rails/SkipsModelValidations
+    id = upsert(attributes, unique_by: %i[druid version], update_only: attributes.keys - %i[druid version], # rubocop:disable Rails/SkipsModelValidations
+                            returning: :id).first.fetch('id')
+    replace_recipients!(tracked_deposit_id: id, recipient_ids: recipients.map(&:id) - [user.id])
   end
+
+  # Inserted without replacing existing rows, so that concurrent deposits can't violate the unique index.
+  def self.replace_recipients!(tracked_deposit_id:, recipient_ids:)
+    TrackedDepositRecipient.where(tracked_deposit_id:).where.not(user_id: recipient_ids).delete_all
+    return if recipient_ids.empty?
+
+    TrackedDepositRecipient.insert_all(recipient_ids.map { |user_id| { tracked_deposit_id:, user_id: } }, # rubocop:disable Rails/SkipsModelValidations
+                                       unique_by: %i[tracked_deposit_id user_id])
+  end
+  private_class_method :replace_recipients!
 
   # A Process of the object in error is retried (or skipped or completed) in Argo-B3, so any Multi-Item Deposit or
   # Bulk Action the object's Deposit belongs to has unsettled. The next poll finds whether a Process is still in error.
@@ -93,8 +110,8 @@ class TrackedDeposit < ApplicationRecord
     status.nil? || status.version < version
   end
 
-  # Records that staging failed during the Deposit, and notifies the depositing user (unless it settles with a
-  # group, which only records it).
+  # Records that staging failed during the Deposit, and notifies the depositing user and recipients (one that settles
+  # with a group notifies only its recipients, if any).
   # @param title [String, nil] the object's title; nil only when it settles with a group
   # @param error_summary [String, nil] what went wrong and what to do about it; nil only when it settles with a group
   # @return [Boolean] true if the depositing user was notified
@@ -102,8 +119,8 @@ class TrackedDeposit < ApplicationRecord
     went_in_error!(cause: 'staging', title:, error_summary:)
   end
 
-  # Records the Processes in error found while polling. Notifies the depositing user when the Deposit goes from no
-  # Process in error to some, including after a failed retry; does nothing while the errors persist.
+  # Records the Processes in error found while polling. Notifies the depositing user and recipients when the Deposit
+  # goes from no Process in error to some, including after a failed retry; does nothing while the errors persist.
   # @param workflow_errors [Array<String>] the Processes in error, as workflow:process:message; empty if none
   # @param title [String] the object's title
   def process_errors_found!(workflow_errors:, title:)
@@ -123,19 +140,33 @@ class TrackedDeposit < ApplicationRecord
     errored_at.present? && !errored_at.after?(time)
   end
 
+  # A MID Item Deposit or Bulk Action Object Deposit counts toward its group's settling rather than notifying its
+  # depositing user, but its object deposited again from manage files notifies the recipients chosen then.
+  # @return [Array<User>] the depositing user (unless it settles with a group), followed by the additional recipients
+  def notified_users
+    settles_with_group? ? recipients.to_a : [user, *recipients]
+  end
+
+  # @return [Hash] the Notification params identifying the depositing user (see ApplicationNotifier)
+  def depositor_params
+    { depositor_id: user_id, depositor_name: user.name }
+  end
+
   private
 
   # The time is recorded before notifying, so that it precedes the Notification; if notifying fails, it is cleared,
   # so that the next error (or, for Processes, the next poll) notifies. A MID Item Deposit or Bulk Action Object
-  # Deposit never notifies on its own.
+  # Deposit never notifies its depositing user, only any additional recipients.
   # @return [Boolean] true if the depositing user was notified
   def went_in_error!(cause:, title:, error_summary:)
     attribute = cause == 'staging' ? :staging_failed_at : :process_errored_at
     update!(attribute => Time.current)
-    return false if settles_with_group?
+    users = notified_users
+    return false if users.empty?
 
-    DepositFailedNotifier.with(druid:, version:, title:, cause:, error_summary:).deliver(user, queue: :real_time)
-    true
+    DepositFailedNotifier.with(druid:, version:, title:, cause:, error_summary:, **depositor_params)
+                         .deliver(users, queue: :real_time)
+    !settles_with_group?
   rescue StandardError
     update!(attribute => nil)
     raise

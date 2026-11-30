@@ -1,21 +1,23 @@
 # frozen_string_literal: true
 
-# Notifies the depositing user that a Single-Object Deposit has gone In Error: staging failed (from StageFilesJob),
-# or its Tracked Deposit went from no Process in error to some (from PollTrackedDepositsJob). It has no record; the
-# object is identified by the druid and version in its params. Delivered by TrackedDeposit.
+# Notifies the depositing user and the additional recipients that a Single-Object Deposit has gone In Error: staging
+# failed (from StageFilesJob), or its Tracked Deposit went from no Process in error to some (from
+# PollTrackedDepositsJob). It has no record; the object is identified by the druid and version in its params.
+# Delivered by TrackedDeposit.
 #
 # The email is sent 10 minutes later, unless the Deposit has left In Error since the Notification: staging was
 # retried, the Process was retried, or the Deposit is no longer tracked (e.g., it is Complete or the draft was
 # discarded). If it went In Error again since, that later error has its own Notification and email. The email is
-# also skipped when the depositing user has turned off Deposit failed emails.
+# also skipped when the recipient has turned off Deposit failed emails.
 class DepositFailedNotifier < ApplicationNotifier
   EMAIL_WAIT = 10.minutes
 
   self.email_notifier_kind = 'deposit_failed'
 
   # title is the object's title when the Deposit went In Error; cause is one of TrackedDeposit::CAUSES;
-  # error_summary is what went wrong (for Processes, each as workflow:process:message).
-  required_params :druid, :version, :title, :cause, :error_summary
+  # error_summary is what went wrong (for Processes, each as workflow:process:message); depositor_id and
+  # depositor_name identify the depositing user (see TrackedDeposit#depositor_params).
+  required_params :druid, :version, :title, :cause, :error_summary, :depositor_id, :depositor_name
 
   deliver_by :turbo_toast, class: 'DeliveryMethods::TurboToast', queue: :real_time
   deliver_by :email, mailer: 'NotificationMailer', method: :deposit_failed,
@@ -49,8 +51,7 @@ class DepositFailedNotifier < ApplicationNotifier
     end
 
     def text
-      link = subject_link(I18n.t('notifiers.deposit_failed.text', label: subject_label, version: params[:version]),
-                          subject_path)
+      link = subject_link(I18n.t('notifiers.deposit_failed.text', label: subject_label, version: params[:version]))
       ActionController::Base.helpers.safe_join([link, detail], ' ')
     end
 

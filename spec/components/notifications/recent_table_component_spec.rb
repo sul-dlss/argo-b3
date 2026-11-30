@@ -31,12 +31,14 @@ RSpec.describe Notifications::RecentTableComponent, type: :component do
       rows = table.all('tbody tr')
       expect(rows.size).to eq(2)
 
-      expect(rows[0]).to have_link('Reindex', exact_text: true, href: "/bulk_actions/#{failed_bulk_action.id}")
+      expect(rows[0]).to have_link('Reindex', exact_text: true, href: "/bulk_actions/#{failed_bulk_action.id}" \
+                                                                      "?notification=#{notifications[0].id}")
       expect(rows[0]).to have_css('td', text: 'Bulk action finished with errors')
       expect(rows[0]).to have_css('td div', exact_text: '1,100 of 1,200 objects failed.')
       expect(rows[0]).to have_css('time[title$=" PT"]', exact_text: '4 minutes ago')
 
-      expect(rows[1]).to have_link('Reindex (Reindex maps)', href: "/bulk_actions/#{bulk_action.id}")
+      expect(rows[1]).to have_link('Reindex (Reindex maps)',
+                                   href: "/bulk_actions/#{bulk_action.id}?notification=#{notifications[1].id}")
       expect(rows[1]).to have_css('td', exact_text: 'Bulk action finished', normalize_ws: true)
       expect(rows[1]).to have_css('time', exact_text: 'about 2 hours ago')
     end

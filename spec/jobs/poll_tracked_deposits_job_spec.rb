@@ -79,12 +79,30 @@ RSpec.describe PollTrackedDepositsJob do
                                              title: 'The Gettysburg Address')
       expect(notification.title).to eq('Deposit complete')
       expect(toast_html.sole).to have_link('Version 2 of The Gettysburg Address (bc123df4567) was deposited.',
-                                           href: '/objects/druid:bc123df4567')
+                                           href: "/objects/druid:bc123df4567?notification=#{notification.id}")
       expect(TrackedDeposit.count).to eq(0)
       expect(objects_client).to have_received(:statuses).with(object_ids: ['druid:bc123df4567'])
       expect(Search::SolrService).to have_received(:post) do |request:|
         expect(request).to include(fq: ['id:("druid:bc123df4567")'], fl: %w[id display_title_ss])
       end
+    end
+  end
+
+  context 'when a Complete Deposit has additional recipients' do
+    let(:statuses) { { 'druid:bc123df4567' => version_status(version: 2) } }
+    let(:recipient) { create(:user) }
+
+    before do
+      TrackedDeposit.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [recipient])
+    end
+
+    it 'notifies them too, emailing only them' do
+      perform
+
+      expect(user.notifications.count).to eq(1)
+      expect(recipient.notifications.sole.title).to eq('Deposit complete')
+      expect(ActionMailer::Base.deliveries.sole.to).to eq([recipient.email_address])
+      expect(TrackedDepositRecipient.count).to eq(0)
     end
   end
 
@@ -148,7 +166,7 @@ RSpec.describe PollTrackedDepositsJob do
                                              title: 'The Gettysburg Address',
                                              error_summary: 'accessionWF:shelve:Error: shelving failed')
       expect(toast_html.sole).to have_link('Version 2 of The Gettysburg Address (bc123df4567) failed to deposit.',
-                                           href: '/objects/druid:bc123df4567')
+                                           href: "/objects/druid:bc123df4567?notification=#{notification.id}")
       expect(tracked_deposit.reload.process_errored_at).to be_present
     end
 
@@ -349,6 +367,23 @@ RSpec.describe PollTrackedDepositsJob do
       end
     end
 
+    context "when a MID Item Deposit's object was deposited again with additional recipients" do
+      let(:recipient) { create(:user) }
+
+      before do
+        TrackedDeposit.track!(druid: 'druid:bc123df4567', version: 2, user:, recipients: [recipient])
+        complete('druid:bc123df4567')
+        poll
+      end
+
+      it 'notifies only the recipients that it is Complete, and ends its tracking' do
+        expect(recipient.notifications.sole.title).to eq('Deposit complete')
+        expect(user.notifications).to be_empty
+        expect(emails.sole.to).to eq([recipient.email_address])
+        expect(TrackedDeposit.pluck(:druid)).to eq(['druid:cd234fg5678'])
+      end
+    end
+
     context 'when an early MID Item Deposit is In Error' do
       before do
         fail_process('druid:bc123df4567')
@@ -377,7 +412,8 @@ RSpec.describe PollTrackedDepositsJob do
         expect(notification.detail).to be_nil
         expect(toast_html.sole).to have_css('.toast.toast-disappear', text: 'Multi-item deposit complete')
         expect(toast_html.sole).to have_link("All items of #{multi_item_deposit_action.name} were deposited.",
-                                             href: "/multi_item_deposit_actions/#{multi_item_deposit_action.id}")
+                                             href: "/multi_item_deposit_actions/#{multi_item_deposit_action.id}" \
+                                                   "?notification=#{notification.id}")
 
         email = emails.sole
         expect(email.to).to eq([user.email_address])
@@ -695,7 +731,8 @@ RSpec.describe PollTrackedDepositsJob do
         expect(toast_html.sole).to have_css('.toast .bg-stanford-digital-red',
                                             text: 'Bulk action object deposits finished with errors')
         expect(toast_html.sole).to have_link('Objects deposited by Redeposit finished with errors in 1 object.',
-                                             href: "/bulk_actions/#{bulk_action.id}")
+                                             href: "/bulk_actions/#{bulk_action.id}" \
+                                                   "?notification=#{notification.id}")
       end
 
       it 'emails 10 minutes after settling, then no longer notifies of settling' do

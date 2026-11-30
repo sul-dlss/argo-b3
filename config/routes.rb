@@ -207,6 +207,8 @@ Rails.application.routes.draw do
 
   resources :collection_options, only: %i[index], defaults: { format: :json }
 
+  resources :user_options, only: %i[index], defaults: { format: :json }
+
   resources :catalog_titles, only: %i[index], defaults: { format: :json }
 
   resources :apo_defaults, only: %i[show], param: :druid, defaults: { format: :json }

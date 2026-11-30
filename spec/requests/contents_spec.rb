@@ -258,11 +258,12 @@ RSpec.describe 'Contents' do
     context 'when the initial version' do
       before { content.update!(step: 'deposit') }
 
-      it 'does not render the version description' do
+      it 'does not render the version description, but does render the additional recipients' do
         get edit_content_path(druid)
 
         expect(response).to have_http_status(:ok)
         expect(Capybara.string(response.body)).to have_no_field('Version description')
+        expect(Capybara.string(response.body)).to have_select('Additional recipients', visible: :all, selected: [])
       end
     end
 
@@ -552,6 +553,15 @@ RSpec.describe 'Contents' do
                                              contents_item: { viewing_direction: 'right-to-left' } }
 
         expect(TrackedDeposit.sole).to have_attributes(druid:, version: 1, user:)
+      end
+
+      it 'tracks the additional recipients chosen for the deposit' do
+        recipient = create(:user)
+        patch content_path(druid), params: { commit: ContentsController::DEPOSIT_VALUE,
+                                             contents_item: { viewing_direction: 'right-to-left',
+                                                              recipient_ids: ['', recipient.id.to_s] } }
+
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
       end
     end
 

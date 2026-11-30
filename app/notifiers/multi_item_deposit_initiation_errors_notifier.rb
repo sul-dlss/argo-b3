@@ -17,7 +17,7 @@ class MultiItemDepositInitiationErrorsNotifier < ApplicationNotifier
       link_text = I18n.t('notifiers.multi_item_deposit_initiation_errors.text',
                          name: params[:name], count: params[:error_count],
                          formatted_count: delimited(params[:error_count]))
-      subject_link(link_text, subject_path)
+      subject_link(link_text)
     end
 
     def subject_label

@@ -798,24 +798,35 @@ RSpec.describe 'Show item' do
       allow(Sdr::DepositDraftService).to receive(:call)
     end
 
-    it 'cancels without changing anything, then describes the version and deposits' do
+    it 'cancels without changing anything, then describes the version, chooses recipients, and deposits' do
+      recipient = create(:user, name: 'Jane Stanford', email_address: 'jlstan@stanford.edu')
       visit "/objects/#{druid}"
 
       click_button 'Deposit'
       expect(page).to have_field('Version description', with: 'Fixed the abstract')
       fill_in 'Version description', with: 'Changed my mind'
+      choose_recipient('Jane')
       click_button 'Cancel'
       expect(page).to have_no_field('Version description')
 
       click_button 'Deposit'
       expect(page).to have_field('Version description', with: 'Fixed the abstract')
+      expect(find_multi_select_items(from: 'Additional recipients', count: 0)).to be_empty
       fill_in 'Version description', with: 'Fixed the title'
+      choose_recipient('jlst')
       within('.dropdown-menu') { click_button 'Deposit' }
 
       expect(page).to have_toast('Deposit started.')
       expect(page).to have_no_field('Version description')
       expect(Sdr::DepositDraftService).to have_received(:call)
         .with(hash_including(version_description: 'Fixed the title')).once
+      expect(TrackedDeposit.sole.recipients).to eq([recipient])
+    end
+
+    def choose_recipient(query)
+      find_multi_select('Additional recipients').find('.ts-control input').send_keys(query)
+      find('.ts-dropdown .option', text: 'Jane Stanford (jlstan)').click
+      expect(find_multi_select_items(from: 'Additional recipients', count: 1).sole).to have_text('Jane Stanford')
     end
   end
 

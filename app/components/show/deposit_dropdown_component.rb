@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Show
-  # Component for the status box's Deposit dropdown: a form to describe the Draft's version and deposit it.
+  # Component for the status box's Deposit dropdown: a form to describe the Draft's version, choose additional
+  # recipients of the Deposit's Notifications, and deposit it.
   class DepositDropdownComponent < ApplicationComponent
     # @param deposit_form [DepositDraftForm] prefilled with the open version's description
     # @param druid [String] the druid of the object
