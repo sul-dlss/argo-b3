@@ -1,0 +1,23 @@
+<%= render SdrViewComponents::Tables::TableComponent.new(label:, responsive: true) do |component| %>
+  <% component.with_header(label: t('multi_item_deposit.summary.headers.manifest_line_number')) %>
+  <% component.with_header(label: t('multi_item_deposit.summary.headers.druid')) %>
+  <% component.with_header(label: t('multi_item_deposit.summary.headers.folder')) %>
+  <% component.with_header(label: t('multi_item_deposit.summary.headers.status')) %>
+  <% item_deposit_actions.each do |item_deposit_action| %>
+    <% component.with_row do |row_component| %>
+      <% row_component.with_cell do %>
+        <%= item_deposit_action.manifest_line_number %>
+      <% end %>
+      <% row_component.with_cell do %>
+        <%= helpers.link_to_object_in_new_tab(bare_druid(item_deposit_action), item_deposit_action.druid) %>
+      <% end %>
+      <% row_component.with_cell do %>
+        <%= item_deposit_action.path %>
+      <% end %>
+      <% row_component.with_cell do %>
+        <%= render MultiItemDeposit::StatusCellComponent.new(errors: item_deposit_action.discovery_errors,
+                                                             warnings: item_deposit_action.discovery_warnings) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
