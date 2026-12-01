@@ -2,6 +2,8 @@
 
 # Controller for managing content (structural): the steps of managing files (see Contents::ManageFilesFlow).
 class ContentsController < ContentsApplicationController # rubocop:disable Metrics/ClassLength
+  include SingleObjectDepositConcern
+
   skip_verify_authorized only: %i[show]
   before_action :set_editable_cocina_object, only: %i[edit update]
   before_action :redirect_opened_on, only: %i[edit], if: -> { params[:open_on].present? }
@@ -161,8 +163,8 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
 
   # Saving may have opened a new version, so track the version the form saved.
   def track_deposit(content:)
-    @contents_item_form.track_deposit!(druid: content.druid, user: current_user,
-                                       version: @contents_item_form.previous_cocina_object.version)
+    track_single_object_deposit!(druid: content.druid, version: @contents_item_form.previous_cocina_object.version,
+                                 recipients: @contents_item_form.recipients)
   end
 
   # Opens on the step for where managing files was entered from (see Contents::ManageFilesFlow#open_on!), then

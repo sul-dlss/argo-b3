@@ -11,6 +11,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
   include TokenConcern
   include ToastAndRefreshConcern
   include VersionsTableConcern
+  include SingleObjectDepositConcern
 
   # The strategy is to authorize on show, but not repeat authorization on other show endpoints.
   # This avoids having to make additional calls that would be required for the authorization, but not the showing.
@@ -303,8 +304,8 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
 
   def deposit_and_respond(deposit_form:, cocina_object:) # rubocop:disable Metrics/AbcSize
     deposit_form.deposit!(cocina_object:, user_name: current_user.sunetid)
-    deposit_form.track_deposit!(druid: cocina_object.externalIdentifier, version: cocina_object.version,
-                                user: current_user)
+    track_single_object_deposit!(druid: cocina_object.externalIdentifier, version: cocina_object.version,
+                                 recipients: deposit_form.recipients)
     toast_and_refresh(t('show.toasts.deposit_started'), fallback_location: object_path(druid_param))
   rescue Sdr::DepositDraftService::ContentBusyError
     redirect_to object_path(druid_param), flash: { danger: t('show.warnings.content_busy') }

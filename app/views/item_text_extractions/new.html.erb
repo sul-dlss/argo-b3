@@ -10,6 +10,12 @@
 
     <%= render Edit::VersionDescriptionComponent.new(form:, label_classes: 'fw-bold', container_classes: 'my-field') %>
 
+    <%# Recipients apply only to depositing. %>
+    <% unless @unsaved_content_changes %>
+      <%= render Edit::DepositRecipientsComponent.new(form:, options: @recipient_options, label_classes: 'fw-bold',
+                                                      container_classes: 'my-field') %>
+    <% end %>
+
     <%= render Elements::FormFooterComponent.new(cancel_path: object_path(@druid)) do %>
       <%= render SdrViewComponents::Forms::SubmitComponent.new(label: t('edit.item_text_extractions.new.buttons.draft'),
                                                                value: ItemTextExtractionsController::DRAFT_VALUE,

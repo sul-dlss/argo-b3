@@ -56,6 +56,8 @@ module FolioRefreshFormConcern
       cocina_object: previous_cocina_object, user_name:, version_description:,
       replace_open_version_description: true, version_service:
     )
+    # Refreshing may have opened a new version, so the form is rebased on the refreshed object.
+    refresh_cocina_object(refreshed_cocina_object)
     deposit!(cocina_object: refreshed_cocina_object, user_name:) if accession
   end
 

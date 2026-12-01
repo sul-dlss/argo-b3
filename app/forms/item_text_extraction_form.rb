@@ -8,12 +8,14 @@ class ItemTextExtractionForm < CocinaModels::Dro
   include PermittedParamsConcern
   include TextExtractionConcern
   include ContentDepositFormConcern
+  include DepositRecipientsFormConcern
 
-  form_only_attributes :perform_ocr, :ocr_languages, :perform_speech_to_text
+  form_only_attributes :perform_ocr, :ocr_languages, :perform_speech_to_text, :recipient_ids
 
-  # Only the version description and languages are submitted, so nothing else about the item can be changed.
+  # Only the version description, languages, and additional recipients are submitted, so nothing else about the item
+  # can be changed.
   def self.permitted_params
-    [:version_description, { ocr_languages: [] }]
+    [:version_description, { ocr_languages: [] }, { recipient_ids: [] }]
   end
 
   # A Draft keeps its description; otherwise the new version is described as text extraction.

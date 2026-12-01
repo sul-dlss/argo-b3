@@ -44,6 +44,7 @@ RSpec.describe 'Refresh from FOLIO' do
         expect(rendered_page).to have_css('dt', exact_text: 'FOLIO title statement')
         expect(rendered_page).to have_css('dd', text: 'Paying for college')
         expect(rendered_page).to have_field('Version description', with: 'Refresh from FOLIO')
+        expect(rendered_page).to have_select('Additional recipients', visible: :all, selected: [])
         expect(rendered_page).to have_link('Cancel', href: "/objects/#{druid}")
         expect(rendered_page).to have_button('Refresh from FOLIO and save as draft', disabled: false)
         expect(rendered_page).to have_button('Refresh from FOLIO and deposit', disabled: false)
@@ -78,6 +79,7 @@ RSpec.describe 'Refresh from FOLIO' do
 
         expect(rendered_page).to have_button('Refresh from FOLIO and save as draft')
         expect(rendered_page).to have_no_button('Refresh from FOLIO and deposit')
+        expect(rendered_page).to have_no_select('Additional recipients', visible: :all)
         expect(rendered_page).to have_text('Files have unsaved changes. Deposit from "Edit files and structure".')
       end
     end
@@ -117,6 +119,7 @@ RSpec.describe 'Refresh from FOLIO' do
         expect(response).to have_http_status(:ok)
         expect(rendered_page).to have_no_button('Refresh from FOLIO and save as draft')
         expect(rendered_page).to have_button('Refresh from FOLIO and deposit')
+        expect(rendered_page).to have_no_select('Additional recipients', visible: :all)
       end
     end
 
@@ -174,6 +177,15 @@ RSpec.describe 'Refresh from FOLIO' do
           .with(cocina_object: refreshed_cocina_object, user_name: user.sunetid, lane_id: 'high', context: {})
         expect(FolioClient).not_to have_received(:fetch_instance_info)
       end
+
+      it 'tracks the Deposit of the refreshed version, with the chosen additional recipients' do
+        recipient = create(:user)
+        post "/objects/#{druid}/folio_refresh",
+             params: { folio_refresh: form_params.merge(recipient_ids: ['', recipient.id.to_s]), commit: 'deposit' }
+
+        expect(TrackedDeposit.sole).to have_attributes(druid:, version: 3, user:)
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
+      end
     end
 
     context 'when saving a Draft' do
@@ -195,6 +207,7 @@ RSpec.describe 'Refresh from FOLIO' do
           .with(description: 'Updated from FOLIO', user_name: user.sunetid).ordered
         expect(Content.find_by(druid:, immutable: false).lock).to eq 'refreshed-lock'
         expect(Sdr::Repository).not_to have_received(:accession)
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 
@@ -232,6 +245,8 @@ RSpec.describe 'Refresh from FOLIO' do
         expect(flash[:toast]).to eq('Description refreshed from FOLIO and deposit started.')
         expect(object_client).to have_received(:refresh_descriptive_metadata_from_ils)
         expect(Sdr::Repository).to have_received(:accession)
+        # A collection's Deposit is not a Single-Object Deposit.
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 
@@ -248,6 +263,15 @@ RSpec.describe 'Refresh from FOLIO' do
         expect(rendered_page).to have_css('dd', text: 'Paying for college')
         expect(object_client).not_to have_received(:refresh_descriptive_metadata_from_ils)
         expect(FolioClient).not_to have_received(:fetch_instance_info)
+      end
+
+      it 'keeps the chosen additional recipients' do
+        recipient = create(:user, name: 'Jane Stanford', email_address: 'jlstan@stanford.edu')
+        post "/objects/#{druid}/folio_refresh",
+             params: { folio_refresh: form_params.merge(recipient_ids: [recipient.id.to_s]), commit: 'deposit' }
+
+        expect(rendered_page)
+          .to have_select('Additional recipients', visible: :all, selected: ['Jane Stanford (jlstan)'])
       end
     end
 
@@ -306,6 +330,7 @@ RSpec.describe 'Refresh from FOLIO' do
                                      'if the problem continues.')
         expect(object_client).to have_received(:refresh_descriptive_metadata_from_ils)
         expect(Sdr::Repository).not_to have_received(:accession)
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 

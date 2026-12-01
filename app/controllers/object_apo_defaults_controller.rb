@@ -10,7 +10,7 @@ class ObjectApoDefaultsController < ApplicationController
     return redirect_not_editable unless version_service.editable?
 
     @apo_defaults_form = form_class.for_edit(@cocina_object, version_service:)
-    set_unsaved_content_changes
+    set_new_view
   end
 
   def create
@@ -21,13 +21,14 @@ class ObjectApoDefaultsController < ApplicationController
     return redirect_content_busy if @apo_defaults_form.content_busy?
     return render_invalid unless @apo_defaults_form.valid?(validation_context)
 
-    @apo_defaults_form.save!(user_name: current_user.sunetid, accession: deposit?)
-    redirect_saved
+    save_and_redirect
   rescue Sdr::Repository::Error => e
     render_save_failed(e)
   end
 
   private
+
+  def page_form = @apo_defaults_form
 
   # The "Apply APO defaults" button is shown only for items and collections.
   def form_class

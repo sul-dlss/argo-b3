@@ -7,6 +7,14 @@ class ItemFolioRefreshForm < CocinaModels::Dro
 
   include ContentDepositFormConcern
   include FolioRefreshFormConcern
+  include DepositRecipientsFormConcern
+
+  form_only_attributes :recipient_ids
+
+  # The additional recipients are submitted too, for depositing.
+  def self.permitted_params
+    super + [{ recipient_ids: [] }]
+  end
 
   # A background job may change the lock or structure of a busy Content, so refreshing is refused.
   def content_busy?

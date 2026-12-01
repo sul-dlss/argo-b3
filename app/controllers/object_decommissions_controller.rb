@@ -2,6 +2,8 @@
 
 # Controller for decommissioning an item from the object page's Decommission dropdown (see Sdr::DecommissionService).
 class ObjectDecommissionsController < ApplicationController
+  include SingleObjectDepositConcern
+
   def create # rubocop:disable Metrics/AbcSize
     authorize! to: :decommission?, with: AdminPolicy
 
@@ -9,8 +11,10 @@ class ObjectDecommissionsController < ApplicationController
     decommission_form = DecommissionForm.new(DecommissionForm.params_from(params))
     return redirect_invalid_jira_ticket(druid) unless decommission_form.valid?
 
-    decommissioned = decommission_form.decommission!(druid:, user_name: current_user.sunetid)
-    redirect_decommissioned(druid, decommissioned:)
+    version = decommission_form.decommission!(druid:, user_name: current_user.sunetid)
+    # Decommissioning asks for no version description, so it offers no additional recipients.
+    track_single_object_deposit!(druid:, version:) if version
+    redirect_decommissioned(druid, decommissioned: version.present?)
   rescue Sdr::DecommissionService::CannotDecommissionError => e
     redirect_to object_path(druid), flash: { warning: e.message }, status: :see_other
   rescue Sdr::Repository::Error => e

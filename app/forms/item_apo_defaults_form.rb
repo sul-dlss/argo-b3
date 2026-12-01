@@ -8,16 +8,17 @@ class ItemApoDefaultsForm < CocinaModels::Dro
   include ContentDepositFormConcern
   include FileAccessFormConcern
   include ApplyApoDefaultsFormConcern
+  include DepositRecipientsFormConcern
 
   # Unlike Edit item, the files keep their access unless the user chooses to overwrite it (or the item is made dark).
   attribute :overwrite_file_access, :boolean, default: false
 
-  form_only_attributes :overwrite_file_access
+  form_only_attributes :overwrite_file_access, :recipient_ids
 
-  # Only the version description and the overwrite choice are submitted, so nothing else about the item can be
-  # changed.
+  # Only the version description, the overwrite choice, and the additional recipients are submitted, so nothing else
+  # about the item can be changed.
   def self.permitted_params
-    %i[version_description overwrite_file_access]
+    [:version_description, :overwrite_file_access, { recipient_ids: [] }]
   end
 
   # A background job may change the lock or structure of a busy Content, so saving is refused.

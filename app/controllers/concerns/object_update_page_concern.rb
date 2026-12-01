@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 # Concern for a page from the object page's Update list that changes an item or collection, then deposits or, for an
-# item, saves as a draft. Includers define form_class and errors_without_field; messages are under
-# edit.<controller name>.
+# item, saves as a draft. Includers define form_class, page_form (the page's form), and errors_without_field; messages
+# are under edit.<controller name>. An item's form includes DepositRecipientsFormConcern, since its Deposit is a
+# Single-Object Deposit; a collection's Deposit is not tracked.
 module ObjectUpdatePageConcern
   extend ActiveSupport::Concern
+  include SingleObjectDepositConcern
 
   DEPOSIT_VALUE = ItemsController::DEPOSIT_VALUE
   DRAFT_VALUE = ItemsController::DRAFT_VALUE
@@ -49,17 +51,31 @@ module ObjectUpdatePageConcern
   end
 
   # Depositing would discard unsaved changes, so it is offered only from manage files.
-  def set_unsaved_content_changes
+  def set_new_view
     content = mutable_content
     @unsaved_content_changes = content.present? &&
                                Contents::UnsavedChanges.call(content:, cocina_object: @cocina_object)
     @manage_files_label = helpers.manage_files_label(version_service:) if @unsaved_content_changes
+    @recipient_options = page_form.recipient_options if page_form.dro?
+  end
+
+  # Saves the form, depositing or saving as a draft, and tracks an item's Deposit.
+  def save_and_redirect
+    page_form.save!(user_name: current_user.sunetid, accession: deposit?)
+    track_deposit if deposit? && page_form.dro?
+    redirect_saved
+  end
+
+  # Saving may have opened a new version, so the form's saved cocina object has the version deposited.
+  def track_deposit
+    track_single_object_deposit!(druid: @druid, version: page_form.previous_cocina_object.version,
+                                 recipients: page_form.recipients)
   end
 
   def render_invalid
     messages = errors_without_field
     flash.now[:danger] = messages.to_sentence if messages.any?
-    set_unsaved_content_changes
+    set_new_view
     render :new, status: :unprocessable_content
   end
 
@@ -67,7 +83,7 @@ module ObjectUpdatePageConcern
     Rails.logger.error(error.full_message)
     Honeybadger.notify(error)
     flash.now[:danger] = t("edit.#{controller_name}.errors.save_failed")
-    set_unsaved_content_changes
+    set_new_view
     render :new, status: :unprocessable_content
   end
 
