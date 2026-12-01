@@ -26,9 +26,9 @@ module Contents
     # @param form [ContentsItemForm]
     # @param other_attributes [Hash] other attributes of the content to update, e.g., the step
     def save!(form, **other_attributes)
-      separate_shelve = Contents::SeparateShelve.new(
-        previous_content_type: selected_content_type(form.previous_cocina_object), content_type: form.content_type
-      )
+      # A form not built from an object (e.g., a new one) has no saved content type.
+      previous_content_type = content.content_type || form.previous_cocina_object&.type
+      separate_shelve = Contents::SeparateShelve.new(previous_content_type:, content_type: form.content_type)
       content.update!(**form.attributes.slice(*ATTRIBUTES), **form.text_extraction_settings_attributes,
                       **other_attributes)
       separate_shelve.apply_to_content!(content) if separate_shelve.apply?
