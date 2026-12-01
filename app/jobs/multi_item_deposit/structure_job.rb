@@ -14,7 +14,7 @@ module MultiItemDeposit
 
       if content_changed?
         add_error(:object_changed)
-      elsif unsaved_changes?
+      elsif Contents::UnsavedChanges.manage_files?(cocina_object)
         add_error(:unsaved_changes)
       else
         content.content_file_sets.destroy_all
@@ -40,10 +40,6 @@ module MultiItemDeposit
     def content_changed?
       content.nil? || content.immutable? || !content.multi_item_deposit_purpose? ||
         !LockSupport.same?(content.lock, cocina_object.lock)
-    end
-
-    def unsaved_changes?
-      Contents::UnsavedChanges.call(content: Content.mutable_for(cocina_object), cocina_object:)
     end
 
     def structure!

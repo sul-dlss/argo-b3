@@ -60,7 +60,7 @@ module MultiItemDeposit
       return :not_authorized unless update_allowed?(cocina_object)
       return :content_busy if Content.staging?(druid: item_deposit_action.druid)
       return :object_changed unless content_current?(item_deposit_action.content, cocina_object:)
-      return :unsaved_changes if unsaved_changes?(cocina_object)
+      return :unsaved_changes if Contents::UnsavedChanges.manage_files?(cocina_object)
 
       version_error_key(status)
     end
@@ -70,14 +70,6 @@ module MultiItemDeposit
     # (when it was shared with manage files), so it may have been changed since discovery.
     def content_current?(content, cocina_object:)
       content&.multi_item_deposit_purpose? && LockSupport.same?(content.lock, cocina_object.lock)
-    end
-
-    # Manage files' Content has the lock as find returns it, so it is matched with the bare lock from find_all.
-    def unsaved_changes?(cocina_object)
-      manage_files_content = Content.where(druid: cocina_object.externalIdentifier, immutable: false,
-                                           purpose: 'manage_files')
-                                    .find { |content| LockSupport.same?(content.lock, cocina_object.lock) }
-      Contents::UnsavedChanges.call(content: manage_files_content, cocina_object:)
     end
 
     def version_error_key(status)

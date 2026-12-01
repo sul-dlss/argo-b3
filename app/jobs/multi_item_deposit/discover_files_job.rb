@@ -59,14 +59,9 @@ module MultiItemDeposit
       return add_error(:object_not_found) if cocina_object.nil?
       return add_error(:not_item) unless CocinaSupport.item_or_virtual_object?(cocina_object)
       return add_error(:not_authorized) unless update_allowed?
-      return add_error(:unsaved_changes) if unsaved_changes?
+      return add_error(:unsaved_changes) if Contents::UnsavedChanges.manage_files?(cocina_object)
 
       check_version
-    end
-
-    # Depositing would make manage files' unsaved changes stale, so they must be saved, deposited, or canceled first.
-    def unsaved_changes?
-      Contents::UnsavedChanges.call(content: Content.mutable_for(cocina_object), cocina_object:)
     end
 
     def check_version

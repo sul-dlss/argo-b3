@@ -80,6 +80,20 @@ RSpec.describe MultiItemDeposit::UndepositedFilesCheck do
     end
   end
 
+  context 'when reading the last deposited version fails' do
+    let(:error) { Sdr::VersionService::Error.new('Retrieving versions failed') }
+
+    before do
+      allow(Sdr::VersionService).to receive(:inventory).and_raise(error)
+      allow(Honeybadger).to receive(:notify)
+    end
+
+    it 'returns the not comparable warning and notifies Honeybadger' do
+      expect(warning_key).to eq(:draft_files_not_comparable)
+      expect(Honeybadger).to have_received(:notify).with(error)
+    end
+  end
+
   context 'when the first version has files' do
     let(:version) { 1 }
 

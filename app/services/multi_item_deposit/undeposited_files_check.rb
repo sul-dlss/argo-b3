@@ -29,7 +29,8 @@ module MultiItemDeposit
     attr_reader :cocina_object, :version
 
     # A legacy version has no stored cocina, and a version's stored cocina may no longer be valid, so its files can't
-    # be compared.
+    # be compared. Since the check only warns, a failure to read the version is reported the same way rather than
+    # stopping Discovery.
     def draft_warning_key
       last_deposited_cocina_object = find_last_deposited_version
       if last_deposited_cocina_object.nil? || last_deposited_cocina_object.is_a?(Sdr::Repository::InvalidCocina)
@@ -37,6 +38,9 @@ module MultiItemDeposit
       end
 
       :draft_file_changes unless StructuralSupport.same_file_sets?(cocina_object, last_deposited_cocina_object)
+    rescue Sdr::VersionService::Error, Sdr::Repository::Error, Dor::Services::Client::Error => e
+      Honeybadger.notify(e)
+      :draft_files_not_comparable
     end
 
     # @return [Cocina::Models::DROWithMetadata, Sdr::Repository::InvalidCocina, nil] the last deposited version's
