@@ -123,8 +123,11 @@ RSpec.describe 'Multi-item deposit' do
     end
     MultiItemDeposit::DiscoverFilesFinishJob.perform_now(multi_item_deposit_action:)
 
-    # The wait page refreshes to show the results.
-    expect(page).to have_css('h2', text: 'Results of checking manifest')
+    # The wait page refreshes to show the results, opening at them.
+    expect(page).to have_css('h2:focus', text: 'Results of checking manifest')
+    expect(scrolled_to?('h2:focus')).to be true
+    # The next Tab moves on from the results heading.
+    expect(tab_moves_past?('h2[data-controller="focus-on-load"]')).to be true
     expect(page).to have_css('.alert-success', text: 'No errors with manifest')
     expect(page).to have_no_css('.alert-danger')
     expect(page).to have_no_table('Error details')
@@ -170,8 +173,9 @@ RSpec.describe 'Multi-item deposit' do
 
     run_structure_jobs(multi_item_deposit_action)
 
-    # The wait page refreshes to show the results.
-    expect(page).to have_css('h2', text: 'Results of checking files')
+    # The wait page refreshes to show the results, opening at them.
+    expect(page).to have_css('h2:focus', text: 'Results of checking files')
+    expect(scrolled_to?('h2:focus')).to be true
     summary_rows = page.find('table[aria-label="Summary"]').all('tbody tr')
     expect(summary_rows.map { |row| row.all('td').map { |cell| cell.text.squish } })
       .to eq([['bc123df4567 (opens in new tab)', 'folder1', '1', 'OK', 'file', 'redeposit'],
@@ -179,15 +183,16 @@ RSpec.describe 'Multi-item deposit' do
     expect(summary_rows[0]).to have_link('bc123df4567 (opens in new tab)', href: '/objects/druid:bc123df4567')
     expect(page).to have_field('Publish and preserve all files', checked: true)
 
-    # Returning to discovery discards nothing.
+    # Returning to discovery discards nothing, and opens at its results.
     click_on 'Previous'
 
-    expect(page).to have_css('h2', text: 'Results of checking manifest')
+    expect(page).to have_css('h2:focus', text: 'Results of checking manifest')
+    expect(scrolled_to?('h2:focus')).to be true
     expect(multi_item_deposit_action.reload).to be_discovery_step
 
     click_on 'Next'
 
-    expect(page).to have_css('h2', text: 'Results of checking files')
+    expect(page).to have_css('h2:focus', text: 'Results of checking files')
 
     click_on 'Next'
 
@@ -201,10 +206,10 @@ RSpec.describe 'Multi-item deposit' do
     expect(page).to have_css('#multi_item_deposit_deposit_version_description_error', text: "can't be blank")
     expect(multi_item_deposit_action.reload).not_to be_initiating_depositing
 
-    # Returning to structure keeps the structure results.
+    # Returning to structure keeps the structure results, and opens at them.
     click_on 'Previous'
 
-    expect(page).to have_css('h2', text: 'Results of checking files')
+    expect(page).to have_css('h2:focus', text: 'Results of checking files')
     expect(multi_item_deposit_action.reload).to be_structure_step
 
     click_on 'Next'
@@ -219,14 +224,30 @@ RSpec.describe 'Multi-item deposit' do
 
     run_deposit_job(multi_item_deposit_action, changed_druids: ['druid:cd234fg5678'])
 
-    # The wait page refreshes to show the errors, and nothing is deposited.
-    expect(page).to have_css('h2', text: 'Results of checking version status')
+    # The wait page refreshes to show the errors, opening at them, and nothing is deposited.
+    expect(page).to have_css('h2:focus', text: 'Results of checking version status')
+    expect(scrolled_to?('h2:focus')).to be true
     error_rows = page.find('table[aria-label="Error details"]').all('tbody tr')
     expect(error_rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
       .to eq([['cd234fg5678', 'Object changed since discovery; re-run Discover files']])
     expect(page).to have_field('Version description', with: 'Adding files')
     expect(version_service).not_to have_received(:open)
 
+    # Reloading opens at the results again. (Scrolled to the top first, since the browser restores the scroll
+    # position on reload.)
+    page.execute_script('window.scrollTo(0, 0)')
+    page.refresh
+    expect(page).to have_css('h2:focus', text: 'Results of checking version status')
+    expect(scrolled_to?('h2:focus')).to be true
+
+    # Submitting with a form error while the earlier results are shown opens at them.
+    fill_in 'Version description', with: ''
+    click_on 'Check version status and deposit'
+
+    expect(page).to have_css('#multi_item_deposit_deposit_version_description_error', text: "can't be blank")
+    expect(page).to have_css('h2:focus', text: 'Results of checking version status')
+
+    fill_in 'Version description', with: 'Adding files'
     click_on 'Check version status and deposit'
 
     expect(page).to have_text("Processing Multi-item deposit #{multi_item_deposit_action.id}: My multi-item deposit...")

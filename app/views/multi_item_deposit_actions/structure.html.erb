@@ -7,34 +7,6 @@
   <%= render MultiItemDeposit::ProgressStepperComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
 
   <%= form_with model: @structure_form, url: multi_item_deposit_action_path(@multi_item_deposit_action), method: :patch, class: 'b3-form' do |form| %>
-    <% if @multi_item_deposit_action.structuring_completed_at.present? %>
-      <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 mb-3">
-        <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('edit.multi_item_deposits.edit.structure_results.heading'), classes: 'mb-0') %>
-        <%= link_to structural_csv_multi_item_deposit_action_path(@multi_item_deposit_action), download: true do %>
-          <%= download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('edit.multi_item_deposits.edit.structure_results.download_structural_metadata') %>
-        <% end %>
-      </div>
-
-      <% if @multi_item_deposit_action.structuring_succeeded? %>
-        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :success, title: t('edit.multi_item_deposits.edit.no_structure_errors_alert.title')) do %>
-          <%= t('edit.multi_item_deposits.edit.no_structure_errors_alert.body', next_label: t('edit.multi_item_deposits.edit.buttons.next')) %>
-        <% end %>
-      <% else %>
-        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :danger, title: t('edit.multi_item_deposits.edit.structure_errors_alert.title')) do %>
-          <%= t('edit.multi_item_deposits.edit.structure_errors_alert.body',
-                build_structure_label: t('edit.multi_item_deposits.edit.buttons.build_structure'),
-                previous_label: t('edit.multi_item_deposits.edit.buttons.previous'),
-                discover_label: t('edit.multi_item_deposits.edit.buttons.discover')) %>
-        <% end %>
-      <% end %>
-
-      <%= render MultiItemDeposit::StructureSummaryComponent.new(multi_item_deposit_action: @multi_item_deposit_action, summary: @structure_summary) %>
-
-      <%= render MultiItemDeposit::SummaryTableComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
-
-      <%= render SdrViewComponents::Elements::HorizontalRuleComponent.new %>
-    <% end %>
-
     <%# A deposit may have items of several content types, so each text extraction applies to its own types. %>
     <% if @multi_item_deposit_action.ocr_applicable? %>
       <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, variant: :h5, text: t('edit.multi_item_deposits.edit.text_extraction.ocr_heading')) %>
@@ -118,6 +90,33 @@
           <% end %>
         <% end %>
       <% end %>
+    <% end %>
+
+    <% if @multi_item_deposit_action.structuring_completed_at.present? %>
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3 mb-3">
+        <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('edit.multi_item_deposits.edit.structure_results.heading'), classes: 'mb-0',
+                                                                     data: { controller: 'focus-on-load' }) %>
+        <%= link_to structural_csv_multi_item_deposit_action_path(@multi_item_deposit_action), download: true do %>
+          <%= download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('edit.multi_item_deposits.edit.structure_results.download_structural_metadata') %>
+        <% end %>
+      </div>
+
+      <% if @multi_item_deposit_action.structuring_succeeded? %>
+        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :success, title: t('edit.multi_item_deposits.edit.no_structure_errors_alert.title')) do %>
+          <%= t('edit.multi_item_deposits.edit.no_structure_errors_alert.body', next_label: t('edit.multi_item_deposits.edit.buttons.next')) %>
+        <% end %>
+      <% else %>
+        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :danger, title: t('edit.multi_item_deposits.edit.structure_errors_alert.title')) do %>
+          <%= t('edit.multi_item_deposits.edit.structure_errors_alert.body',
+                build_structure_label: t('edit.multi_item_deposits.edit.buttons.build_structure'),
+                previous_label: t('edit.multi_item_deposits.edit.buttons.previous'),
+                discover_label: t('edit.multi_item_deposits.edit.buttons.discover')) %>
+        <% end %>
+      <% end %>
+
+      <%= render MultiItemDeposit::StructureSummaryComponent.new(multi_item_deposit_action: @multi_item_deposit_action, summary: @structure_summary) %>
+
+      <%= render MultiItemDeposit::SummaryTableComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
     <% end %>
 
     <%= render Elements::FormFooterComponent.new(cancel_path: root_path, confirm_cancel: true) do %>
