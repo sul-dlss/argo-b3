@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 module DepositReportCsv
-  # Service for generating the report of a submitted Multi-Item Deposit: a row for every Item Deposit, in the order of
-  # the deposit page's Items table, with its deposit status and its Discovery and File Check warnings (if any).
+  # Service for generating the report of a submitted Multi-Item Deposit: a row for every MID Item Deposit, sorted as
+  # the deposit page's Items table is, with its deposit status and its Discovery and File Check warnings (if any).
+  # Unlike the table, it includes MID Item Deposits whose objects are not yet in Solr.
   class Export
     HEADERS = ['Druid', 'Folder', 'Content type', 'Number of files', 'Deposit type', 'Status', 'Discovery warnings',
                'File Check warnings'].freeze

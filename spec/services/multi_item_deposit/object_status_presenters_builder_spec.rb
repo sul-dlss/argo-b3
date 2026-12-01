@@ -86,6 +86,25 @@ RSpec.describe MultiItemDeposit::ObjectStatusPresentersBuilder do
     end
   end
 
+  context 'when a MID Item Deposit has a Deposit start failure' do
+    let(:first_item_deposit_action) do
+      build(:item_deposit_action, druid: 'druid:bc123df4567', deposit_errors: ['Deposit failed'])
+    end
+    let(:second_item_deposit_action) { build(:item_deposit_action, druid: 'druid:cd234fg5678') }
+
+    before do
+      allow(Searchers::ItemByDruid).to receive(:call).and_return(
+        [first_document, SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:cd234fg5678'))]
+      )
+    end
+
+    it 'groups it with the errors, whatever its object status' do
+      expect(item_statuses.map { |item_status| [item_status.item_deposit_action.druid, item_status.status_group] })
+        .to eq([['druid:bc123df4567', :errors], ['druid:df345gh6789', :in_progress],
+                ['druid:cd234fg5678', :complete]])
+    end
+  end
+
   context 'when the Content is not staging' do
     let(:content) { nil }
 

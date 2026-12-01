@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 module MultiItemDeposit
-  # Renders boxes counting a Multi-Item Deposit's Item Deposits: all of them, then those in each status group
+  # Renders boxes counting a Multi-Item Deposit's MID Item Deposits: all of them, then those in each status group
   # (ObjectStatusPresenter::STATUS_GROUPS), so that the groups add up to the number of items.
   class DepositStatusCountsComponent < ApplicationComponent
     # The order of the boxes after the number of items.
     GROUPS = %i[in_progress errors not_deposited complete].freeze
 
-    # @param item_statuses [Array<ObjectStatusPresentersBuilder::ItemStatus>] the Item Deposits' statuses
+    # @param item_statuses [Array<ObjectStatusPresentersBuilder::ItemStatus>] the MID Item Deposits' statuses
     def initialize(item_statuses:)
       @item_statuses = item_statuses
       super()

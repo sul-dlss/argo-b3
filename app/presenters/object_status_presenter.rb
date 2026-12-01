@@ -13,6 +13,8 @@ class ObjectStatusPresenter
     in_progress: %i[initiating staging assembling depositing],
     complete: %i[deposited]
   }.freeze
+  STATUS_GROUP_BY_STATUS = STATUS_GROUPS.flat_map { |group, statuses| statuses.map { |status| [status, group] } }
+                                        .to_h.freeze
 
   # @param initiating [Boolean] true if the object's deposit is being initiated but has not yet started staging
   def initialize(solr_doc:, version_service:, content:, initiating: false)
@@ -39,7 +41,7 @@ class ObjectStatusPresenter
 
   # @return [Symbol] the key of the STATUS_GROUPS group that holds the status (e.g., :in_progress)
   def status_group
-    STATUS_GROUPS.find { |_group, statuses| statuses.include?(status) }.first
+    STATUS_GROUP_BY_STATUS.fetch(status)
   end
 
   # @return [Boolean] true if the object's version can be opened or closed

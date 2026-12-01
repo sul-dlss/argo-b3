@@ -1,21 +1,24 @@
 # frozen_string_literal: true
 
 module MultiItemDeposit
-  # Builds the ObjectStatusPresenters for a Multi-Item Deposit's Item Deposits, retrieving the Solr docs
-  # and version statuses in bulk, and pairs each Item Deposit with its presenter.
+  # Builds the ObjectStatusPresenters for a Multi-Item Deposit's MID Item Deposits, retrieving the Solr docs
+  # and version statuses in bulk, and pairs each MID Item Deposit with its presenter.
   class ObjectStatusPresentersBuilder
     FIELDS = [Search::Fields::ID, Search::Fields::WORKFLOW_ERRORS].freeze
     GROUP_RANKS = ObjectStatusPresenter::STATUS_GROUPS.keys.each_with_index.to_h.freeze
 
-    # An Item Deposit and the presenter of its object's status, which is nil when the object is not yet in Solr.
+    # A MID Item Deposit and the presenter of its object's status, which is nil when the object is not yet in Solr.
     ItemStatus = Data.define(:item_deposit_action, :object_status_presenter) do
       # @return [Symbol, nil] the status, or nil when the object is not yet in Solr
       def status
         object_status_presenter&.status
       end
 
+      # A MID Item Deposit with deposit errors (e.g., a Deposit start failure) is In Error, whatever its object status.
       # @return [Symbol] the key of the ObjectStatusPresenter::STATUS_GROUPS group of the status
       def status_group
+        return :errors if item_deposit_action.deposit_errors.any?
+
         object_status_presenter&.status_group || :in_progress
       end
     end
@@ -24,7 +27,7 @@ module MultiItemDeposit
       new(...).call
     end
 
-    # @param item_deposit_actions [Enumerable<ItemDepositAction>] the Item Deposits, in manifest order
+    # @param item_deposit_actions [Enumerable<ItemDepositAction>] the MID Item Deposits, in manifest order
     # @param initiating [Boolean] true if the Multi-Item Deposit's deposit is being initiated
     def initialize(item_deposit_actions:, initiating:)
       @item_deposit_actions = item_deposit_actions
@@ -32,8 +35,8 @@ module MultiItemDeposit
     end
 
     # Sorted by status group (ObjectStatusPresenter::STATUS_GROUPS: errors, not deposited, in progress, then complete),
-    # then in the order given. An Item Deposit whose object is not yet in Solr is in progress.
-    # @return [Array<ItemStatus>] a status for every Item Deposit
+    # then in the order given. A MID Item Deposit whose object is not yet in Solr is in progress.
+    # @return [Array<ItemStatus>] a status for every MID Item Deposit
     def call
       item_statuses = item_deposit_actions.map do |item_deposit_action|
         ItemStatus.new(item_deposit_action:, object_status_presenter: presenter_for(item_deposit_action))

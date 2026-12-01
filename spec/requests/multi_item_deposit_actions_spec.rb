@@ -1724,17 +1724,6 @@ RSpec.describe 'Multi-item deposit actions' do
       end
     end
 
-    context 'when the multi-item deposit action has not been submitted' do
-      let(:owner) { user }
-      let(:multi_item_deposit_action) { create(:multi_item_deposit_action, user: owner, step: 'deposit') }
-
-      it 'redirects to the edit page' do
-        get deposit_report_multi_item_deposit_action_path(multi_item_deposit_action)
-
-        expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
-      end
-    end
-
     context 'when the multi-item deposit action belongs to another user' do
       let(:owner) { create(:user) }
 

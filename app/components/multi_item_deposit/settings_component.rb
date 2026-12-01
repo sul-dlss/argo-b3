@@ -2,14 +2,14 @@
 
 module MultiItemDeposit
   # Renders the settings of a submitted Multi-Item Deposit in two label / value tables: the deposit options, and the
-  # counts and dates. It reads the Item Deposits and owner loaded with the deposit.
+  # counts and dates. It reads the MID Item Deposits and owner loaded with the deposit.
   class SettingsComponent < ApplicationComponent
     # The ABBYY identifiers of the OCR languages (see LanguageSelectorComponent), mapped to their display labels.
     OCR_LANGUAGE_LABELS = LanguageSelectorComponent::ABBYY_LANGUAGES.index_by { |language| language.gsub(/[ ()]/, '') }
                                                                     .freeze
 
-    # @param multi_item_deposit_action [MultiItemDepositAction] with its Item Deposits and user loaded
-    # @param file_count [Integer] the number of files discovered for the Item Deposits
+    # @param multi_item_deposit_action [MultiItemDepositAction] with its MID Item Deposits and user loaded
+    # @param file_count [Integer] the number of files discovered for the MID Item Deposits
     def initialize(multi_item_deposit_action:, file_count:)
       @multi_item_deposit_action = multi_item_deposit_action
       @file_count = file_count
@@ -55,7 +55,7 @@ module MultiItemDeposit
       return value(:answer_no) unless multi_item_deposit_action.perform_ocr?
 
       multi_item_deposit_action.ocr_languages.map { |language| OCR_LANGUAGE_LABELS.fetch(language, language) }
-                               .join(', ')
+                               .join(', ').presence || value(:answer_yes)
     end
 
     def captions_transcripts
@@ -100,7 +100,7 @@ module MultiItemDeposit
     end
 
     # In Ruby rather than with the model's queries (e.g., MultiItemDepositAction#ocr_applicable?), since the
-    # Item Deposits are loaded.
+    # MID Item Deposits are loaded.
     def item_deposit_actions
       multi_item_deposit_action.item_deposit_actions
     end

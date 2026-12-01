@@ -125,15 +125,10 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
               type: 'text/csv', filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_structure_report.csv"
   end
 
-  # The report of the deposit status of a submitted deposit's Item Deposits.
+  # The report of the deposit status of a submitted deposit's MID Item Deposits, linked from the show page.
   def deposit_report
     @multi_item_deposit_action = find_submitted_multi_item_deposit_action
     authorize! @multi_item_deposit_action, to: :show?
-
-    # The show page, which links to the report, redirects to the edit page until the deposit is submitted.
-    unless @multi_item_deposit_action.submitted_step?
-      return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
-    end
 
     send_data DepositReportCsv::Export.as_csv(multi_item_deposit_action: @multi_item_deposit_action,
                                               item_statuses: build_item_statuses),
@@ -235,7 +230,7 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
     redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
   end
 
-  # Loaded with its Item Deposits in manifest order, their Contents, and its owner, for the show page and its report.
+  # Loaded with its MID Item Deposits in manifest order, their Contents, and its owner, for the show page and report.
   def find_submitted_multi_item_deposit_action
     MultiItemDepositAction.includes(:user, item_deposit_actions: :content)
                           .order(item_deposit_actions: { manifest_line_number: :asc })
