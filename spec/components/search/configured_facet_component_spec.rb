@@ -26,6 +26,19 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
     end
   end
 
+  context 'with a checkbox facet with excludes and an And/Or toggle' do
+    let(:facet_config) { Search::Facets::COLLECTIONS }
+    let(:facet_count) { SearchResults::FacetCount.new(value: 'druid:bc123df4567', label: 'Maps', count: 10) }
+
+    it 'renders checkboxes, exclude links, and the toggle' do
+      render_inline(component)
+
+      expect(page).to have_field('Maps', type: 'checkbox')
+      expect(page).to have_link('Exclude Maps', href: '/search?collection_druids_exclude%5B%5D=druid%3Abc123df4567')
+      expect(page).to have_checked_field('Or')
+    end
+  end
+
   context 'with a dynamic facet with a date range' do
     let(:facet_config) { Search::Facets::REGISTERED_DATE }
     let(:facet_counts) { instance_double(SearchResults::DynamicFacetCounts, any?: true) }
@@ -81,14 +94,14 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
   end
 
   context 'with a basic facet with excludes' do
-    let(:facet_config) { Search::Facets::ACCESS_RIGHTS }
-    let(:facet_count) { SearchResults::FacetCount.new(value: 'dark', count: 10) }
+    let(:facet_config) { Search::Facets::DATES }
+    let(:facet_count) { SearchResults::FacetCount.new(value: '2001', count: 10) }
 
     it 'renders a facet with exclude links' do
       render_inline(component)
 
-      expect(page).to have_link('dark', href: '/search?access_rights%5B%5D=dark')
-      expect(page).to have_link(href: '/search?access_rights_exclude%5B%5D=dark')
+      expect(page).to have_link('2001', href: '/search?dates%5B%5D=2001')
+      expect(page).to have_link(href: '/search?dates_exclude%5B%5D=2001')
     end
   end
 

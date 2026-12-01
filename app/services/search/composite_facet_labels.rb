@@ -34,13 +34,20 @@ module Search
     end
 
     def labels_for(facet_config)
-      ids = search_form.send(facet_config.form_field).reject { |id| Search::Facets.missing_value?(id) }
+      ids = selected_ids(facet_config)
       return {} if ids.blank?
 
       facet_buckets(facet_config:, ids:).each_with_object({}) do |bucket, labels|
         id, label = Search::CompositeFacetValue.parse(bucket['val'])
         labels[id] = label
       end
+    end
+
+    # @return [Array<String>] the selected and excluded ids, other than "No value"
+    def selected_ids(facet_config)
+      form_fields = [facet_config.form_field, facet_config.exclude_form_field].compact
+      form_fields.flat_map { |form_field| search_form.send(form_field) }
+                 .reject { |id| Search::Facets.missing_value?(id) }
     end
 
     def facet_buckets(facet_config:, ids:)

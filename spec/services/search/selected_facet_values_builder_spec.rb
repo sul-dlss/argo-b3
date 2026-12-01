@@ -41,8 +41,8 @@ RSpec.describe Search::SelectedFacetValuesBuilder do
   end
 
   context 'when the facet is an :and facet without exclude' do
-    let(:facet_config) { Search::Facets::GENRES }
-    let(:search_form) { ResultsSearchForm.new(genres: ['thesis']) }
+    let(:facet_config) { Search::Facets::LAST_UPDATED_BY }
+    let(:search_form) { ResultsSearchForm.new(last_updated_by: ['jdoe']) }
 
     it 'does not ignore the facet filters' do
       expect(facet_json.values.first).not_to include(:domain)

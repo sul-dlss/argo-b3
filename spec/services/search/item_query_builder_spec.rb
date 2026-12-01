@@ -79,12 +79,23 @@ RSpec.describe Search::ItemQueryBuilder do
 
     it 'builds the correct filter query for access rights' do
       result = described_class.call(search_form:, user_scope:)
-      expect(Array(result[:fq])).to include("#{Search::Fields::ACCESS_RIGHTS}:(\"dark\")")
+      field = Search::Fields::ACCESS_RIGHTS
+      expect(Array(result[:fq])).to include("{!tag=#{field}}#{field}:(\"dark\")")
     end
   end
 
   context 'with multiple genres (facet filter query)' do
     let(:search_form) { ResultsSearchForm.new(genres: %w[maps poetry]) }
+
+    it 'ORs the values and tags the filter query' do
+      result = described_class.call(search_form:, user_scope:)
+      field = Search::Fields::GENRES
+      expect(Array(result[:fq])).to include("{!tag=#{field}}#{field}:(\"maps\" OR \"poetry\")")
+    end
+  end
+
+  context 'with multiple genres combined with And (facet filter query)' do
+    let(:search_form) { ResultsSearchForm.new(genres: %w[maps poetry], genres_operator: 'and') }
 
     it 'ANDs the values in the filter query' do
       result = described_class.call(search_form:, user_scope:)
@@ -97,12 +108,13 @@ RSpec.describe Search::ItemQueryBuilder do
 
     it 'filters on objects without a genre' do
       result = described_class.call(search_form:, user_scope:)
-      expect(Array(result[:fq])).to include("(*:* -#{Search::Fields::GENRES}:[* TO *])")
+      field = Search::Fields::GENRES
+      expect(Array(result[:fq])).to include("{!tag=#{field}}(*:* -#{field}:[* TO *])")
     end
   end
 
-  context 'with a genre and a missing value for genres (facet filter query)' do
-    let(:search_form) { ResultsSearchForm.new(genres: %w[maps _missing_value]) }
+  context 'with a genre and a missing value for genres combined with And (facet filter query)' do
+    let(:search_form) { ResultsSearchForm.new(genres: %w[maps _missing_value], genres_operator: 'and') }
 
     it 'ANDs the genre and missing value in the filter query' do
       result = described_class.call(search_form:, user_scope:)
@@ -154,7 +166,8 @@ RSpec.describe Search::ItemQueryBuilder do
 
     it 'builds the correct filter query for admin policy druids' do
       result = described_class.call(search_form:, user_scope:)
-      expect(Array(result[:fq])).to include("#{Search::Fields::APO_DRUID}:(\"druid\\:bc123df4567\")")
+      field = Search::Fields::APO_DRUID
+      expect(Array(result[:fq])).to include("{!tag=#{field}}#{field}:(\"druid\\:bc123df4567\")")
     end
   end
 
@@ -163,7 +176,8 @@ RSpec.describe Search::ItemQueryBuilder do
 
     it 'builds the correct filter query for collection druids' do
       result = described_class.call(search_form:, user_scope:)
-      expect(Array(result[:fq])).to include("#{Search::Fields::COLLECTION_DRUIDS}:(\"druid\\:bc123df4567\")")
+      field = Search::Fields::COLLECTION_DRUIDS
+      expect(Array(result[:fq])).to include("{!tag=#{field}}#{field}:(\"druid\\:bc123df4567\")")
     end
   end
 
@@ -182,7 +196,7 @@ RSpec.describe Search::ItemQueryBuilder do
     it 'builds the correct filter query for license URIs' do
       result = described_class.call(search_form:, user_scope:)
       expect(Array(result[:fq])).to include(
-        "#{Search::Fields::LICENSE_URI}:(\"https\\:\\/\\/creativecommons.org\\/publicdomain\\/zero\\/1.0\\/legalcode\")"
+        "{!tag=#{Search::Fields::LICENSE_URI}}#{Search::Fields::LICENSE_URI}:(\"https\\:\\/\\/creativecommons.org\\/publicdomain\\/zero\\/1.0\\/legalcode\")"
       )
     end
   end

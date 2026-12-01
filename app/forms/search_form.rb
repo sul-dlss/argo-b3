@@ -89,12 +89,20 @@ class SearchForm < ApplicationForm
   # Facet fields
   attribute :access_rights, array: true, default: -> { [] }
   attribute :access_rights_exclude, array: true, default: -> { [] }
+  attribute :access_rights_operator, :string, default: nil
+  normalizes_operator :access_rights_operator
   attribute :admin_policy_druids, array: true, default: -> { [] }
+  attribute :admin_policy_druids_exclude, array: true, default: -> { [] }
   # Not shown as a facet: limits the objects to the APOs with the agreements.
   attribute :agreement_druids, array: true, default: -> { [] }
   attribute :collection_druids, array: true, default: -> { [] }
+  attribute :collection_druids_exclude, array: true, default: -> { [] }
+  attribute :collection_druids_operator, :string, default: nil
+  normalizes_operator :collection_druids_operator
   attribute :content_types, array: true, default: -> { [] }
+  attribute :content_types_exclude, array: true, default: -> { [] }
   attribute :dates, array: true, default: -> { [] }
+  attribute :dates_exclude, array: true, default: -> { [] }
   attribute :dates_from, :integer, default: nil
   attribute :dates_to, :integer, default: nil
   attribute :earliest_accessioned_date, array: true, default: -> { [] }
@@ -107,14 +115,24 @@ class SearchForm < ApplicationForm
   attribute :error_date_from, :date, default: nil
   attribute :error_date_to, :date, default: nil
   attribute :file_roles, array: true, default: -> { [] }
+  attribute :file_roles_exclude, array: true, default: -> { [] }
+  attribute :file_roles_operator, :string, default: nil
+  normalizes_operator :file_roles_operator
   attribute :formats, array: true, default: -> { [] }
+  attribute :formats_exclude, array: true, default: -> { [] }
+  attribute :formats_operator, :string, default: nil
+  normalizes_operator :formats_operator
   attribute :genres, array: true, default: -> { [] }
+  attribute :genres_exclude, array: true, default: -> { [] }
+  attribute :genres_operator, :string, default: nil
+  normalizes_operator :genres_operator
   attribute :identifiers, array: true, default: -> { [] }
   attribute :languages, array: true, default: -> { [] }
   attribute :languages_exclude, array: true, default: -> { [] }
   attribute :languages_operator, :string, default: nil
   normalizes_operator :languages_operator
   attribute :licenses, array: true, default: -> { [] }
+  attribute :licenses_exclude, array: true, default: -> { [] }
   attribute :last_accessioned_date, array: true, default: -> { [] }
   attribute :last_accessioned_date_from, :date, default: nil
   attribute :last_accessioned_date_to, :date, default: nil
@@ -126,14 +144,26 @@ class SearchForm < ApplicationForm
   attribute :last_published_date_to, :date, default: nil
   attribute :last_updated_by, array: true, default: -> { [] }
   attribute :metadata_sources, array: true, default: -> { [] }
+  attribute :metadata_sources_exclude, array: true, default: -> { [] }
   attribute :mimetypes, array: true, default: -> { [] }
+  attribute :mimetypes_exclude, array: true, default: -> { [] }
+  attribute :mimetypes_operator, :string, default: nil
+  normalizes_operator :mimetypes_operator
   attribute :mods_resource_types, array: true, default: -> { [] }
+  attribute :mods_resource_types_exclude, array: true, default: -> { [] }
+  attribute :mods_resource_types_operator, :string, default: nil
+  normalizes_operator :mods_resource_types_operator
   # Not a facet: limits the objects to those of the Multi-Item Deposits.
   attribute :multi_item_deposit_action_ids, array: true, default: -> { [] }
   attribute :object_types, array: true, default: -> { [] }
+  attribute :object_types_exclude, array: true, default: -> { [] }
   attribute :processing_statuses, array: true, default: -> { [] }
+  attribute :processing_statuses_exclude, array: true, default: -> { [] }
   attribute :projects, array: true, default: -> { [] }
   attribute :regions, array: true, default: -> { [] }
+  attribute :regions_exclude, array: true, default: -> { [] }
+  attribute :regions_operator, :string, default: nil
+  normalizes_operator :regions_operator
   attribute :registered_date, array: true, default: -> { [] }
   attribute :registered_date_from, :date, default: nil
   attribute :registered_date_to, :date, default: nil
@@ -148,8 +178,15 @@ class SearchForm < ApplicationForm
   attribute :released_to_searchworks_date_to, :date, default: nil
   attribute :tags, array: true, default: -> { [] }
   attribute :tickets, array: true, default: -> { [] }
+  attribute :tickets_exclude, array: true, default: -> { [] }
+  attribute :tickets_operator, :string, default: nil
+  normalizes_operator :tickets_operator
   attribute :topics, array: true, default: -> { [] }
+  attribute :topics_exclude, array: true, default: -> { [] }
+  attribute :topics_operator, :string, default: nil
+  normalizes_operator :topics_operator
   attribute :versions, array: true, default: -> { [] }
+  attribute :versions_exclude, array: true, default: -> { [] }
   attribute :wps_workflows, array: true, default: -> { [] }
 
   def blank?

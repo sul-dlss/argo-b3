@@ -136,6 +136,19 @@ RSpec.describe Search::CurrentFilterComponent, type: :component do
     end
   end
 
+  context 'when an excluded value for a composite facet (e.g. Collections)' do
+    let(:form_field) { 'collection_druids_exclude' }
+    let(:values) { ['druid:bc123df4567'] }
+    let(:search_form) { ResultsSearchForm.new(collection_druids_exclude: values) }
+    let(:facet_labels) { { 'druid:bc123df4567' => 'David Rumsey Map Collection' } }
+
+    it 'renders the facet exclude label and the resolved label instead of the raw druid' do
+      render_inline(component)
+
+      expect(page).to have_css('li', text: /Collection exclude\s+❯\s+David Rumsey Map Collection/)
+    end
+  end
+
   context 'when a filter for a Multi-Item Deposit' do
     let(:form_field) { 'multi_item_deposit_action_ids' }
     let(:values) { [multi_item_deposit_action.id.to_s] }

@@ -74,4 +74,68 @@ RSpec.describe 'Exclude facets', :solr do
       expect(page).not_to have_current_filter('Language', 'English', wait: 0)
     end
   end
+
+  context 'with a composite facet' do
+    let!(:maps_item_doc) { create(:solr_item, collection_titles: ['Maps of Africa']) }
+
+    it 'excludes the value and labels the current filter with its title' do
+      visit search_path(query: 'test')
+
+      expect(page).to have_result_count(6)
+      find_facet_section('Collection').click
+      within(find_facet_section('Collection')) { click_link('Exclude Maps of Africa') }
+
+      expect(page).to have_result_count(5)
+      expect(page).not_to have_item_result(maps_item_doc, wait: 0)
+      expect(page).to have_current_filter('Collection exclude', 'Maps of Africa')
+    end
+  end
+
+  context 'with a "No value" value' do
+    let!(:no_topic_item_doc) { create(:solr_item, topics: []) }
+
+    it 'excludes objects without a value' do
+      visit search_path(query: 'test')
+
+      expect(page).to have_result_count(6)
+      find_facet_section('Topic').click
+      within(find_facet_section('Topic')) { click_link('Exclude No value') }
+
+      expect(page).to have_result_count(5)
+      expect(page).not_to have_item_result(no_topic_item_doc, wait: 0)
+      expect(page).to have_current_filter('Topic exclude', 'No value')
+    end
+  end
+
+  context 'with a lazy facet' do
+    let!(:ticket_item_doc) { create(:solr_item, tickets: ['SDRO-123']) }
+
+    it 'excludes the value' do
+      visit search_path(query: 'test')
+
+      expect(page).to have_result_count(6)
+      find_facet_section('Ticket').click
+      within(find_facet_section('Ticket')) { click_link('Exclude SDRO-123') }
+
+      expect(page).to have_result_count(5)
+      expect(page).not_to have_item_result(ticket_item_doc, wait: 0)
+      expect(page).to have_current_filter('Ticket exclude', 'SDRO-123')
+    end
+  end
+
+  context 'with the Year facet' do
+    let!(:year_item_doc) { create(:solr_item, dates: ['1999']) }
+
+    it 'excludes the year' do
+      visit search_path(query: 'test')
+
+      expect(page).to have_result_count(6)
+      find_facet_section('Year').click
+      within(find_facet_section('Year')) { click_link('Exclude 1999') }
+
+      expect(page).to have_result_count(5)
+      expect(page).not_to have_item_result(year_item_doc, wait: 0)
+      expect(page).to have_current_filter('Year exclude', '1999')
+    end
+  end
 end

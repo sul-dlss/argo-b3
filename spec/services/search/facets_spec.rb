@@ -13,6 +13,28 @@ RSpec.describe Search::Facets do
     end
   end
 
+  describe '#find_config_by_exclude_form_field' do
+    it 'returns the facet config that excludes values with the form field' do
+      expect(described_class.find_config_by_exclude_form_field(:collection_druids_exclude))
+        .to eq(Search::Facets::COLLECTIONS)
+    end
+
+    it 'returns nil for a form field that is not an exclude form field' do
+      expect(described_class.find_config_by_exclude_form_field(:collection_druids)).to be_nil
+    end
+  end
+
+  describe 'ALL' do
+    it 'has a search form attribute for each exclude and operator form field' do
+      form_fields = described_class::ALL.flat_map { |config| [config.exclude_form_field, config.operator_form_field] }
+      expect(SearchForm.attribute_names).to include(*form_fields.compact.map(&:to_s))
+    end
+
+    it 'offers an And/Or toggle only on checkbox facets' do
+      expect(described_class::ALL.select(&:operator_form_field)).to all(have_attributes(checkbox: true))
+    end
+  end
+
   describe 'SIDEBAR' do
     it 'includes every facet that declares how it loads' do
       expect(described_class::SIDEBAR).to match_array(described_class::ALL.select(&:loading))

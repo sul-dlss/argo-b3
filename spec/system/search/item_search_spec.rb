@@ -136,7 +136,7 @@ RSpec.describe 'Item search', :solr do
         # Access rights is rendered outside the items-search frame.
         find_facet_section('Access rights').click
         within(find_facet_section('Access rights')) do
-          click_link('stanford')
+          check('stanford')
         end
 
         expect(page).to have_current_filter('Access rights', 'stanford')
