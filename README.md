@@ -17,6 +17,8 @@ bin/setup
 
 Note that `bin/setup` will create the database, run yarn, and perform other setup tasks.
 
+Keep your local `pg_dump` at least as new as the Postgres server in `compose.yaml` (e.g., `brew upgrade postgresql@16`). Migrations write `db/structure.sql` with the local `pg_dump`, and an older one adds `SET (pg_attver=...)` lines that older servers, including CI's, can't load.
+
 The roles, email address, and name of the test user can be provided in environment variables. Defaults are set in `bin/dev`.
 
 To run several checkouts at once (e.g., git worktrees), give each its own port: `PORT=3001 bin/dev`. `bin/dev` refuses a port that another checkout's server holds.
