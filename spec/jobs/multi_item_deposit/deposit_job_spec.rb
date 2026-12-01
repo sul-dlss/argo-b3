@@ -260,6 +260,27 @@ RSpec.describe MultiItemDeposit::DepositJob do
     it_behaves_like 'completes with an error', 'Files are being staged, discovered, or structured for this object'
   end
 
+  context 'when manage files has unsaved changes for the object' do
+    before do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'W/"abc123-gzip"')
+      create(:content_file_binary, content: manage_files_content, file_location: 'attached', filepath: 'upload.txt')
+    end
+
+    it_behaves_like 'completes with an error',
+                    'Files have unsaved changes; save, deposit, or cancel them in manage files'
+  end
+
+  context 'when manage files has a Content without unsaved changes for the object' do
+    before { create(:content, :mutable, druid:, lock: 'W/"abc123-gzip"') }
+
+    it 'deposits' do
+      perform
+
+      expect(item_deposit_action.reload.deposit_errors).to eq([])
+      expect(StageFilesJob).to have_been_enqueued.twice
+    end
+  end
+
   context 'when the object is in another Multi-Item Deposit that has not been submitted' do
     let!(:another_content) { create(:content, :multi_item_deposit, druid:, lock: 'W/"abc123-gzip"') }
 
