@@ -26,11 +26,6 @@ class ItemTextExtractionForm < CocinaModels::Dro
     self.version_description = I18n.t('edit.item_text_extractions.new.default_version_description')
   end
 
-  # A background job may change the lock or structure of a busy Content, so saving is refused.
-  def content_busy?
-    content&.busy?
-  end
-
   private
 
   # The text extraction for the item's content type always runs; it is not submitted.

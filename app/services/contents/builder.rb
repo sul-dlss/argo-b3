@@ -21,11 +21,11 @@ module Contents
     # the request that loses the race returns the Content built by the winner.
     # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object to find or build Content for
     # @param immutable [Boolean] true if the Content should be marked as non-changing; a mutable Content found or
-    #   built is manage files' (see Content#purpose)
+    #   built is manage files' (see Content#purpose), which takes over a Multi-Item Deposit's failed staging
     # @return [Content]
     def self.find_or_create(cocina_object:, immutable: true)
       find_content = lambda do
-        next Content.mutable_for(cocina_object) unless immutable
+        next Content.take_over_failed_staging!(cocina_object) || Content.mutable_for(cocina_object) unless immutable
 
         Content.find_by(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable:)
       end

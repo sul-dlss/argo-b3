@@ -34,6 +34,50 @@ RSpec.describe Content do
     end
   end
 
+  describe '.take_over_failed_staging!' do
+    let(:cocina_object) { build(:dro_with_metadata, id: druid).new(lock: 'current-lock') }
+    let!(:failed_content) do
+      create(:content, :multi_item_deposit, druid:, lock: 'current-lock', staging_state: 'staging_failed')
+    end
+
+    it "makes the Multi-Item Deposit's failed Content manage files', replacing manage files' Content" do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'current-lock')
+
+      expect(described_class.take_over_failed_staging!(cocina_object)).to eq(failed_content)
+      expect(failed_content.reload.purpose).to eq('manage_files')
+      expect(described_class.exists?(manage_files_content.id)).to be false
+      expect(described_class.mutable_for(cocina_object)).to eq(failed_content)
+    end
+
+    it "keeps manage files' Content while it is busy" do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'current-lock', structuring_state: 'structuring')
+
+      expect(described_class.take_over_failed_staging!(cocina_object)).to be_nil
+      expect(failed_content.reload.purpose).to eq('multi_item_deposit')
+      expect(described_class.exists?(manage_files_content.id)).to be true
+    end
+
+    it "takes over only a failed staging for the object's current lock" do
+      failed_content.update!(lock: 'old-lock')
+
+      expect(described_class.take_over_failed_staging!(cocina_object)).to be_nil
+      expect(failed_content.reload.purpose).to eq('multi_item_deposit')
+    end
+  end
+
+  describe '.busy_for?' do
+    it "is true when manage files' Content is busy or any Content for the object is staging" do
+      expect(described_class.busy_for?(druid:, content: nil)).to be false
+      expect(described_class.busy_for?(druid:, content: create(:content, :mutable, druid:))).to be false
+      expect(described_class.busy_for?(druid:, content: build(:content, :mutable, druid:, mount_state: 'discovering')))
+        .to be true
+
+      create(:content, :multi_item_deposit, druid:, staging_state: 'staging')
+
+      expect(described_class.busy_for?(druid:, content: nil)).to be true
+    end
+  end
+
   describe '.staging?' do
     let!(:content) { create(:content, :mutable, druid:) }
 

@@ -79,7 +79,7 @@ module MultiItemDeposit
       item_deposit_action.assign_attributes(content:, initial_version: initial_version?, content_type:)
     end
 
-    # Unsaved changes (e.g., the destroyed Content) are discarded, but the errors and warnings so far are kept.
+    # The new Content is destroyed, but the errors and warnings so far are kept.
     def handle_error(error)
       Rails.logger.error(error.full_message)
       Honeybadger.notify(error)

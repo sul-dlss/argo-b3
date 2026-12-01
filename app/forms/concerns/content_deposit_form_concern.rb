@@ -20,6 +20,11 @@ module ContentDepositFormConcern
     attr_accessor :content
   end
 
+  # Saving is refused while the content is busy or another Content for the object is staging (see Content.busy_for?).
+  def content_busy?
+    Content.busy_for?(druid: previous_cocina_object.externalIdentifier, content:)
+  end
+
   private
 
   def workflow_context

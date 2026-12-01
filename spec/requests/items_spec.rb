@@ -931,6 +931,19 @@ RSpec.describe 'Items' do
       end
     end
 
+    context 'when a Multi-Item Deposit is staging the item' do
+      before { create(:content, :multi_item_deposit, druid:, lock: cocina_object.lock, staging_state: 'staging') }
+
+      it 'redirects to the edit page with an error without saving' do
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(response).to redirect_to(edit_item_path(druid))
+        expect(flash[:danger]).to eq('Files for this item are being staged, discovered, or structured. ' \
+                                     'Try again when that has finished.')
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
+    end
+
     context 'when depositing stopped with a process in error' do
       let(:version_service) do
         version_service_double(editable?: false, assembly_stopped_with_error?: true,

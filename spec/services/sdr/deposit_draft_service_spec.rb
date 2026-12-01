@@ -106,6 +106,16 @@ RSpec.describe Sdr::DepositDraftService do
     end
   end
 
+  context 'when a Multi-Item Deposit is staging the object' do
+    before { create(:content, :multi_item_deposit, druid:, lock: cocina_object.lock, staging_state: 'staging') }
+
+    it 'raises without accessioning' do
+      expect { deposit_draft }.to raise_error(described_class::ContentBusyError)
+
+      expect(Sdr::Repository).not_to have_received(:accession)
+    end
+  end
+
   context 'when the version is not open' do
     let(:open) { false }
 

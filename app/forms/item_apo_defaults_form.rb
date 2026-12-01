@@ -21,11 +21,6 @@ class ItemApoDefaultsForm < CocinaModels::Dro
     [:version_description, :overwrite_file_access, { recipient_ids: [] }]
   end
 
-  # A background job may change the lock or structure of a busy Content, so saving is refused.
-  def content_busy?
-    content&.busy?
-  end
-
   private
 
   # The access applies now and, for an embargoed item, once the embargo ends; the release date is kept.

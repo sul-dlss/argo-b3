@@ -55,7 +55,9 @@ module Sdr
     attr_reader :cocina_object, :user_name, :lane_id, :version_description
 
     def check_depositable!
-      raise ContentBusyError, I18n.t('errors.content_busy') if mutable_content&.busy?
+      if Content.busy_for?(druid: cocina_object.externalIdentifier, content: mutable_content)
+        raise ContentBusyError, I18n.t('errors.content_busy')
+      end
       raise NotDepositableError, 'Draft cannot be deposited' unless version_service.open? && version_service.closeable?
     end
 

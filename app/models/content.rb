@@ -37,6 +37,34 @@ class Content < ApplicationRecord
             purpose: 'manage_files')
   end
 
+  # A Multi-Item Deposit's failed staging is retried from manage files (by saving or depositing again), as for any
+  # staging failure, so manage files takes over its Content for the object's current lock. The failed Deposit supersedes
+  # manage files' own Content for the lock, which is replaced unless it is busy.
+  # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object
+  # @return [Content, nil] the Content taken over, which is now manage files'
+  def self.take_over_failed_staging!(cocina_object)
+    druid = cocina_object.externalIdentifier
+    lock = cocina_object.lock
+    failed_content = find_by(druid:, lock:, immutable: false, purpose: 'multi_item_deposit',
+                             staging_state: 'staging_failed')
+    return if failed_content.nil? || mutable_for(cocina_object)&.busy?
+
+    transaction do
+      where(druid:, lock:, immutable: false, purpose: 'manage_files').destroy_all
+      failed_content.update!(purpose: 'manage_files')
+    end
+    failed_content
+  end
+
+  # Changes to the object (e.g., saving it elsewhere) are refused while a background job may change the lock or
+  # structure of manage files' Content, or while any of the object's Contents (e.g., a Multi-Item Deposit's) is
+  # staging, since staging updates the object.
+  # @param druid [String] the druid of the object
+  # @param content [Content, nil] manage files' mutable Content for the object
+  def self.busy_for?(druid:, content:)
+    content&.busy? || staging?(druid:)
+  end
+
   # Only one staging runs per object at a time, since each staging updates the object from its own Content.
   # @param druid [String] the druid of the object
   # @param except [Content, nil] a Content to ignore (e.g., the one about to be staged)

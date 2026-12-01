@@ -106,12 +106,10 @@ module BulkActions
 
       # The import builds a mutable Content of its own (see Content#purpose), so manage files' mutable Content is
       # left as it is. Since the import would make unsaved changes to it stale, the object is left unchanged when
-      # manage files has unsaved changes, or when files are being staged, discovered, or structured there.
+      # manage files has unsaved changes, or while files are being staged, discovered, or structured for it.
       def check_existing_content?
         existing_content = Content.mutable_for(cocina_object)
-        return true if existing_content.nil?
-
-        if existing_content.busy?
+        if Content.busy_for?(druid:, content: existing_content)
           failure!(message: "#{I18n.t('errors.content_busy')} for this object")
           return false
         end

@@ -273,6 +273,20 @@ RSpec.describe BulkActions::ImportStructuralMetadataJob do
     end
   end
 
+  context 'when a Multi-Item Deposit is staging the object' do
+    before do
+      create(:content, :multi_item_deposit, druid:, lock: cocina_object.lock, staging_state: 'staging')
+    end
+
+    it 'does not import' do
+      job.perform_now
+
+      expect(Sdr::Repository).not_to have_received(:update)
+      expect(log.string).to include('Error: Files are being staged, discovered, or structured for this object')
+      expect(bulk_action.reload.druid_count_fail).to eq(1)
+    end
+  end
+
   context 'when the import raises an error' do
     before do
       allow(StructuralCsv::Import).to receive(:call).and_raise(StandardError, 'Something bad happened')

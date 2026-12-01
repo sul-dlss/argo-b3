@@ -15,9 +15,4 @@ class ItemFolioRefreshForm < CocinaModels::Dro
   def self.permitted_params
     super + [{ recipient_ids: [] }]
   end
-
-  # A background job may change the lock or structure of a busy Content, so refreshing is refused.
-  def content_busy?
-    content&.busy?
-  end
 end
