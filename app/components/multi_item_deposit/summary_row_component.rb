@@ -26,9 +26,5 @@ module MultiItemDeposit
     def deposit_type
       t("multi_item_deposit.summary.deposit_types.#{item_deposit_action.deposit_type}")
     end
-
-    def structure_errors_or_warnings?
-      structure_errors.any? || content_type_structure_warnings.any?
-    end
   end
 end

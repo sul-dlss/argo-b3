@@ -256,7 +256,7 @@ RSpec.describe 'Multi-item deposit actions' do
                                           "#{multi_item_deposit_action_globus_path(multi_item_deposit_action)}']")
         expect(rendered_page).to have_field('Select files from mount', type: 'radio', checked: true)
         expect(rendered_page).to have_field('Mount path')
-        expect(rendered_page).to have_no_css('table[aria-label="Error details"]')
+        expect(rendered_page).to have_no_css('table[aria-label="Summary"]')
         expect(rendered_page).to have_button('Next', disabled: true)
         expect(rendered_page).to have_css('button i.bi-arrow-right[aria-hidden="true"]')
         expect(rendered_page).to have_link('Discard', href: multi_item_deposit_action_path(multi_item_deposit_action))
@@ -297,9 +297,10 @@ RSpec.describe 'Multi-item deposit actions' do
           text: 'Fix the errors listed below and click "Discover files and check manifest" again.'
         )
 
-        table = rendered_page.find('table[aria-label="Error details"]')
+        table = rendered_page.find('table[aria-label="Summary"]')
         expect(table).to have_css('td', text: 'bc123df4567')
-        expect(table).to have_css('td span.text-danger', text: 'Object not found')
+        expect(table).to have_css('td span.text-danger', text: 'Error: Object not found', normalize_ws: true)
+        expect(rendered_page).to have_no_css('table[aria-label="Error details"]')
         expect(rendered_page).to have_button('Next', disabled: true)
       end
     end
@@ -315,7 +316,7 @@ RSpec.describe 'Multi-item deposit actions' do
       it 'renders the warnings without the errors alert' do
         get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
-        expect(rendered_page).to have_css('table[aria-label="Error details"]', text: 'Version cannot be opened')
+        expect(rendered_page).to have_css('table[aria-label="Summary"]', text: 'Version cannot be opened')
         expect(rendered_page).to have_no_css('.alert-danger')
         expect(rendered_page).to have_css('.alert-success', text: 'No errors with manifest')
         expect(rendered_page).to have_css('.alert-success', text: 'Click "Next" to proceed.')

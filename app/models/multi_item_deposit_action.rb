@@ -3,7 +3,7 @@
 # Model for a Multi-Item Deposit: a user-run deposit of many Items, carried out in steps.
 # A step is complete when its *_completed_at is set (by its state machine's transition);
 # failures are recorded on the ItemDepositActions.
-class MultiItemDepositAction < ApplicationRecord # rubocop:disable Metrics/ClassLength
+class MultiItemDepositAction < ApplicationRecord
   include Settleable
 
   belongs_to :user
@@ -78,12 +78,6 @@ class MultiItemDepositAction < ApplicationRecord # rubocop:disable Metrics/Class
     DISPLAY_STATUS_CONDITIONS.find do |_display_status, condition|
       condition.nil? || condition.all? { |attribute, value| public_send(attribute) == value }
     end.first
-  end
-
-  # @return [ActiveRecord::Relation<ItemDepositAction>] the Item Deposits with discovery errors or warnings
-  def item_deposit_actions_with_discovery_errors_or_warnings
-    item_deposit_actions.merge(ItemDepositAction.with_discovery_errors.or(ItemDepositAction.with_discovery_warnings))
-                        .order(:manifest_line_number)
   end
 
   # Discovery has completed and found no errors, so the deposit can proceed to the structure step.

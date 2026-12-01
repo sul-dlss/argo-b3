@@ -128,6 +128,10 @@ RSpec.describe 'Multi-item deposit' do
     expect(page).to have_css('.alert-success', text: 'No errors with manifest')
     expect(page).to have_no_css('.alert-danger')
     expect(page).to have_no_table('Error details')
+    discovery_rows = page.find('table[aria-label="Summary"]').all('tbody tr')
+    expect(discovery_rows.map { |row| row.all('td').map { |cell| cell.text.squish } })
+      .to eq([['2', 'bc123df4567 (opens in new tab)', 'folder1', 'OK'],
+              ['3', 'cd234fg5678 (opens in new tab)', 'folder2', 'OK']])
     expect(page).to have_field('Upload from a computer', checked: true)
     expect(page).to have_text('Last checked manifest: manifest.csv. Choose a file to replace it.')
 

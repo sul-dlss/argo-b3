@@ -911,8 +911,6 @@ en:
       headers:
         druid: 'Druid'
         error: 'Error'
-        folder: 'Folder'
-        manifest_line_number: 'Manifest line number'
     summary:
       label: 'Summary'
       headers:
@@ -923,6 +921,7 @@ en:
         deposit_type: 'Deposit type'
         status: 'Status'
         message: 'Message'
+        manifest_line_number: 'Manifest line number'
       deposit_types:
         new_item: 'new item'
         redeposit: 'redeposit'
