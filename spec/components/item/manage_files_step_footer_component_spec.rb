@@ -11,10 +11,11 @@ RSpec.describe Item::ManageFilesStepFooterComponent, type: :component do
   let(:manage_files_flow) { Contents::ManageFilesFlow.new(content: build(:content, step:), agreement: false) }
   let(:step) { 'files' }
   let(:files_required) { false }
+  let(:sticky) { false }
 
   before do
     render_inline(described_class.new(manage_files_flow:, form_id: 'item_form', druid: 'druid:bc123df4567',
-                                      content_token: 'abc123', draft_actions_presenter:, files_required:))
+                                      content_token: 'abc123', draft_actions_presenter:, files_required:, sticky:))
   end
 
   it 'renders Previous and Next, which submit, and the save buttons disabled for unassociated files and uploading' do
@@ -30,6 +31,16 @@ RSpec.describe Item::ManageFilesStepFooterComponent, type: :component do
                              'button[form="item_form"][value="draft"][data-unassociated-files-target="submit"]')
     expect(page).to have_no_button('Deposit')
     expect(page).to have_link('Discard draft', href: '/objects/druid:bc123df4567/discard_draft')
+    expect(page).to have_no_css('.sticky-bottom')
+  end
+
+  context 'when sticky' do
+    let(:sticky) { true }
+
+    it 'renders the buttons in a sticky footer' do
+      expect(page).to have_css('section.sticky-bottom.mt-5 button[value="next"]', text: 'Next')
+      expect(page).to have_css('section.sticky-bottom button[value="draft"]')
+    end
   end
 
   context 'when files are required' do

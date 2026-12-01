@@ -11,14 +11,17 @@ module Item
     # @param content_token [String] The signed id of the mutable Content
     # @param draft_actions_presenter [DraftActionsPresenter] The discard draft or purge button
     # @param files_required [Boolean] If Next is disabled until the content has files (see files-required)
+    # @param sticky [Boolean] If the footer is an Elements::StickyFooterComponent, for a step with a long list; it must
+    #   then be a direct child of the element holding the list
     def initialize(manage_files_flow:, form_id:, druid:, content_token:, draft_actions_presenter:, # rubocop:disable Metrics/ParameterLists
-                   files_required: false)
+                   files_required: false, sticky: false)
       @manage_files_flow = manage_files_flow
       @form_id = form_id
       @druid = druid
       @content_token = content_token
       @draft_actions_presenter = draft_actions_presenter
       @files_required = files_required
+      @sticky = sticky
       super()
     end
 
@@ -31,6 +34,10 @@ module Item
     def cancel_data
       { turbo_method: :delete, turbo_confirm: t('edit.contents.edit.buttons.cancel_confirm'),
         disable_actions_target: 'disableable' }
+    end
+
+    def sticky?
+      @sticky
     end
 
     def show_previous?

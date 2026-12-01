@@ -33,4 +33,23 @@ RSpec.describe Elements::FormFooterComponent, type: :component do
       expect(page).to have_button('Impersonate')
     end
   end
+
+  context 'when sticky' do
+    it 'renders Cancel and the actions in a sticky footer' do
+      render_inline(described_class.new(cancel_path: '/objects/druid:bc123df4567', sticky: true)) do
+        '<button type="submit">Save</button>'.html_safe
+      end
+
+      expect(page).to have_css('section.sticky-bottom.mt-5 > div > a.btn-link:first-child', text: 'Cancel')
+      expect(page).to have_css('section.sticky-bottom > div > a + button', text: 'Save')
+    end
+  end
+
+  context 'when not sticky' do
+    it 'does not render a sticky footer' do
+      render_inline(described_class.new) { '<button type="submit">Save</button>'.html_safe }
+
+      expect(page).to have_no_css('.sticky-bottom')
+    end
+  end
 end

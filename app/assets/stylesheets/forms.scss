@@ -158,3 +158,19 @@ turbo-frame[aria-busy="true"] .spinner-on-frame-submit .submit-spinner {
 [data-controller~="focus-on-load"] {
   scroll-margin-top: 1rem;
 }
+
+// Keeps focused elements scrolled clear of an Elements::StickyFooterComponent; roughly the bar's height, erring larger.
+html:has(.sticky-footer) {
+  scroll-padding-bottom: 6rem;
+}
+
+// Short or narrow viewports (including high zoom): let the bar scroll normally.
+@media (width <= 48rem), (height <= 30rem) {
+  .sticky-footer {
+    position: static;
+  }
+
+  html:has(.sticky-footer) {
+    scroll-padding-bottom: 0;
+  }
+}
