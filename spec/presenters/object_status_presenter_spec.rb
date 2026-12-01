@@ -132,6 +132,38 @@ RSpec.describe ObjectStatusPresenter do
     end
   end
 
+  describe '#status_group' do
+    context 'when the status is an error' do
+      let(:workflow_errors) { ['accessionWF:shelve:Failed'] }
+
+      it 'returns errors' do
+        expect(presenter.status_group).to eq(:errors)
+      end
+    end
+
+    context 'when the status is registered' do
+      it 'returns not deposited' do
+        expect(presenter.status_group).to eq(:not_deposited)
+      end
+    end
+
+    context 'when the status is assembling' do
+      let(:assembling) { true }
+
+      it 'returns in progress' do
+        expect(presenter.status_group).to eq(:in_progress)
+      end
+    end
+
+    context 'when the status is deposited' do
+      let(:closed) { true }
+
+      it 'returns complete' do
+        expect(presenter.status_group).to eq(:complete)
+      end
+    end
+  end
+
   describe '#version_editable?' do
     context 'when the version is editable' do
       let(:editable) { true }
