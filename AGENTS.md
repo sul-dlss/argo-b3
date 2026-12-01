@@ -16,7 +16,7 @@ Argo-B3 is a Rails application supporting the management of digital objects in t
 - Before designing, writing, or reviewing UI (views, components, SCSS, UI JavaScript, user-facing copy), read `DESIGN_STANDARDS.md`.
 - Before changing models, forms, presenters, or search, or adding a facet, search result field, sort option, or bulk action, read the matching `README.md` section; the "Adding ..." sections are step-by-step recipes.
 - Changes and additions to the README should be for high level architectural notes and design choices only and should not include code level implementation details (which can be added inline in the code if warranted).
-- When implementing an issue, its text is the spec, including its comments, with later comments taking precedence over earlier text. Where the text disagrees with the issue's screenshots or Figma design, follow the text; where the text is silent, follow the design. List each disagreement you resolved, and each design element you left out, as a provisional decision in the PR description.
+- When implementing an issue, its text is the spec, including its comments, with later comments taking precedence over earlier text. The text sets the scope: build only the elements and behavior it names. Screenshots and Figma designs show how those named elements look and where they go: where the text disagrees with the design, follow the text; where the text is silent about a named element's details, follow the design. Leave out anything the design shows that the text doesn't name (e.g., a new button, badge, or page layout), even if it looks intended. List each disagreement you resolved, and each design element you left out, as a provisional decision in the PR description.
 
 ## Testing notes
 
