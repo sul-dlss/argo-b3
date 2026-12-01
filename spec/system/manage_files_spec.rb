@@ -8,7 +8,7 @@ RSpec.describe 'Manage files' do
   let(:druid) { 'druid:bc123df4567' }
   let(:title) { 'My title' }
 
-  let(:cocina_object) { build(:dro_with_metadata, id: druid) }
+  let(:cocina_object) { build(:dro_with_metadata, id: druid, title:) }
   let!(:user) { create(:user) }
 
   let(:object_lock) { 'abc123' }
@@ -27,6 +27,7 @@ RSpec.describe 'Manage files' do
 
     sign_in(user)
 
+    # The object page, which some examples return to, shows the live solr doc.
     allow(Sdr::Repository).to receive_messages(find: cocina_object,
                                                find_solr: build(:solr_item, druid:, title:))
     allow(Sdr::Repository).to receive(:update) { |cocina_object:, **| cocina_object.new(lock: 'updated-lock') }

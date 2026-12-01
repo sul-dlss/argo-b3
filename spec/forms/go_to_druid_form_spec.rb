@@ -8,7 +8,7 @@ RSpec.describe GoToDruidForm do
   let(:druid) { 'druid:bc123df4567' }
 
   before do
-    allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return({})
+    allow(Sdr::Repository).to receive(:lock).with(druid:).and_return('abc123')
   end
 
   it 'is valid when the druid exists' do
@@ -21,7 +21,7 @@ RSpec.describe GoToDruidForm do
     it 'is not valid' do
       expect(form).not_to be_valid
       expect(form.errors[:druid]).to include('is not a valid druid')
-      expect(Sdr::Repository).not_to have_received(:find_solr)
+      expect(Sdr::Repository).not_to have_received(:lock)
     end
   end
 
@@ -31,13 +31,13 @@ RSpec.describe GoToDruidForm do
     it 'is not valid' do
       expect(form).not_to be_valid
       expect(form.errors[:druid]).to include('is not a valid druid')
-      expect(Sdr::Repository).not_to have_received(:find_solr)
+      expect(Sdr::Repository).not_to have_received(:lock)
     end
   end
 
   context 'when the druid does not exist' do
     before do
-      allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_raise(Sdr::Repository::NotFoundResponse)
+      allow(Sdr::Repository).to receive(:lock).with(druid:).and_raise(Sdr::Repository::NotFoundResponse)
     end
 
     it 'is not valid' do

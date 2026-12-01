@@ -220,7 +220,7 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
   def set_step_page(cocina_object:, content:)
     cache_cocina_hash(cocina_object:)
     @content = content
-    @solr_doc = SolrDocPresenter.new(solr_doc: Sdr::Repository.find_solr(druid: cocina_object.externalIdentifier))
+    @title = CocinaSupport.title(cocina_object)
     @content_token = generate_token(content.id)
     @content_form = ContentForm.new
     @manage_files_flow ||= build_manage_files_flow(cocina_object:, content:)

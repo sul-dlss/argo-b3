@@ -4,7 +4,7 @@ require 'rails_helper'
 
 RSpec.describe 'Contents' do
   let(:druid) { 'druid:bc123df4567' }
-  let(:cocina_object) { build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.book) }
+  let(:cocina_object) { build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.book, title: 'Maps & charts') }
   let(:updated_cocina_object) { cocina_object.new(lock: 'updated-lock') }
   let!(:content) { create(:content, :mutable, druid:, lock: cocina_object.lock) }
   let(:user) { create(:user) }
@@ -18,8 +18,7 @@ RSpec.describe 'Contents' do
   let(:opened_cocina_object) { cocina_object.new(version: 2, lock: 'opened-lock') }
 
   before do
-    allow(Sdr::Repository).to receive_messages(find: cocina_object, update: updated_cocina_object,
-                                               find_solr: build(:solr_item, druid:))
+    allow(Sdr::Repository).to receive_messages(find: cocina_object, update: updated_cocina_object)
     allow(Sdr::VersionService).to receive_messages(new: version_service, open: opened_cocina_object)
     allow(StageFilesJob).to receive(:perform_later)
     allow(Sdr::PurgeService).to receive(:purgeable?).and_return(true)
@@ -147,8 +146,6 @@ RSpec.describe 'Contents' do
     end
 
     it 'names the page for adding files before the first version is deposited' do
-      allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, druid:, title: 'Maps & charts'))
-
       get edit_content_path(druid)
 
       page = Capybara.string(response.body)
@@ -160,8 +157,6 @@ RSpec.describe 'Contents' do
       let(:version) { 2 }
 
       it 'names the page for editing files' do
-        allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, druid:, title: 'Maps & charts'))
-
         get edit_content_path(druid)
 
         page = Capybara.string(response.body)
@@ -245,7 +240,6 @@ RSpec.describe 'Contents' do
       let(:cocina_object) { build(:agreement_with_metadata, id: druid) }
 
       before do
-        allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, :agreement, druid:))
         content.update!(step: 'deposit')
       end
 
@@ -446,10 +440,6 @@ RSpec.describe 'Contents' do
 
     context 'when an agreement' do
       let(:cocina_object) { build(:agreement_with_metadata, id: druid) }
-
-      before do
-        allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, :agreement, druid:))
-      end
 
       it 'opens on the add and edit files step, without an item details step' do
         get edit_content_path(druid)

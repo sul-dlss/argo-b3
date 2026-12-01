@@ -15,7 +15,7 @@ class GoToDruidForm < ApplicationForm
   private
 
   def druid_exists
-    Sdr::Repository.find_solr(druid:)
+    Sdr::Repository.lock(druid:)
   rescue Sdr::Repository::NotFoundResponse
     errors.add(:druid, 'does not exist')
   end
