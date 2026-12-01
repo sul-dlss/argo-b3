@@ -153,3 +153,8 @@ turbo-frame[aria-busy="true"] .spinner-on-frame-submit .submit-spinner {
 .ts-dropdown.ts-dropdown-in-body {
   width: max-content !important;
 }
+
+// A page that opens at an element (focus_on_load_controller.js) leaves room above it for its focus indicator.
+[data-controller~="focus-on-load"] {
+  scroll-margin-top: 1rem;
+}

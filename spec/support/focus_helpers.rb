@@ -3,10 +3,10 @@
 # Helpers for asserting that a page opens at an element (see focus_on_load_controller.js).
 module FocusHelpers
   # @return [Boolean] true if the page is scrolled so that the first element matching selector is at the top of the
-  #   window, or as near it as the page allows (i.e., scrolled to the bottom)
+  #   window, below its scroll margin, or as near it as the page allows (i.e., scrolled to the bottom)
   def scrolled_to?(selector)
     page.evaluate_script(<<~JS)
-      document.querySelector(#{selector.to_json}).getBoundingClientRect().top <= 1 ||
+      document.querySelector(#{selector.to_json}).getBoundingClientRect().top <= 20 ||
         window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
     JS
   end
