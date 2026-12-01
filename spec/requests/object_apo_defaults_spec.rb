@@ -50,6 +50,7 @@ RSpec.describe 'Apply APO defaults' do
         expect(rendered_page).to have_css('dd', text: 'APO default = CC Attribution 4.0 International')
         expect(rendered_page).to have_unchecked_field('Overwrite file-level rights')
         expect(rendered_page).to have_field('Version description', with: 'Apply APO defaults')
+        expect(rendered_page).to have_select('Additional recipients', visible: :all, selected: [])
         expect(rendered_page).to have_link('Cancel', href: "/objects/#{druid}")
         expect(rendered_page).to have_button('Apply APO defaults and save as draft')
         expect(rendered_page).to have_button('Apply APO defaults and deposit')
@@ -83,6 +84,7 @@ RSpec.describe 'Apply APO defaults' do
 
         expect(rendered_page).to have_button('Apply APO defaults and save as draft')
         expect(rendered_page).to have_no_button('Apply APO defaults and deposit')
+        expect(rendered_page).to have_no_select('Additional recipients', visible: :all)
         expect(rendered_page).to have_text('Files have unsaved changes. Deposit from "Edit files and structure".')
       end
     end
@@ -101,6 +103,7 @@ RSpec.describe 'Apply APO defaults' do
         expect(rendered_page).to have_css('dt', text: 'Use and reproduction')
         expect(rendered_page).to have_no_css('dt', text: 'View access')
         expect(rendered_page).to have_no_field('Overwrite file-level rights')
+        expect(rendered_page).to have_no_select('Additional recipients', visible: :all)
         expect(rendered_page).to have_no_button('Apply APO defaults and save as draft')
         expect(rendered_page).to have_button('Apply APO defaults and deposit')
       end
@@ -153,6 +156,15 @@ RSpec.describe 'Apply APO defaults' do
         expect(Sdr::Repository).to have_received(:accession)
           .with(cocina_object: updated_cocina_object, user_name: user.sunetid, context: {})
       end
+
+      it 'tracks the Deposit of the opened version, with the chosen additional recipients' do
+        recipient = create(:user)
+        post "/objects/#{druid}/apo_defaults",
+             params: { apo_defaults: form_params.merge(recipient_ids: ['', recipient.id.to_s]), commit: 'deposit' }
+
+        expect(TrackedDeposit.sole).to have_attributes(druid:, version: 3, user:)
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
+      end
     end
 
     context 'when saving a deposited item as a draft' do
@@ -166,6 +178,7 @@ RSpec.describe 'Apply APO defaults' do
         expect(Sdr::VersionService).to have_received(:open)
         expect(Sdr::Repository).to have_received(:update)
         expect(Sdr::Repository).not_to have_received(:accession)
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 
@@ -210,6 +223,8 @@ RSpec.describe 'Apply APO defaults' do
           user_name: user.sunetid, description: nil
         )
         expect(Sdr::Repository).to have_received(:accession)
+        # A collection's Deposit is not a Single-Object Deposit.
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 
@@ -224,6 +239,16 @@ RSpec.describe 'Apply APO defaults' do
         expect(response).to have_http_status(:unprocessable_content)
         expect(rendered_page).to have_css('#apo_defaults_version_description_error')
         expect(Sdr::Repository).not_to have_received(:update)
+      end
+
+      it 'keeps the chosen additional recipients' do
+        recipient = create(:user, name: 'Jane Stanford', email_address: 'jlstan@stanford.edu')
+        post "/objects/#{druid}/apo_defaults",
+             params: { apo_defaults: form_params.merge(recipient_ids: [recipient.id.to_s]), commit: 'deposit' }
+
+        expect(rendered_page)
+          .to have_select('Additional recipients', visible: :all, selected: ['Jane Stanford (jlstan)'])
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 

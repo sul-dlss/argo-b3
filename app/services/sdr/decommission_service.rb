@@ -28,15 +28,15 @@ module Sdr
 
     # @raise [CannotDecommissionError] if the object can't be decommissioned
     # @raise [Error] if updating SDR fails
-    # @return [Boolean] true if decommissioned; false if it was already, since it is governed by the Graveyard APO
+    # @return [Integer, nil] the version that decommissioned and deposited the item; nil if it was already
+    #   decommissioned, since it is governed by the Graveyard APO
     def call
       check_item!
-      return false if cocina_object.administrative.hasAdminPolicy == Settings.graveyard_apo_druid
+      return if cocina_object.administrative.hasAdminPolicy == Settings.graveyard_apo_druid
 
       check_content!
       check_version!
       decommission!
-      true
     rescue Dor::Services::Client::Error, Sdr::AdministrativeTags::Error => e
       raise Error, "Decommissioning failed: #{e.message}"
     end
@@ -61,6 +61,7 @@ module Sdr
       Content.delete_mutable_and_staged_files(druid:)
       # Without files, the item is not assembled (e.g., a web archive seed would generate a thumbnail).
       version_service.close(user_name:, lane_id:)
+      opened_cocina_object.version
     end
 
     def open_version!

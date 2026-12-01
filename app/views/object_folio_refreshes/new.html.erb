@@ -12,6 +12,12 @@
 
     <%= render Edit::VersionDescriptionComponent.new(form:, label_classes: 'fw-bold', container_classes: 'my-field') %>
 
+    <%# Only an item's Deposit is tracked, and recipients apply only to depositing. %>
+    <% if form.object.dro? && !@unsaved_content_changes %>
+      <%= render Edit::DepositRecipientsComponent.new(form:, options: @recipient_options, label_classes: 'fw-bold',
+                                                      container_classes: 'my-field') %>
+    <% end %>
+
     <%# Without the title, the user can't confirm the FOLIO record, and the refresh would likely fail too. %>
     <% title_unavailable = form.object.retrieved_title.blank? %>
     <%= render Elements::FormFooterComponent.new(cancel_path: object_path(@druid)) do %>

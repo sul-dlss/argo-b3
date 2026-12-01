@@ -7,6 +7,7 @@ class ItemsController < ApplicationController
   include RegisterCancelConcern
   include RegistrationSettingsConcern
   include TokenConcern
+  include SingleObjectDepositConcern
 
   # Matches ObjectsController so its descriptive CSV download accepts the druid token.
   self.token_purpose = 'show'
@@ -74,8 +75,8 @@ class ItemsController < ApplicationController
     @edit_item_form.save!(user_name: current_user.sunetid, accession: deposit?)
     # Saving may have opened a new version, so track the version the form deposited.
     if deposit?
-      @edit_item_form.track_deposit!(druid: @druid, version: @edit_item_form.previous_cocina_object.version,
-                                     user: current_user)
+      track_single_object_deposit!(druid: @druid, version: @edit_item_form.previous_cocina_object.version,
+                                   recipients: @edit_item_form.recipients)
     end
     redirect_updated
   end

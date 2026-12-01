@@ -23,6 +23,12 @@
 
     <%= render Edit::VersionDescriptionComponent.new(form:, label_classes: 'fw-bold', container_classes: 'my-field') %>
 
+    <%# Only an item's Deposit is tracked, and recipients apply only to depositing. %>
+    <% if form.object.dro? && !@unsaved_content_changes %>
+      <%= render Edit::DepositRecipientsComponent.new(form:, options: @recipient_options, label_classes: 'fw-bold',
+                                                      container_classes: 'my-field') %>
+    <% end %>
+
     <%= render Elements::FormFooterComponent.new(cancel_path: object_path(@druid)) do %>
       <% if form.object.dro? %>
         <%= render SdrViewComponents::Forms::SubmitComponent.new(label: t('edit.object_apo_defaults.new.buttons.draft'),

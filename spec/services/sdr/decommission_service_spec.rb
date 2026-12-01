@@ -60,7 +60,7 @@ RSpec.describe Sdr::DecommissionService do
     let!(:immutable_content) { create(:content, druid:) }
 
     it 'tags, versions, withdraws releases, empties, darkens, and deposits the item' do
-      expect(decommission).to be true
+      expect(decommission).to eq 3
 
       expect(tags_client).to have_received(:create).with(tags: ['Ticket : SDRO-123'])
       expect(version_client).to have_received(:open).with(description: 'Decommissioned per SDRO-123',
@@ -93,8 +93,8 @@ RSpec.describe Sdr::DecommissionService do
       build(:dro_with_metadata, id: druid, version: 2, admin_policy_id: Settings.graveyard_apo_druid)
     end
 
-    it 'returns false without changing the item' do
-      expect(decommission).to be false
+    it 'returns nil without changing the item' do
+      expect(decommission).to be_nil
 
       expect(tags_client).not_to have_received(:create)
       expect(version_client).not_to have_received(:open)

@@ -35,6 +35,7 @@ RSpec.describe 'Item text extraction' do
                                                                'corrected to comply with accessibility standards.')
         expect(rendered_page).to have_no_text('auto-generate captions')
         expect(rendered_page).to have_field('Version description', with: 'Extract text')
+        expect(rendered_page).to have_select('Additional recipients', visible: :all, selected: [])
         expect(rendered_page).to have_link('Cancel', href: "/objects/#{druid}")
         expect(rendered_page).to have_button('Save as draft')
         expect(rendered_page).to have_button('Extract text and deposit')
@@ -86,6 +87,7 @@ RSpec.describe 'Item text extraction' do
 
         expect(rendered_page).to have_button('Save as draft')
         expect(rendered_page).to have_no_button('Extract text and deposit')
+        expect(rendered_page).to have_no_select('Additional recipients', visible: :all)
         expect(rendered_page).to have_text('Files have unsaved changes. Deposit from "Edit files and structure".')
       end
     end
@@ -131,6 +133,15 @@ RSpec.describe 'Item text extraction' do
           .with(cocina_object: opened_cocina_object, user_name: user.sunetid,
                 context: { runOCR: true, ocrLanguages: %w[English French] })
         expect(Sdr::Repository).not_to have_received(:update)
+      end
+
+      it 'tracks the Deposit of the opened version, with the chosen additional recipients' do
+        recipient = create(:user)
+        post "/items/#{druid}/text_extraction",
+             params: { text_extraction: form_params.merge(recipient_ids: ['', recipient.id.to_s]), commit: 'deposit' }
+
+        expect(TrackedDeposit.sole).to have_attributes(druid:, version: 3, user:)
+        expect(TrackedDeposit.sole.recipients).to contain_exactly(recipient)
       end
     end
 
@@ -184,6 +195,7 @@ RSpec.describe 'Item text extraction' do
         expect(Sdr::VersionService).to have_received(:open)
           .with(druid:, description: 'Run OCR', opening_user_name: user.sunetid)
         expect(Sdr::Repository).not_to have_received(:accession)
+        expect(TrackedDeposit.count).to eq(0)
         expect(Content.find_by(druid:, immutable: false))
           .to have_attributes(lock: 'opened-lock', perform_ocr: true, ocr_languages: %w[English French])
       end
@@ -237,6 +249,16 @@ RSpec.describe 'Item text extraction' do
         expect(rendered_page).to have_css('.invalid-feedback', text: 'Choose at least one language.')
         expect(Sdr::VersionService).not_to have_received(:open)
         expect(Sdr::Repository).not_to have_received(:accession)
+      end
+
+      it 'keeps the chosen additional recipients' do
+        recipient = create(:user, name: 'Jane Stanford', email_address: 'jlstan@stanford.edu')
+        post "/items/#{druid}/text_extraction",
+             params: { text_extraction: form_params.merge(recipient_ids: [recipient.id.to_s]), commit: 'deposit' }
+
+        expect(rendered_page)
+          .to have_select('Additional recipients', visible: :all, selected: ['Jane Stanford (jlstan)'])
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 

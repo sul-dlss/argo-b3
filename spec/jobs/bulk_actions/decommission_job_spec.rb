@@ -11,7 +11,7 @@ RSpec.describe BulkActions::DecommissionJob do
   let(:log) { File.read(bulk_action.log_filepath) }
 
   before do
-    allow(Sdr::DecommissionService).to receive(:call).and_return(true)
+    allow(Sdr::DecommissionService).to receive(:call).and_return(3)
   end
 
   after do
@@ -32,7 +32,7 @@ RSpec.describe BulkActions::DecommissionJob do
 
   context 'when the item was already decommissioned' do
     before do
-      allow(Sdr::DecommissionService).to receive(:call).and_return(false)
+      allow(Sdr::DecommissionService).to receive(:call).and_return(nil)
     end
 
     it 'succeeds' do

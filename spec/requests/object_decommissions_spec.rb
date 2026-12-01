@@ -7,7 +7,7 @@ RSpec.describe 'Decommission an item' do
   let(:user) { create(:user, :admin) }
 
   before do
-    allow(Sdr::DecommissionService).to receive(:call).and_return(true)
+    allow(Sdr::DecommissionService).to receive(:call).and_return(3)
     sign_in(user)
   end
 
@@ -22,15 +22,23 @@ RSpec.describe 'Decommission an item' do
         .with(druid:, jira_ticket: 'SDRO-123', user_name: user.sunetid)
     end
 
+    it 'tracks the Deposit of the version that decommissioned the item' do
+      post object_decommission_path(druid), params: { decommission: { jira_ticket: 'SDRO-123' } }
+
+      expect(TrackedDeposit.sole).to have_attributes(druid:, version: 3, user:)
+      expect(TrackedDeposit.sole.recipients).to be_empty
+    end
+
     context 'when the item was already decommissioned' do
       before do
-        allow(Sdr::DecommissionService).to receive(:call).and_return(false)
+        allow(Sdr::DecommissionService).to receive(:call).and_return(nil)
       end
 
       it 'redirects with a toast' do
         post object_decommission_path(druid), params: { decommission: { jira_ticket: 'SDRO-123' } }
 
         expect(flash[:toast]).to eq('This item has already been decommissioned.')
+        expect(TrackedDeposit.count).to eq(0)
       end
     end
 

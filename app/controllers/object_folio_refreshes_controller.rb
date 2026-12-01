@@ -14,7 +14,7 @@ class ObjectFolioRefreshesController < ApplicationController
     return redirect_not_refreshable if @folio_refresh_form.catalog_record_id.blank?
 
     @folio_refresh_form.retrieve_title
-    set_unsaved_content_changes
+    set_new_view
   end
 
   def create # rubocop:disable Metrics/AbcSize
@@ -26,6 +26,7 @@ class ObjectFolioRefreshesController < ApplicationController
     return render_invalid unless @folio_refresh_form.valid?(validation_context)
 
     @folio_refresh_form.save!(user_name: current_user.sunetid, accession: deposit?)
+    track_deposit
     redirect_saved
   rescue FolioRefreshFormConcern::NotDepositedError => e
     redirect_to object_path(@druid),
@@ -35,6 +36,8 @@ class ObjectFolioRefreshesController < ApplicationController
   end
 
   private
+
+  def page_form = @folio_refresh_form
 
   # The "Refresh from FOLIO" button is shown only for items and collections.
   def form_class
