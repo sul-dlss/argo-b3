@@ -31,7 +31,7 @@ module MultiItemDeposit
     delegate :druid, :content, :multi_item_deposit_action, to: :item_deposit_action
     delegate :structural_metadata_csv, to: :multi_item_deposit_action
 
-    # Manage files shares the mutable Content, so depositing or discarding there makes it immutable or destroys it.
+    # The Content is destroyed if it is cleaned up (see ContentCleanupJob) and is immutable once deposited.
     def content_changed?
       content.nil? || content.immutable?
     end

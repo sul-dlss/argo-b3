@@ -58,9 +58,17 @@ module MultiItemDeposit
       status = statuses[item_deposit_action.druid]
       return :object_not_found if cocina_object.nil? || status.nil?
       return :not_authorized unless update_allowed?(cocina_object)
-      return :object_changed unless LockSupport.same?(item_deposit_action.content&.lock, cocina_object.lock)
+      return :content_busy if Content.staging?(druid: item_deposit_action.druid)
+      return :object_changed unless content_current?(item_deposit_action.content, cocina_object:)
 
       version_error_key(status)
+    end
+
+    # Whichever deposit of the object is first changes its lock, so the others' Contents are no longer current. A
+    # Content that isn't the Multi-Item Deposit's own was discovered before Multi-Item Deposits had their own Contents
+    # (when it was shared with manage files), so it may have been changed since discovery.
+    def content_current?(content, cocina_object:)
+      content&.multi_item_deposit_purpose? && LockSupport.same?(content.lock, cocina_object.lock)
     end
 
     def version_error_key(status)

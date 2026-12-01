@@ -76,7 +76,7 @@ module BulkActions
         return unless check_update_ability? && check_object_type?(allow_collection: false, allow_admin_policy: false)
         return unless check_existing_content?
 
-        @content = Contents::Builder.call(cocina_object:, immutable: false)
+        @content = Contents::Builder.call(cocina_object:, immutable: false, purpose: 'structural_import')
         import_result = StructuralCsv::Import.call(rows:, content:)
         return failure!(message: error_message(import_result.failure)) if import_result.failure?
 
@@ -104,20 +104,19 @@ module BulkActions
 
       attr_reader :rows, :content
 
-      # A mutable Content for the object (e.g., left by the Contents edit page) would conflict with the Content built
-      # by this job (since there is a unique index on druid, lock, and immutable). It is destroyed, since the import
-      # will make it stale anyway, unless files are being staged, discovered, or structured.
+      # The import builds a mutable Content of its own (see Content#purpose), so manage files' mutable Content is
+      # left as it is. Since the import would make unsaved changes to it stale, the object is left unchanged when
+      # manage files has unsaved changes, or while files are being staged, discovered, or structured for it.
       def check_existing_content?
         existing_content = Content.mutable_for(cocina_object)
-        return true if existing_content.nil?
-
-        if existing_content.busy?
+        if Content.busy_for?(druid:, content: existing_content)
           failure!(message: "#{I18n.t('errors.content_busy')} for this object")
           return false
         end
+        return true unless Contents::UnsavedChanges.call(content: existing_content, cocina_object:)
 
-        existing_content.destroy!
-        true
+        failure!(message: 'Files have unsaved changes; save, deposit, or cancel them in manage files')
+        false
       end
 
       def updated_cocina_object

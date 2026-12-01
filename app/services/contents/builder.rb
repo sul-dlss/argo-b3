@@ -20,10 +20,13 @@ module Contents
     # Concurrent requests (e.g., for the same object show page) may race to build the same Content;
     # the request that loses the race returns the Content built by the winner.
     # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object to find or build Content for
-    # @param immutable [Boolean] true if the Content should be marked as non-changing
+    # @param immutable [Boolean] true if the Content should be marked as non-changing; a mutable Content found or
+    #   built is manage files' (see Content#purpose), which takes over a Multi-Item Deposit's failed staging
     # @return [Content]
     def self.find_or_create(cocina_object:, immutable: true)
       find_content = lambda do
+        next Content.take_over_failed_staging!(cocina_object) || Content.mutable_for(cocina_object) unless immutable
+
         Content.find_by(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable:)
       end
 
@@ -35,15 +38,18 @@ module Contents
 
     # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object to build Content for
     # @param immutable [Boolean] true if the Content should be marked as non-changing
-    def initialize(cocina_object:, immutable: true)
+    # @param purpose [String] who edits the Content, if it is mutable (see Content#purpose)
+    def initialize(cocina_object:, immutable: true, purpose: 'manage_files')
       @cocina_object = cocina_object
       @immutable = immutable
+      @purpose = purpose
     end
 
     # @return [Content] the persisted Content built from the Cocina object's structural metadata
     def call
       ActiveRecord::Base.transaction do
-        populate(Content.create!(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable:))
+        populate(Content.create!(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable:,
+                                 purpose:))
       end
     end
 
@@ -59,7 +65,7 @@ module Contents
 
     # @return [Content] an unsaved, in-memory Content built from the Cocina object's structural metadata
     def build
-      content = Content.new(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable:)
+      content = Content.new(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable:, purpose:)
       content_file_binaries_by_filepath = {}
       cocina_file_sets.each.with_index(1) do |cocina_file_set, position|
         content_file_set = content.content_file_sets.build(content_file_set_attrs(cocina_file_set:, position:))
@@ -79,7 +85,7 @@ module Contents
       end
     end
 
-    attr_reader :cocina_object, :immutable
+    attr_reader :cocina_object, :immutable, :purpose
 
     def cocina_file_sets
       Array(cocina_object.structural&.contains)

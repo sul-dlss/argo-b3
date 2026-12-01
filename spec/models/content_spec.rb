@@ -13,10 +13,83 @@ RSpec.describe Content do
       create(:content, druid:, lock: 'current-lock', immutable: true)
       create(:content, :mutable, druid:, lock: 'old-lock')
       create(:content, :mutable, druid: 'druid:dj123df4598', lock: 'current-lock')
+      # Multi-Item Deposits' and the structural import's Contents are their own.
+      create(:content, :multi_item_deposit, druid:, lock: 'current-lock')
+      create(:content, :multi_item_deposit, druid:, lock: 'current-lock')
+      create(:content, :mutable, druid:, lock: 'current-lock', purpose: 'structural_import')
     end
 
-    it 'returns the mutable Content for the lock of the object' do
+    it "returns manage files' mutable Content for the lock of the object" do
       expect(described_class.mutable_for(cocina_object)).to eq(mutable_content)
+    end
+  end
+
+  describe 'uniqueness' do
+    it "allows only one manage files' mutable Content and one immutable Content for a lock" do
+      create(:content, :mutable, druid:)
+      create(:content, druid:)
+
+      expect { create(:content, :mutable, druid:) }.to raise_error(ActiveRecord::RecordNotUnique)
+      expect { create(:content, druid:) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
+  describe '.take_over_failed_staging!' do
+    let(:cocina_object) { build(:dro_with_metadata, id: druid).new(lock: 'current-lock') }
+    let!(:failed_content) do
+      create(:content, :multi_item_deposit, druid:, lock: 'current-lock', staging_state: 'staging_failed')
+    end
+
+    it "makes the Multi-Item Deposit's failed Content manage files', replacing manage files' Content" do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'current-lock')
+
+      expect(described_class.take_over_failed_staging!(cocina_object)).to eq(failed_content)
+      expect(failed_content.reload.purpose).to eq('manage_files')
+      expect(described_class.exists?(manage_files_content.id)).to be false
+      expect(described_class.mutable_for(cocina_object)).to eq(failed_content)
+    end
+
+    it "keeps manage files' Content while it is busy" do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'current-lock', structuring_state: 'structuring')
+
+      expect(described_class.take_over_failed_staging!(cocina_object)).to be_nil
+      expect(failed_content.reload.purpose).to eq('multi_item_deposit')
+      expect(described_class.exists?(manage_files_content.id)).to be true
+    end
+
+    it "takes over only a failed staging for the object's current lock" do
+      failed_content.update!(lock: 'old-lock')
+
+      expect(described_class.take_over_failed_staging!(cocina_object)).to be_nil
+      expect(failed_content.reload.purpose).to eq('multi_item_deposit')
+    end
+  end
+
+  describe '.busy_for?' do
+    it "is true when manage files' Content is busy or any Content for the object is staging" do
+      expect(described_class.busy_for?(druid:, content: nil)).to be false
+      expect(described_class.busy_for?(druid:, content: create(:content, :mutable, druid:))).to be false
+      expect(described_class.busy_for?(druid:, content: build(:content, :mutable, druid:, mount_state: 'discovering')))
+        .to be true
+
+      create(:content, :multi_item_deposit, druid:, staging_state: 'staging')
+
+      expect(described_class.busy_for?(druid:, content: nil)).to be true
+    end
+  end
+
+  describe '.staging?' do
+    let!(:content) { create(:content, :mutable, druid:) }
+
+    it 'is true when any Content for the object, other than the one excepted, is staging' do
+      expect(described_class.staging?(druid:)).to be false
+
+      staging_content = create(:content, :multi_item_deposit, druid:, staging_state: 'staging')
+      create(:content, :mutable, druid: 'druid:dj123df4598', staging_state: 'staging')
+
+      expect(described_class.staging?(druid:)).to be true
+      expect(described_class.staging?(druid:, except: staging_content)).to be false
+      expect(described_class.staging?(druid:, except: content)).to be true
     end
   end
 
@@ -111,6 +184,7 @@ RSpec.describe Content do
     let!(:mutable_content) { create(:content, :mutable, druid:) }
     let!(:immutable_content) { create(:content, druid:) }
     let!(:other_object_mutable_content) { create(:content, :mutable, druid: 'druid:df123bc4589') }
+    let!(:multi_item_deposit_content) { create(:content, :multi_item_deposit, druid:) }
 
     before do
       FileUtils.mkdir_p(File.dirname(staged_filepath))
@@ -121,12 +195,13 @@ RSpec.describe Content do
       StagingSupport.delete_staged_files(druid:)
     end
 
-    it 'deletes the mutable contents and staged files for the druid only' do
+    it "deletes manage files' mutable contents and staged files for the druid only" do
       described_class.delete_mutable_and_staged_files(druid:)
 
       expect(described_class.exists?(mutable_content.id)).to be false
       expect(described_class.exists?(immutable_content.id)).to be true
       expect(described_class.exists?(other_object_mutable_content.id)).to be true
+      expect(described_class.exists?(multi_item_deposit_content.id)).to be true
       expect(StagingSupport.staged_files?(druid:)).to be false
     end
 

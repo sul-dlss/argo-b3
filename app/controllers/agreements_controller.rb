@@ -42,7 +42,7 @@ class AgreementsController < ApplicationController
     end
   end
 
-  def update # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+  def update # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity
     authorize! @cocina_object, with: ObjectPolicy
     return redirect_not_editable unless version_service.draft_editable?
 
@@ -52,7 +52,7 @@ class AgreementsController < ApplicationController
 
     # The mutable Content must follow the object to its new lock.
     @edit_agreement_form.content = Content.mutable_for(@cocina_object)
-    return redirect_content_busy if @edit_agreement_form.content&.busy?
+    return redirect_content_busy if @edit_agreement_form.content_busy?
 
     return render_invalid_edit unless @edit_agreement_form.valid?(deposit? ? :deposit : nil)
 

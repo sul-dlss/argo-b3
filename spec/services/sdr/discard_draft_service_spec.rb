@@ -120,6 +120,17 @@ RSpec.describe Sdr::DiscardDraftService do
     end
   end
 
+  context 'when a Multi-Item Deposit is staging the object' do
+    let!(:content) { create(:content, :multi_item_deposit, druid:, lock: cocina_object.lock, staging_state: 'staging') }
+
+    it 'raises without discarding' do
+      expect { discard_draft }.to raise_error(described_class::ContentBusyError)
+
+      expect(version_service).not_to have_received(:discard)
+      expect(Content.exists?(content.id)).to be true
+    end
+  end
+
   context 'when discarding the version fails' do
     before do
       allow(version_service).to receive(:discard).and_raise(Sdr::VersionService::Error, 'Oops')

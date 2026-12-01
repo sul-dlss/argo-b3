@@ -2,7 +2,8 @@
 
 module MultiItemDeposit
   # Discovery for one Item Deposit: checks the object and its folder on the mount, recording discovery errors
-  # and warnings, and when there are no errors, records the files in a new mutable Content.
+  # and warnings, and when there are no errors, records the files in a new mutable Content of its own, separate from
+  # manage files' and other Multi-Item Deposits' (see Content#purpose).
   class DiscoverFilesJob < ApplicationJob
     include ActionPolicy::Behaviour
 
@@ -60,7 +61,6 @@ module MultiItemDeposit
       return add_error(:not_authorized) unless update_allowed?
 
       check_version
-      check_existing_content
     end
 
     def check_version
@@ -71,27 +71,15 @@ module MultiItemDeposit
       end
     end
 
-    # An existing mutable Content would conflict with the new one (unique index on druid, lock, and immutable).
-    def check_existing_content
-      add_error(:content_in_progress) if existing_content&.busy?
-    end
-
     def discover!
-      discard_existing_content
-      @content = Content.create!(druid:, lock: cocina_object.lock, immutable: false, mount_state: 'discovering')
+      @content = Content.create!(druid:, lock: cocina_object.lock, immutable: false, purpose: 'multi_item_deposit',
+                                 mount_state: 'discovering')
       Contents::MountDiscoverer.call(content:, mount_path: folder_path, file_location:)
       content.discovery_completed!
       item_deposit_action.assign_attributes(content:, initial_version: initial_version?, content_type:)
     end
 
-    def discard_existing_content
-      return if existing_content.nil?
-
-      existing_content.destroy!
-      add_warning(:discarded_content)
-    end
-
-    # Unsaved changes (e.g., the destroyed Content) are discarded, but the errors and warnings so far are kept.
+    # The new Content is destroyed, but the errors and warnings so far are kept.
     def handle_error(error)
       Rails.logger.error(error.full_message)
       Honeybadger.notify(error)
@@ -116,12 +104,6 @@ module MultiItemDeposit
       rescue Sdr::Repository::NotFoundResponse
         nil
       end
-    end
-
-    def existing_content
-      return @existing_content if defined?(@existing_content)
-
-      @existing_content = Content.find_by(druid:, lock: cocina_object.lock, immutable: false)
     end
 
     def version_service

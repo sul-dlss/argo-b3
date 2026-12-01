@@ -959,7 +959,6 @@ en:
         object_not_found: 'Object not found'
         not_item: 'Not an Item'
         not_authorized: 'Not authorized to update'
-        content_in_progress: 'Files are being staged, discovered, or structured for this object'
         folder_not_found: 'Folder not found: %{path}'
         folder_permission_denied: 'Permission denied: %{path}'
         no_files: 'No files found in folder: %{path}'
@@ -970,7 +969,6 @@ en:
         not_closeable: 'The open version cannot be closed for this object'
         empty_files: 'Empty files: %{filepaths}'
         empty_folders: 'Empty folders: %{paths}'
-        discarded_content: 'Discarded in-progress file edits'
     structure:
       errors:
         no_rows: 'No rows for this object in the structural metadata CSV'
@@ -981,6 +979,7 @@ en:
       errors:
         object_not_found: 'Object not found'
         not_authorized: 'Not authorized to update'
+        content_busy: 'Files are being staged, discovered, or structured for this object'
         object_changed: 'Object changed since discovery; re-run Discover files'
         not_openable: 'A new version cannot be opened for this object'
         not_closeable: 'The open version cannot be closed for this object'

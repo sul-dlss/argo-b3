@@ -1468,7 +1468,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
   describe 'destroy' do
     let(:multi_item_deposit_action) { create(:multi_item_deposit_action, user: owner, step: 'structure') }
-    let(:content) { create(:content, :mutable) }
+    let(:content) { create(:content, :multi_item_deposit) }
     let!(:item_deposit_action) { create(:item_deposit_action, multi_item_deposit_action:, content:) }
 
     context 'when the multi-item deposit action belongs to the user' do

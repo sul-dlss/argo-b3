@@ -33,7 +33,7 @@ module Sdr
     # @raise [NotDiscardableError] if the draft cannot be discarded
     # @raise [Sdr::Repository::Error] if discarding fails
     def call
-      raise ContentBusyError, I18n.t('errors.content_busy') if mutable_content&.busy?
+      raise ContentBusyError, I18n.t('errors.content_busy') if Content.busy_for?(druid:, content: mutable_content)
       raise NotDiscardableError, 'Draft cannot be discarded' unless discardable?
 
       version_service.discard

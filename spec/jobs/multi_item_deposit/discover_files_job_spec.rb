@@ -256,41 +256,35 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     end
   end
 
-  context 'when there is an existing mutable Content that is staging' do
+  context 'when manage files has a mutable Content for the object that is staging' do
     let!(:existing_content) do
       create(:content, :mutable, druid:, lock: 'abc123', staging_state: 'staging')
     end
 
-    it 'records an error and keeps the existing Content' do
+    it 'creates a Content of its own, leaving the existing Content as it is' do
       perform
 
-      expect(item_deposit_action.discovery_errors)
-        .to eq(['Files are being staged, discovered, or structured for this object'])
-      expect(Content.exists?(existing_content.id)).to be true
-    end
-  end
-
-  context 'when there is an existing mutable Content that is not in progress' do
-    let!(:existing_content) { create(:content, :mutable, druid:, lock: 'abc123') }
-
-    it 'discards it, records a warning, and creates a new Content' do
-      perform
-
-      expect(item_deposit_action.discovery_warnings).to eq(['Discarded in-progress file edits'])
-      expect(Content.exists?(existing_content.id)).to be false
+      expect(item_deposit_action.discovery_errors).to eq([])
+      expect(item_deposit_action.discovery_warnings).to eq([])
+      expect(item_deposit_action.content).to have_attributes(purpose: 'multi_item_deposit', immutable: false)
       expect(item_deposit_action.content.content_file_binaries.count).to eq(2)
+      expect(existing_content.reload.staging_state).to eq('staging')
     end
   end
 
-  context 'when there is an existing mutable Content and other errors' do
-    let!(:existing_content) { create(:content, :mutable, druid:, lock: 'abc123') }
-    let(:folder_path) { File.join(files_path, 'other') }
+  context 'when manage files and another Multi-Item Deposit have mutable Contents for the object' do
+    let!(:manage_files_content) { create(:content, :mutable, druid:, lock: 'abc123') }
+    let!(:other_deposit_content) { create(:content, :multi_item_deposit, druid:, lock: 'abc123') }
 
-    it 'keeps the existing Content' do
+    it 'creates a Content of its own, without errors or warnings, and keeps the others' do
       perform
 
-      expect(item_deposit_action.discovery_errors).to eq(['Folder not found: item1'])
-      expect(Content.exists?(existing_content.id)).to be true
+      expect(item_deposit_action.discovery_errors).to eq([])
+      expect(item_deposit_action.discovery_warnings).to eq([])
+      expect(item_deposit_action.content).not_to eq(manage_files_content)
+      expect(item_deposit_action.content).not_to eq(other_deposit_content)
+      expect(Content.exists?(manage_files_content.id)).to be true
+      expect(Content.exists?(other_deposit_content.id)).to be true
     end
   end
 

@@ -134,7 +134,7 @@ Structural metadata (file sets and files) is held in Active Record models rather
 The cocina object's optimistic locking key (`cocina_object.lock`, only present on `*WithMetadata` cocina objects). It changes whenever the object is updated, so a lock identifies one state of the object.
 
 ### Content
-The structure of a DRO for one lock: ordered `ContentFileSet`s holding ordered `ContentFile`s, each pointing to a `ContentFileBinary` (the physical file, identified by filepath and possibly shared by several `ContentFile`s). Identified by druid + lock + immutable (a unique index), so a druid/lock has at most one immutable and one mutable Content.
+The structure of a DRO for one lock: ordered `ContentFileSet`s holding ordered `ContentFile`s, each pointing to a `ContentFileBinary` (the physical file, identified by filepath and possibly shared by several `ContentFile`s). Identified by druid + lock + immutable, and for a Mutable Content by whose it is (manage files, a Multi-Item Deposit, or Import structural metadata), so a druid/lock has at most one Immutable Content and one manage files Mutable Content, but may have a Mutable Content for each Multi-Item Deposit.
 
 ### Resource
 One ordered `ContentFileSet` within a Content, typed by its role (e.g., a `page` of a book, an `object`). Use "Resource" when talking to users; it is the same thing as a ContentFileSet (a cocina FileSet).
@@ -155,7 +155,7 @@ A directory in Hierarchical Filepaths (e.g., `folder1` in `folder1/image1.tif`),
 A Content that exactly reflects the cocina object's structural metadata at its lock. Use it for anything that shows or exports what was deposited (e.g., the Files tab, structural CSV download from the object page).
 
 ### Mutable Content
-A Content being edited (uploads, discovery, reordering, structural CSV import); it may deviate from the cocina object. It reaches the cocina object only through **staging**. While the version is open, it moves to each new lock of the object (e.g., after a draft save or an item edit), and it holds the item details chosen while managing files (e.g., content type, access, OCR settings) until they are saved, and which step of managing files the user is on.
+A Content being edited (uploads, discovery, reordering, structural CSV import); it may deviate from the cocina object. It reaches the cocina object only through **staging**. Manage files, each Multi-Item Deposit, and Import structural metadata each have their own, and none changes or discards another's; "the Mutable Content" of an object means manage files'. While the version is open, manage files' Mutable Content moves to each new lock of the object (e.g., after a draft save or an item edit), and it holds the item details chosen while managing files (e.g., content type, access, OCR settings) until they are saved, and which step of managing files the user is on.
 
 ### Unsaved Changes
 Changes to a Mutable Content that have not been staged to the cocina object, such as new files, edited resources, or item details chosen while managing files. Saving as a draft or depositing from manage files stages them; canceling manage files or discarding the Draft deletes them.
