@@ -6,6 +6,13 @@ class ObjectStatusPresenter
 
   # Every status returned by #status, from in progress to done.
   STATUSES = %i[initiating staging staging_failed error assembling depositing draft registered deposited].freeze
+  # The statuses grouped as a Multi-Item Deposit counts and sorts them, in its sort order.
+  STATUS_GROUPS = {
+    errors: %i[staging_failed error],
+    not_deposited: %i[draft registered],
+    in_progress: %i[initiating staging assembling depositing],
+    complete: %i[deposited]
+  }.freeze
 
   # @param initiating [Boolean] true if the object's deposit is being initiated but has not yet started staging
   def initialize(solr_doc:, version_service:, content:, initiating: false)
@@ -28,6 +35,11 @@ class ObjectStatusPresenter
     return :error if workflow_errors.present?
 
     version_status
+  end
+
+  # @return [Symbol] the key of the STATUS_GROUPS group that holds the status (e.g., :in_progress)
+  def status_group
+    STATUS_GROUPS.find { |_group, statuses| statuses.include?(status) }.first
   end
 
   # @return [Boolean] true if the object's version can be opened or closed

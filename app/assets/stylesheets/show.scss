@@ -150,6 +150,11 @@
 
 // Multi-Item Deposit summary boxes (issue #966). The colors are the design's; the Stanford palette has no match.
 .object-type-multi-item-deposit {
+  // The show page's badge, which has white text.
+  .object-type-bg {
+    background-color: rgb(var(--stanford-stone-dark-rgb));
+  }
+
   .object-type-bg-light {
     background-color: #f8f7f6;
   }

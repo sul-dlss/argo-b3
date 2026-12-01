@@ -15,7 +15,7 @@ RSpec.describe MultiItemDeposit::DepositStatusTableComponent, type: :component d
   it 'renders a row for each object' do
     render_inline(component)
 
-    table = page.find('table[aria-label="Deposit status"]')
+    table = page.find('table[aria-label="Items"]')
     expect(table).to have_no_css('caption')
     expect(table.all('th').map { |header| header.text.strip }).to eq(%w[Druid Status])
 

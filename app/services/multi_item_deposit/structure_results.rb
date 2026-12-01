@@ -30,12 +30,17 @@ module MultiItemDeposit
       file_counts_by_content_id.fetch(item_deposit_action.content_id, 0)
     end
 
-    # The file count is the sum of the summary table's counts.
+    # The sum of the summary table's counts.
+    # @return [Integer] the number of files discovered for the Item Deposits
+    def total_file_count
+      file_counts_by_content_id.values.sum
+    end
+
     # @return [Summary]
     def summary
       Summary.new(item_count: item_deposit_actions.size,
                   items_with_errors_count:,
-                  file_count: file_counts_by_content_id.values.sum,
+                  file_count: total_file_count,
                   file_size: content_file_binaries.sum(:size),
                   mime_types:)
     end

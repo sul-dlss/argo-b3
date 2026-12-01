@@ -159,6 +159,9 @@ RSpec.describe 'Multi-item deposit actions' do
       before do
         create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:cd234fg5678', manifest_line_number: 3)
         create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', manifest_line_number: 2)
+        create(:permission, :edit, workgroup:)
+        # Not yet in Solr, so counted as in progress but not listed.
+        create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:df345gh6789', manifest_line_number: 4)
         allow(Searchers::ItemByDruid).to receive(:call).and_return(
           [SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:cd234fg5678')),
            SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:bc123df4567'))]
@@ -167,7 +170,7 @@ RSpec.describe 'Multi-item deposit actions' do
           .and_return({ 'druid:bc123df4567' => closed_status, 'druid:cd234fg5678' => open_status })
       end
 
-      it 'renders the deposit status of each Item Deposit in manifest order' do
+      it 'renders the counts, settings, and deposit status of each Item Deposit sorted by status' do
         get multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to have_http_status(:ok)
@@ -177,14 +180,30 @@ RSpec.describe 'Multi-item deposit actions' do
                                             "Multi-item deposit #{multi_item_deposit_action.id}: My deposit | Argo B3",
                                             exact: true)
         expect(rendered_page).to have_css('div[data-controller="scheduled-refresh"]')
-        expect(rendered_page).to have_css('[role="status"]', exact_text: 'Total: 2; Registered: 1; Deposited: 1')
+        expect(rendered_page).to have_css("form[action='#{new_item_path}']", text: 'Single-item deposit')
+        expect(rendered_page).to have_css("form[action='#{multi_item_deposit_actions_path}'][method='post']",
+                                          text: 'Multi-item deposit')
 
-        rows = rendered_page.all('table[aria-label="Deposit status"] tbody tr')
+        boxes = rendered_page.all('#deposit-status-counts [role="status"]')
+        expect(boxes.map { |box| box.text.squish })
+          .to eq(['Number of items 3', 'Number in progress 1', 'Number with errors 0', 'Number not deposited 1',
+                  'Number complete 1'])
+        report_path = deposit_report_multi_item_deposit_action_path(multi_item_deposit_action)
+        expect(rendered_page).to have_link("Download report for Multi-item deposit #{multi_item_deposit_action.id}",
+                                           href: report_path)
+
+        expect(rendered_page).to have_css('h2', text: 'Settings')
+        expect(rendered_page).to have_css('table[aria-label="Items, files, and dates"] tr',
+                                          text: "Started by #{user.sunetid}", normalize_ws: true)
+
+        expect(rendered_page).to have_css('h2', text: 'Items')
+        rows = rendered_page.all('table[aria-label="Items"] tbody tr')
         expect(rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
-          .to eq([%w[bc123df4567 Deposited], %w[cd234fg5678 Registered]])
-        expect(rows[0]).to have_link('bc123df4567', href: '/objects/druid:bc123df4567')
+          .to eq([%w[cd234fg5678 Registered], %w[bc123df4567 Deposited]])
+        expect(rows[1]).to have_link('bc123df4567', href: '/objects/druid:bc123df4567')
 
-        expect(Sdr::VersionService).to have_received(:statuses).with(druids: ['druid:bc123df4567', 'druid:cd234fg5678'])
+        expect(Sdr::VersionService).to have_received(:statuses)
+          .with(druids: ['druid:bc123df4567', 'druid:cd234fg5678', 'druid:df345gh6789'])
       end
 
       context 'when the deposit is being initiated' do
@@ -196,7 +215,7 @@ RSpec.describe 'Multi-item deposit actions' do
         it 'renders the Item Deposits as initiating' do
           get multi_item_deposit_action_path(multi_item_deposit_action)
 
-          rows = rendered_page.all('table[aria-label="Deposit status"] tbody tr')
+          rows = rendered_page.all('table[aria-label="Items"] tbody tr')
           expect(rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
             .to eq([['bc123df4567', 'Initiating deposit...'], ['cd234fg5678', 'Initiating deposit...']])
         end
@@ -236,7 +255,7 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(response).to have_http_status(:ok)
         expect(rendered_page).to have_css('p', text: "#{owner.name}'s deposit has been submitted and is in progress. " \
                                                      'You were added as a recipient of its notifications.')
-        expect(rendered_page).to have_css('table[aria-label="Deposit status"]')
+        expect(rendered_page).to have_css('table[aria-label="Items"]')
       end
     end
 
@@ -1659,6 +1678,68 @@ RSpec.describe 'Multi-item deposit actions' do
 
       it 'denies access' do
         get structure_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to redirect_to(root_path)
+      end
+    end
+  end
+
+  describe 'deposit_report' do
+    let(:multi_item_deposit_action) { create(:multi_item_deposit_action, user: owner, step: 'submitted') }
+    let(:content) { create(:content, druid: 'druid:bc123df4567') }
+
+    before do
+      create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', content:, path: 'folder1',
+                                   content_type: 'image', initial_version: true,
+                                   discovery_warnings: ['Empty files: a.tif'])
+      create(:content_file_binary, content:, filepath: 'image1.tif')
+      create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:cd234fg5678', path: 'folder2',
+                                   content_type: 'book', initial_version: false,
+                                   content_type_structure_warnings: ['No page files'])
+      allow(Searchers::ItemByDruid).to receive(:call).and_return(
+        [SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:bc123df4567'))]
+      )
+      allow(Sdr::VersionService).to receive(:statuses).and_return(
+        { 'druid:bc123df4567' => Dor::Services::Client::ObjectVersion::VersionStatus.new(
+          open: false, openable: true, assembling: false, accessioning: false, closeable: false
+        ) }
+      )
+    end
+
+    context 'when the multi-item deposit action belongs to the user' do
+      let(:owner) { user }
+
+      it 'downloads the report, a row per Item Deposit in the order of the Items table' do
+        get deposit_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq('text/csv')
+        filename = "multi_item_deposit_#{multi_item_deposit_action.id}_report.csv"
+        expect(response.headers['Content-Disposition']).to include("attachment; filename=\"#{filename}\"")
+        expect(response.body).to eq(
+          "Druid,Folder,Content type,Number of files,Deposit type,Status,Discovery warnings,File Check warnings\n" \
+          "cd234fg5678,folder2,book,0,redeposit,,,No page files\n" \
+          "bc123df4567,folder1,image,1,new item,Deposited,Empty files: a.tif,\n"
+        )
+      end
+    end
+
+    context 'when the multi-item deposit action has not been submitted' do
+      let(:owner) { user }
+      let(:multi_item_deposit_action) { create(:multi_item_deposit_action, user: owner, step: 'deposit') }
+
+      it 'redirects to the edit page' do
+        get deposit_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
+      end
+    end
+
+    context 'when the multi-item deposit action belongs to another user' do
+      let(:owner) { create(:user) }
+
+      it 'denies access' do
+        get deposit_report_multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to redirect_to(root_path)
       end

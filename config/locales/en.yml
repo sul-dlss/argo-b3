@@ -767,6 +767,9 @@ en:
         title: "Multi-item deposit"
         description: "Your deposit has been submitted and is in progress. If you have errors below, go to the items' pages to address."
         recipient_description: "%{name}'s deposit has been submitted and is in progress. You were added as a recipient of its notifications."
+        deposit_more_items: "Deposit more items"
+        single_item_deposit: "Single-item deposit"
+        multi_item_deposit: "Multi-item deposit"
       edit:
         title: "Multi-item deposit"
         page_titles:
@@ -908,10 +911,46 @@ en:
         deposit: 'Deposit'
     deposit_status:
       label: 'Deposit status'
+      counts:
+        items: 'Number of items'
+        in_progress: 'Number in progress'
+        errors: 'Number with errors'
+        not_deposited: 'Number not deposited'
+        complete: 'Number complete'
+      download_report: 'Download report'
+      download_report_context: 'for Multi-item deposit %{id}'
       headers:
         druid: 'Druid'
         status: 'Status'
-      total: 'Total'
+      items_heading: 'Items'
+    settings:
+      heading: 'Settings'
+      options_label: 'Deposit options'
+      counts_label: 'Items, files, and dates'
+      labels:
+        content_types: 'Content types'
+        file_location: 'File location'
+        structural_metadata_csv: 'Structural metadata CSV'
+        publish_preserve: 'Publish/preserve settings'
+        ocr: 'OCR'
+        captions_transcripts: 'Captions/transcripts'
+        version_description: 'Version description'
+        item_count: 'Number of items'
+        total_file_count: 'Total file count'
+        total_size: 'Total size'
+        started_by: 'Started by'
+        started_at: 'Started at'
+        submitted_at: 'Submitted at'
+        updated_at: 'Updated at'
+      values:
+        globus: 'Globus: %{path}'
+        uploaded: 'Uploaded: %{filename}'
+        from_file_location: 'From file location'
+        answer_no: 'No'
+        answer_yes: 'Yes'
+        not_applicable: 'Not applicable'
+        default_by_file_type: 'Default by file type'
+        publish_preserve_all: 'Publish and preserve all files'
     discovery_summary:
       completed: 'Completed %{completed_at}'
       content_types: 'Content types'

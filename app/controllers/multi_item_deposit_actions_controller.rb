@@ -24,19 +24,16 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   end
 
   def show
-    @multi_item_deposit_action = MultiItemDepositAction.includes(item_deposit_actions: :content)
-                                                       .order(item_deposit_actions: { manifest_line_number: :asc })
-                                                       .find(params.expect(:id))
+    @multi_item_deposit_action = find_submitted_multi_item_deposit_action
     authorize! @multi_item_deposit_action
 
     unless @multi_item_deposit_action.submitted_step?
       return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
     end
 
-    @object_status_presenters = MultiItemDeposit::ObjectStatusPresentersBuilder.call(
-      item_deposit_actions: @multi_item_deposit_action.item_deposit_actions,
-      initiating: @multi_item_deposit_action.initiating_depositing?
-    )
+    @item_statuses = build_item_statuses
+    @file_count = MultiItemDeposit::StructureResults.new(multi_item_deposit_action: @multi_item_deposit_action)
+                                                    .total_file_count
   end
 
   def edit
@@ -126,6 +123,21 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
 
     send_data StructureReportCsv::Export.as_csv(multi_item_deposit_action: @multi_item_deposit_action),
               type: 'text/csv', filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_structure_report.csv"
+  end
+
+  # The report of the deposit status of a submitted deposit's Item Deposits.
+  def deposit_report
+    @multi_item_deposit_action = find_submitted_multi_item_deposit_action
+    authorize! @multi_item_deposit_action, to: :show?
+
+    # The show page, which links to the report, redirects to the edit page until the deposit is submitted.
+    unless @multi_item_deposit_action.submitted_step?
+      return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
+    end
+
+    send_data DepositReportCsv::Export.as_csv(multi_item_deposit_action: @multi_item_deposit_action,
+                                              item_statuses: build_item_statuses),
+              type: 'text/csv', filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_report.csv"
   end
 
   # The structural metadata CSV of the structure built by checking files (structuring), which can be uploaded again.
@@ -221,6 +233,20 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   def proceed_to_deposit
     @multi_item_deposit_action.update!(step: :deposit) if @multi_item_deposit_action.structuring_succeeded?
     redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
+  end
+
+  # Loaded with its Item Deposits in manifest order, their Contents, and its owner, for the show page and its report.
+  def find_submitted_multi_item_deposit_action
+    MultiItemDepositAction.includes(:user, item_deposit_actions: :content)
+                          .order(item_deposit_actions: { manifest_line_number: :asc })
+                          .find(params.expect(:id))
+  end
+
+  def build_item_statuses
+    MultiItemDeposit::ObjectStatusPresentersBuilder.call(
+      item_deposit_actions: @multi_item_deposit_action.item_deposit_actions,
+      initiating: @multi_item_deposit_action.initiating_depositing?
+    )
   end
 
   def set_multi_item_deposit_action

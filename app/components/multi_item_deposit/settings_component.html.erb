@@ -1,0 +1,25 @@
+<%# Two tables, split as in the design, that stack on narrower screens. %>
+<div class="row mb-5">
+  <div class="col-xl-6">
+    <%= render SdrViewComponents::Tables::TableComponent.new(id: 'multi-item-deposit-options-table', label: t('multi_item_deposit.settings.options_label'), show_label: false, classes: 'mb-4') do |component| %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.content_types'), value: content_types) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.file_location'), value: file_location) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.structural_metadata_csv'), value: structural_metadata_csv) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.publish_preserve'), value: publish_preserve) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.ocr'), value: ocr) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.captions_transcripts'), value: captions_transcripts) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.version_description'), value: version_description) %>
+    <% end %>
+  </div>
+  <div class="col-xl-6">
+    <%= render SdrViewComponents::Tables::TableComponent.new(id: 'multi-item-deposit-counts-table', label: t('multi_item_deposit.settings.counts_label'), show_label: false, classes: 'mb-4') do |component| %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.item_count'), value: item_count) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.total_file_count'), value: total_file_count) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.total_size'), value: total_size) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.started_by'), value: started_by) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.started_at'), value: started_at) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.submitted_at'), value: submitted_at) %>
+      <% component.with_row(label: t('multi_item_deposit.settings.labels.updated_at'), value: updated_at) %>
+    <% end %>
+  </div>
+</div>

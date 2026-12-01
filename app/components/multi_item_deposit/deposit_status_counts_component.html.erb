@@ -1,0 +1,15 @@
+<%# Each box is its own live region (atomic, so its heading is announced with its count), so a refresh announces only the boxes whose counts changed. %>
+<%= render Show::CompactBoxRowComponent.new(id: 'deposit-status-counts', classes: 'mb-4') do %>
+  <div class="show-box" role="status" aria-atomic="true">
+    <%= render Show::CompactBoxComponent.new(heading: t('multi_item_deposit.deposit_status.counts.items'), heading_level: :h3) do %>
+      <p class="mb-0 fs-4"><%= item_count %></p>
+    <% end %>
+  </div>
+  <% GROUPS.each do |group| %>
+    <div class="show-box" role="status" aria-atomic="true">
+      <%= render Show::CompactBoxComponent.new(heading: heading(group), heading_level: :h3, classes: classes(group)) do %>
+        <p class="mb-0 fs-4"><%= count(group) %></p>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

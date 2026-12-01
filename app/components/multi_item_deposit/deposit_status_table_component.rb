@@ -16,7 +16,7 @@ module MultiItemDeposit
     end
 
     def label
-      t('multi_item_deposit.deposit_status.label')
+      t('multi_item_deposit.deposit_status.items_heading')
     end
 
     private

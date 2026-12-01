@@ -5,24 +5,54 @@
   <meta name="turbo-refresh-scroll" content="preserve">
 <% end %>
 
-<%= render Layout::ContainerComponent.new(heading: t('edit.multi_item_deposits.show.title'), subtitle: @multi_item_deposit_action.name, data: {
+<%= render Layout::ContainerComponent.new(classes: 'object-type-multi-item-deposit', data: {
                                             controller: 'scheduled-refresh',
                                             scheduled_refresh_interval_value: Settings.reload_intervals.multi_item_deposit_show
-                                          }) do |container| %>
-  <% container.with_breadcrumb do %>
-    <%= render Elements::BreadcrumbComponent.new(label: 'Dashboard', link: root_path) %>
+                                          }) do %>
+  <%= render Layout::TwoColumnWithHeaderComponent.new do |layout| %>
+    <% layout.with_top_content do %>
+      <%= render Elements::BreadcrumbComponent.new(label: 'Dashboard', link: root_path) %>
+
+      <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+        <div>
+          <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h1, text: t('edit.multi_item_deposits.show.title'), classes: 'mb-0') %>
+          <p class="mb-0"><%= @multi_item_deposit_action.name %></p>
+        </div>
+        <%= render Elements::BadgeComponent.new(label: t('edit.multi_item_deposits.show.title'), variant: :object_type, size: :large, classes: 'text-white px-3 py-1') %>
+      </div>
+    <% end %>
+
+    <% layout.with_left_content do %>
+      <%= render Elements::ButtonListComponent.new(title: t('edit.multi_item_deposits.show.deposit_more_items')) do |component| %>
+        <% component.with_button(link: new_item_path, label: t('edit.multi_item_deposits.show.single_item_deposit'), variant: 'outline-primary',
+                                 disabled: !allowed_to?(:new?, nil, with: ItemPolicy)) %>
+        <% component.with_button(link: multi_item_deposit_actions_path, method: :post, label: t('edit.multi_item_deposits.show.multi_item_deposit'), variant: 'outline-primary',
+                                 disabled: !allowed_to?(:new?, nil, with: ItemPolicy)) %>
+      <% end %>
+    <% end %>
+
+    <% layout.with_main_content do %>
+      <div class="d-flex flex-wrap align-items-baseline column-gap-4 mt-4 mb-2">
+        <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.label'), classes: 'mb-0') %>
+        <%= link_to deposit_report_multi_item_deposit_action_path(@multi_item_deposit_action), download: true do %>
+          <%= download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= text_with_hidden_context(t('multi_item_deposit.deposit_status.download_report'), t('multi_item_deposit.deposit_status.download_report_context', id: @multi_item_deposit_action.id)) %>
+        <% end %>
+      </div>
+
+      <% if @multi_item_deposit_action.user != current_user && @multi_item_deposit_action.recipient?(current_user) %>
+        <%# An additional recipient, who can view the deposit but not address its errors. %>
+        <p><%= t('edit.multi_item_deposits.show.recipient_description', name: @multi_item_deposit_action.user.name) %></p>
+      <% else %>
+        <p><%= t('edit.multi_item_deposits.show.description') %></p>
+      <% end %>
+
+      <%= render MultiItemDeposit::DepositStatusCountsComponent.new(item_statuses: @item_statuses) %>
+
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.settings.heading'), classes: 'mb-3') %>
+      <%= render MultiItemDeposit::SettingsComponent.new(multi_item_deposit_action: @multi_item_deposit_action, file_count: @file_count) %>
+
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.items_heading'), classes: 'mb-3') %>
+      <%= render MultiItemDeposit::DepositStatusTableComponent.new(object_status_presenters: @item_statuses.filter_map(&:object_status_presenter)) %>
+    <% end %>
   <% end %>
-
-  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.label'), classes: 'mb-2') %>
-
-  <% if @multi_item_deposit_action.user != current_user && @multi_item_deposit_action.recipient?(current_user) %>
-    <%# An additional recipient, who can view the deposit but not address its errors. %>
-    <p><%= t('edit.multi_item_deposits.show.recipient_description', name: @multi_item_deposit_action.user.name) %></p>
-  <% else %>
-    <p><%= t('edit.multi_item_deposits.show.description') %></p>
-  <% end %>
-
-  <%= render MultiItemDeposit::DepositStatusCountsComponent.new(object_status_presenters: @object_status_presenters) %>
-
-  <%= render MultiItemDeposit::DepositStatusTableComponent.new(object_status_presenters: @object_status_presenters) %>
 <% end %>
