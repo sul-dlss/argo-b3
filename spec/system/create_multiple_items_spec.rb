@@ -544,12 +544,15 @@ RSpec.describe 'Create multiple items' do
 
       ValidateFormJob.perform_now(form_validation_action:)
 
-      expect(page).to have_css('.alert-danger',
+      # The form opens at the alert.
+      expect(page).to have_css('.alert-danger:focus',
                                text: 'Fix the errors or delete items below and click "Register items" again, ' \
                                      'or click "Clear all items and enter again."')
-      # The alert comes before every visible field of the form.
-      expect(page).to have_no_xpath("//form[contains(@class, 'b3-form')]//*[self::input or self::textarea or " \
-                                    "self::select][following::*[contains(@class, 'alert-danger')]]")
+      expect(scrolled_to?('.alert-danger')).to be true
+      # The alert is directly above the item rows.
+      expect(page).to have_css('#item-registrations > .alert-danger:first-child + .my-fieldset .form-instance')
+      # The next Tab moves on from the alert.
+      expect(tab_moves_past?('.alert-danger')).to be true
 
       # Only the item with errors is displayed.
       expect(item_registrations).to have_css('.form-instance', count: 1)
@@ -569,6 +572,27 @@ RSpec.describe 'Create multiple items' do
       expect(item_registrations).to have_css('.form-instance', count: 1)
       expect(page).to have_field('Source ID', with: '')
       expect(page).to have_no_field(with: 'sul:first-item', type: 'hidden', visible: :hidden)
+    end
+  end
+
+  context 'when there are item errors and errors in the fields above the items' do
+    it 'opens the form at the alert' do
+      visit_new_multiple_item
+
+      fill_in_registration_settings
+      fill_in_tag 'items_registration[other_tags_attributes][0][tag]', with: 'Registered By'
+      fill_in_valid_and_invalid_item
+
+      click_button 'Register items'
+
+      form_validation_action = wait_for_validating_page
+
+      ValidateFormJob.perform_now(form_validation_action:)
+
+      expect(page).to have_css('.invalid-feedback',
+                               text: 'must be a series of 2 or more strings delimited with space-padded colons')
+      expect(page).to have_css('.alert-danger:focus', text: 'Fix the errors or delete items below')
+      expect(scrolled_to?('.alert-danger')).to be true
     end
   end
 
