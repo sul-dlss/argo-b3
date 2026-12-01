@@ -408,9 +408,9 @@ RSpec.describe PollTrackedDepositsJob do
         expect(notification).to be_a(MultiItemDepositSettledNotifier::Notification)
         expect(notification.record).to eq(multi_item_deposit_action)
         expect(notification.params).to include(error_count: 0, item_deposit_count: 2)
-        expect(notification.title).to eq('Multi-item deposit complete')
+        expect(notification.title).to eq('Multiple-item deposit complete')
         expect(notification.detail).to be_nil
-        expect(toast_html.sole).to have_css('.toast.toast-disappear', text: 'Multi-item deposit complete')
+        expect(toast_html.sole).to have_css('.toast.toast-disappear', text: 'Multiple-item deposit complete')
         expect(toast_html.sole).to have_link("All items of #{multi_item_deposit_action.name} were deposited.",
                                              href: "/multi_item_deposit_actions/#{multi_item_deposit_action.id}" \
                                                    "?notification=#{notification.id}")
@@ -419,7 +419,7 @@ RSpec.describe PollTrackedDepositsJob do
         expect(email.to).to eq([user.email_address])
         expect(email.subject).to eq("Maps SDR multi-item deposit #{multi_item_deposit_action.id} complete")
         expect(Capybara.string(email.body.to_s)).to have_css(
-          'p', text: "Your SDR multi-item deposit #{multi_item_deposit_action.id} (Maps) is complete: every item " \
+          'p', text: "Your SDR multi-item deposit #{multi_item_deposit_action.id} (Maps) is complete; every item " \
                      'has been deposited.'
         )
         expect(multi_item_deposit_action.reload.settled_email_sent_at).to be_within(1.second).of(Time.current)
@@ -444,10 +444,10 @@ RSpec.describe PollTrackedDepositsJob do
       it 'notifies the owner with a red toast and an inbox entry immediately' do
         notification = user.notifications.sole
         expect(notification.params).to include(error_count: 1, item_deposit_count: 2)
-        expect(notification.title).to eq('Multi-item deposit completed with errors')
+        expect(notification.title).to eq('Multiple-item deposit complete with errors')
         expect(notification.detail).to eq('1 of 2 items has errors.')
         expect(toast_html.sole).to have_css('.toast .bg-stanford-digital-red',
-                                            text: 'Multi-item deposit completed with errors')
+                                            text: 'Multiple-item deposit complete with errors')
         expect(toast_html.sole).to have_no_css('.toast-disappear')
         expect(toast_html.sole).to have_link("#{multi_item_deposit_action.name} completed with errors in 1 item.")
       end
@@ -460,8 +460,8 @@ RSpec.describe PollTrackedDepositsJob do
         send_due_emails
 
         email = emails.sole
-        expect(email.subject).to eq("Maps SDR multi-item deposit #{multi_item_deposit_action.id} completed with errors")
-        expect(Capybara.string(email.body.to_s)).to have_css('p', text: 'has completed with errors: 1 item of 2 ' \
+        expect(email.subject).to eq("Maps SDR multi-item deposit #{multi_item_deposit_action.id} complete with errors")
+        expect(Capybara.string(email.body.to_s)).to have_css('p', text: 'has completed with errors; 1 item of 2 ' \
                                                                         'could not be deposited.')
         expect(multi_item_deposit_action.reload.settled_email_sent_at).to be_present
       end
@@ -502,15 +502,15 @@ RSpec.describe PollTrackedDepositsJob do
 
         it 'notifies the owner and the recipients, emailing each under their own email settings' do
           [user, recipient, opted_out_recipient].each do |notified_user|
-            expect(notified_user.notifications.sole.title).to eq('Multi-item deposit completed with errors')
+            expect(notified_user.notifications.sole.title).to eq('Multiple-item deposit complete with errors')
           end
           expect(emails.map(&:to)).to contain_exactly([user.email_address], [recipient.email_address])
 
           body = Capybara.string(emails.find { |email| email.to == [recipient.email_address] }.body.to_s)
           expect(body).to have_css('p', text: 'Grace Hopper added you as a recipient of notifications about their ' \
-                                              'multi-item deposit.')
+                                              'multiple-item deposit.')
           expect(body).to have_css('p', text: "The SDR multi-item deposit #{multi_item_deposit_action.id} (Maps) " \
-                                              'has completed with errors: 1 item of 2 could not be deposited. ' \
+                                              'has completed with errors; 1 item of 2 could not be deposited. ' \
                                               'View details in Argo at')
           owner_body = Capybara.string(emails.find { |email| email.to == [user.email_address] }.body.to_s)
           expect(owner_body).to have_no_text('added you as a recipient')
@@ -640,13 +640,14 @@ RSpec.describe PollTrackedDepositsJob do
         send_due_emails
 
         expect(emails).to be_empty
-        expect(notification_titles).to eq(['Multi-item deposit completed with errors'])
+        expect(notification_titles).to eq(['Multiple-item deposit complete with errors'])
 
         travel 30.minutes
         complete('druid:bc123df4567')
         poll
 
-        expect(notification_titles).to eq(['Multi-item deposit completed with errors', 'Multi-item deposit complete'])
+        expect(notification_titles).to eq(['Multiple-item deposit complete with errors',
+                                           'Multiple-item deposit complete'])
         expect(emails.sole.subject).to end_with('complete')
       end
 
@@ -659,12 +660,12 @@ RSpec.describe PollTrackedDepositsJob do
         perform_enqueued_jobs(only: Noticed::DeliveryMethods::Email, at: Time.current)
 
         expect(emails).to be_empty
-        expect(notification_titles).to eq(['Multi-item deposit completed with errors'] * 2)
+        expect(notification_titles).to eq(['Multiple-item deposit complete with errors'] * 2)
 
         travel 5.minutes
         send_due_emails
 
-        expect(emails.sole.subject).to end_with('completed with errors')
+        expect(emails.sole.subject).to end_with('complete with errors')
       end
 
       it 'cancels the email when the retry has finished Complete, emailing immediately' do
@@ -771,7 +772,7 @@ RSpec.describe PollTrackedDepositsJob do
         expect(notification.record).to eq(bulk_action)
         expect(notification.params).to include(label: 'Redeposit', error_count: 1)
         expect(toast_html.sole).to have_css('.toast .bg-stanford-digital-red',
-                                            text: 'Bulk action object deposits finished with errors')
+                                            text: 'Bulk-action deposits finished with errors')
         expect(toast_html.sole).to have_link('Objects deposited by Redeposit finished with errors in 1 object.',
                                              href: "/bulk_actions/#{bulk_action.id}" \
                                                    "?notification=#{notification.id}")
@@ -784,7 +785,7 @@ RSpec.describe PollTrackedDepositsJob do
         travel 10.minutes
         send_due_emails
 
-        expect(emails.sole.subject).to eq("SDR bulk action #{bulk_action.id} object deposits finished with errors")
+        expect(emails.sole.subject).to eq('SDR bulk action object deposits finished with errors')
         expect(bulk_action.reload.settled_email_sent_at).to be_present
 
         retry_process('druid:bc123df4567')

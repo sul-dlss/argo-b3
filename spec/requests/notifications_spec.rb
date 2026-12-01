@@ -76,9 +76,9 @@ RSpec.describe 'Notifications' do
 
   describe 'GET /notifications/email_settings' do
     let(:labels) do
-      ['Bulk action deposits finish with errors', 'File check finished with or without errors',
-       'Multiple item deposit settled with or without errors', 'Single item deposit failed',
-       'Deposit complete, when someone added you as a recipient']
+      ['Bulk action deposits finish with errors', 'Multiple-item deposit file check finishes with or without errors',
+       'Multiple-item deposit finishes with or without errors', 'Single-item deposit fails',
+       'Single-item deposit finishes (when someone added you as a recipient)']
     end
 
     it 'renders the email settings tab with every email on' do
@@ -93,9 +93,10 @@ RSpec.describe 'Notifications' do
       fieldset = rendered_page.find('fieldset', text: 'Email me when')
       expect(fieldset.all('.form-check-label').map { |label| label.text.strip }).to eq(labels)
       labels.each { |label| expect(fieldset).to have_checked_field(label) }
-      help_text_id = fieldset.find_field('Deposit complete, when someone added you as a recipient')['aria-describedby']
-      expect(fieldset).to have_css("##{help_text_id}", text: 'A Single-Object Deposit that you have been tagged as ' \
-                                                             'an additional notification recipient for is complete.')
+      help_text_id = fieldset.find_field(labels.last)['aria-describedby']
+      expect(fieldset).to have_css("##{help_text_id}", text: 'A single-item deposit for which you have been tagged ' \
+                                                             'as an additional notification recipient finishes ' \
+                                                             'successfully.')
       expect(rendered_page).to have_button('Save')
       expect(rendered_page).to have_no_link('Cancel')
     end
@@ -106,8 +107,8 @@ RSpec.describe 'Notifications' do
       get email_settings_notifications_path
 
       rendered_page = Capybara.string(response.body)
-      expect(rendered_page).to have_unchecked_field('Single item deposit failed')
-      expect(rendered_page).to have_checked_field('File check finished with or without errors')
+      expect(rendered_page).to have_unchecked_field('Single-item deposit fails')
+      expect(rendered_page).to have_checked_field('Multiple-item deposit file check finishes with or without errors')
     end
   end
 

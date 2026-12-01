@@ -96,7 +96,7 @@ RSpec.describe DepositFailedNotifier do
     recipient_url = "http://example.com/objects/#{druid}?notification=#{recipient.notifications.sole.id}"
     html = Capybara.string(email.body.to_s)
     expect(html).to have_css('p', text: 'Jane Stanford added you as a recipient of notifications about their ' \
-                                        'deposit. The recent deposit for item “The Gettysburg Address” with druid ' \
+                                        'deposit. The recent deposit of item “The Gettysburg Address” with druid ' \
                                         "bc123df4567 has failed with the error: #{error_summary}. View details in " \
                                         "Argo at #{recipient_url}.")
     expect(html).to have_link(recipient_url, href: recipient_url)

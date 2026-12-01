@@ -33,7 +33,7 @@ RSpec.describe BulkActionObjectDepositsSettledNotifier do
     notify(1_100)
 
     notification = user.notifications.sole
-    expect(notification.title).to eq('Bulk action object deposits finished with errors')
+    expect(notification.title).to eq('Bulk-action deposits finished with errors')
     expect(notification.detail).to eq('1,100 objects have errors.')
     expect(notification.text).to include('Objects deposited by Redeposit finished with errors in 1,100 objects.')
     expect(notification.subject_label).to eq('Redeposit (Maps)')
@@ -55,10 +55,10 @@ RSpec.describe BulkActionObjectDepositsSettledNotifier do
 
       email = ActionMailer::Base.deliveries.last
       expect(email.to).to eq([user.email_address])
-      expect(email.subject).to eq("Maps SDR bulk action #{bulk_action.id} object deposits finished with errors")
+      expect(email.subject).to eq('Maps SDR bulk action object deposits finished with errors')
       body = Capybara.string(email.body.to_s)
       expect(body).to have_css(
-        'p', text: "Your SDR bulk action #{bulk_action.id} (Redeposit: Maps) has finished depositing objects with " \
+        'p', text: 'Your SDR bulk action (Redeposit: Maps) has finished depositing objects with ' \
                    'errors in 2 objects.'
       )
       expect(body).to have_link('bc123df4567', href: %r{/objects/druid:bc123df4567\z})

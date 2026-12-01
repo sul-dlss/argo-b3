@@ -1160,14 +1160,14 @@ en:
     bulk_action_finished:
       title: 'Bulk action finished'
       title_with_errors: 'Bulk action finished with errors'
-      text: '%{label} completed.'
+      text: '%{label} successfully completed.'
       text_with_errors:
         one: '%{label} completed with 1 error.'
         other: '%{label} completed with %{count} errors.'
       subject_label: '%{label} (%{description})'
       detail_with_errors: '%{failure_count} of %{total_count} objects failed.'
     bulk_action_object_deposits_settled:
-      title: 'Bulk action object deposits finished with errors'
+      title: 'Bulk-action deposits finished with errors'
       text:
         one: 'Objects deposited by %{label} finished with errors in 1 object.'
         other: 'Objects deposited by %{label} finished with errors in %{formatted_count} objects.'
@@ -1178,7 +1178,7 @@ en:
     multi_item_deposit_discovery_finished:
       title: 'Discovery finished'
       title_with_errors: 'Discovery finished with errors'
-      text: 'Discovery completed for %{name}.'
+      text: 'Discovery successfully completed for %{name}.'
       text_with_errors:
         one: 'Discovery found errors in 1 item of %{name}.'
         other: 'Discovery found errors in %{formatted_count} items of %{name}.'
@@ -1186,18 +1186,18 @@ en:
         one: '1 item has errors.'
         other: '%{formatted_count} items have errors.'
     multi_item_deposit_file_check_finished:
-      title: 'File Check finished'
-      title_with_errors: 'File Check finished with errors'
-      text: 'File Check completed for %{name}.'
+      title: 'File check finished'
+      title_with_errors: 'File check finished with errors'
+      text: 'File check successfully completed for %{name}.'
       text_with_errors:
-        one: 'File Check found errors in 1 item of %{name}.'
-        other: 'File Check found errors in %{formatted_count} items of %{name}.'
+        one: 'File check found errors in 1 item of %{name}.'
+        other: 'File check found errors in %{formatted_count} items of %{name}.'
       detail_with_errors:
         one: '1 item has errors.'
         other: '%{formatted_count} items have errors.'
     multi_item_deposit_settled:
-      title: 'Multi-item deposit complete'
-      title_with_errors: 'Multi-item deposit completed with errors'
+      title: 'Multiple-item deposit complete'
+      title_with_errors: 'Multiple-item deposit complete with errors'
       text: 'All items of %{name} were deposited.'
       text_with_errors:
         one: '%{name} completed with errors in 1 item.'
@@ -1206,7 +1206,7 @@ en:
         one: '1 of %{formatted_total_count} items has errors.'
         other: '%{formatted_count} of %{formatted_total_count} items have errors.'
     multi_item_deposit_initiation_errors:
-      title: 'Deposit Initiation found errors'
+      title: 'Multiple-item deposit initiation found errors'
       text:
         one: 'Nothing in %{name} was deposited because 1 item has errors.'
         other: 'Nothing in %{name} was deposited because %{formatted_count} items have errors.'
@@ -1233,14 +1233,14 @@ en:
         bulk_action_object_deposits_settled_with_errors:
           label: 'Bulk action deposits finish with errors'
         file_check_finished:
-          label: 'File check finished with or without errors'
+          label: 'Multiple-item deposit file check finishes with or without errors'
         multi_item_deposit_settled:
-          label: 'Multiple item deposit settled with or without errors'
+          label: 'Multiple-item deposit finishes with or without errors'
         deposit_failed:
-          label: 'Single item deposit failed'
+          label: 'Single-item deposit fails'
         deposit_complete:
-          label: 'Deposit complete, when someone added you as a recipient'
-          help_text: 'A Single-Object Deposit that you have been tagged as an additional notification recipient for is complete.'
+          label: 'Single-item deposit finishes (when someone added you as a recipient)'
+          help_text: 'A single-item deposit for which you have been tagged as an additional notification recipient finishes successfully.'
       save: 'Save'
       toasts:
         saved: 'Email settings saved.'
