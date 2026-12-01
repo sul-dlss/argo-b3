@@ -72,17 +72,39 @@ class ContentsItemForm < CocinaModels::Dro
   # The initial version's description is set at registration, so it is not entered.
   def version_description_required? = !initial_version?
 
-  # Saves the text extraction settings with the content, and applies a change to the access to the content's files
-  # so that staging them saves it. The item details are then saved to the object, so the flow starts over.
+  # Saves the text extraction settings with the content, and applies a change to the access or content type to the
+  # content's files so that staging them saves it. The item details are then saved to the object, so the flow starts
+  # over.
   def around_content_save(**)
     content&.update!(text_extraction_settings_attributes)
     overwrite = content_file_access_overwrite
+    separate_shelve = content_type_separate_shelve
     yield
+    # Before the access, since a dark object then unshelves every file.
+    apply_content_type_to_content_files!(separate_shelve)
     overwrite_content_file_access!(overwrite)
     Contents::ManageFilesFlow.reset!(content:) if content
   ensure
     # Keeps the content on the object's current lock, even if saving failed after opening a version.
     content&.update!(lock: previous_cocina_object.lock)
+  end
+
+  # Built before saving, since saving replaces the previous cocina object. The content's files follow the content type
+  # selected while managing files (see Contents::ItemDetails#save!), which may not have been saved yet.
+  def content_type_separate_shelve
+    previous_content_type = if content
+                              Contents::ItemDetails.new(content:).selected_content_type(previous_cocina_object)
+                            else
+                              previous_cocina_object.type
+                            end
+    Contents::SeparateShelve.new(previous_content_type:, content_type:)
+  end
+
+  # @param separate_shelve [Contents::SeparateShelve]
+  def apply_content_type_to_content_files!(separate_shelve)
+    return unless content && separate_shelve.apply?
+
+    separate_shelve.apply_to_content!(content)
   end
 
   def clear_viewing_direction

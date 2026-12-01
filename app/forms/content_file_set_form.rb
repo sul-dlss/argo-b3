@@ -11,6 +11,10 @@ class ContentFileSetForm < ApplicationForm
 
   attr_reader :content_file_set
 
+  # When true (for a webarchive-binary item), each file's Shelve is saved as edited; otherwise it follows Publish.
+  # See Contents::SeparateShelve.
+  attr_accessor :separate_shelve
+
   def from_model(content_file_set)
     @content_file_set = content_file_set
     super
@@ -64,8 +68,7 @@ class ContentFileSetForm < ApplicationForm
         location: content_file_form.location,
         publish: content_file_form.publish,
         preserve: content_file_form.preserve,
-        # Shelve follows publish.
-        shelve: content_file_form.publish,
+        shelve: separate_shelve ? content_file_form.shelve : content_file_form.publish,
         _destroy: content_file_form.marked_for_destruction?
       }
     end

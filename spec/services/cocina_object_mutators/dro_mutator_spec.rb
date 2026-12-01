@@ -424,4 +424,60 @@ RSpec.describe CocinaObjectMutators::DroMutator do
       end
     end
   end
+
+  describe 'file shelve' do
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: 'druid:bc123df4567', type: previous_content_type).new(
+        access: { view: 'world', download: 'world' },
+        structural: {
+          contains: [{
+            type: Cocina::Models::FileSetType.file,
+            externalIdentifier: 'bc123df4567_1',
+            label: 'File 1',
+            version: 1,
+            structural: {
+              contains: [{
+                type: Cocina::Models::ObjectType.file,
+                externalIdentifier: 'druid:bc123df4567/archive.warc',
+                label: 'archive.warc',
+                filename: 'archive.warc',
+                version: 1,
+                access: { view: 'world', download: 'world' },
+                administrative: { publish: false, sdrPreserve: true, shelve: true }
+              }]
+            }
+          }]
+        }
+      )
+    end
+    let(:previous_content_type) { Cocina::Models::ObjectType.webarchive_binary }
+    let(:file) { result.structural.contains.first.structural.contains.first }
+
+    before { cocina_model.content_type = content_type }
+
+    context 'when changed from webarchive-binary to another content type' do
+      let(:content_type) { Cocina::Models::ObjectType.object }
+
+      it 'sets each file to shelve as it publishes' do
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: false)
+      end
+    end
+
+    context 'when the content type stays webarchive-binary' do
+      let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+
+      it 'keeps the files shelved' do
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: true)
+      end
+    end
+
+    context 'when changed from another content type' do
+      let(:previous_content_type) { Cocina::Models::ObjectType.object }
+      let(:content_type) { Cocina::Models::ObjectType.image }
+
+      it 'does not change the files' do
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: true)
+      end
+    end
+  end
 end

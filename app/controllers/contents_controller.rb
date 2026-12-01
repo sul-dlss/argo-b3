@@ -238,11 +238,13 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
     @structural_csv_form ||= StructuralCsvForm.new
     @labels_csv_form ||= LabelsCsvForm.new
     item_details = Contents::ItemDetails.new(content:)
+    content_type = item_details.selected_content_type(cocina_object)
     @populator_selection = Contents::PopulatorSelector.call(
       content: @content,
       cocina_object: item_details.apply_selected_access(cocina_object),
-      content_type: item_details.selected_content_type(cocina_object)
+      content_type:
     )
+    @separate_shelve = Contents::SeparateShelve.content_type?(content_type)
   end
 
   def build_manage_files_flow(cocina_object:, content:)

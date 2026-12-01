@@ -399,6 +399,7 @@ en:
           image: "Image (resource per image)"
           media: "Media (resource per audio/video file)"
           three_dimensional: "3D (resource for model)"
+          webarchive_binary: "Webarchive-binary (resource per file)"
           file_set_per_file: "Default (resource per file)"
         populator_reasons:
           hierarchical_filepaths: "the files are organized into folders"
@@ -473,6 +474,9 @@ en:
             row_label: 'Publish %{filepath}'
             validations:
               required: 'Select publish, preserve, or both.'
+          shelve:
+            label: 'Shelve'
+            row_label: 'Shelve %{filepath}'
           use:
             label: 'Role'
             row_label: 'Role for %{filepath}'

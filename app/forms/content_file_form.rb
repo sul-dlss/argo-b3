@@ -6,7 +6,7 @@ class ContentFileForm < ApplicationForm
   # are limited to marked_for_destruction?
 
   inherit_attributes_from ContentFile, only: %i[id use view download location language_tag corrected_for_accessibility
-                                                publish preserve]
+                                                publish preserve shelve]
   # Stored on the ContentFileBinary, so shared by every file that references the binary.
   attribute :mime_type, :string
   # For display only; not editable.

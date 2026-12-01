@@ -47,7 +47,8 @@ module BulkActions
         return model_mutated unless resource_types_should_change?
 
         model_mutated.new(structural: model_mutated.structural.new(
-          contains: Array(cocina_object.structural&.contains).map do |resource|
+          # From the mutated object, which may have changed the files (e.g., their shelve).
+          contains: Array(model_mutated.structural&.contains).map do |resource|
             next resource unless resource.type == current_resource_type
 
             resource.new(type: new_resource_type)

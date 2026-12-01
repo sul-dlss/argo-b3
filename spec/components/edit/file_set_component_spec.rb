@@ -71,6 +71,32 @@ RSpec.describe Edit::FileSetComponent, type: :component do
     expect(page).to have_button('Remove image1.tif')
   end
 
+  it 'does not render a shelve checkbox' do
+    render_inline(component)
+
+    expect(page).to have_no_field('Shelve image1.tif')
+  end
+
+  context 'when shelve is separate from publish' do
+    let(:component) do
+      described_class.new(content_file_set_form:, counter: 1, content_token: 'abc123', separate_shelve: true)
+    end
+
+    before { content_file.update!(publish: false, shelve: true, preserve: true) }
+
+    it 'renders a shelve column between publish and preserve' do
+      render_inline(component)
+
+      expect(page.all('thead th').map { |header| header.text.strip.delete('*').strip })
+        .to eq(['File name', 'MIME type', 'View', 'Download', 'Location', 'Publish', 'Shelve', 'Preserve', 'Role',
+                'Accessible', 'Language', 'Actions'])
+      expect(page).to have_unchecked_field('Publish image1.tif')
+      expect(page).to have_checked_field('Shelve image1.tif')
+      expect(page).to have_css('tbody tr td:nth-child(7) input[type="checkbox"][name="' \
+                               "#{field_prefix}[shelve]\"]")
+    end
+  end
+
   context 'when a file is preserved but not published' do
     before { content_file.update!(publish: false, shelve: false, preserve: true) }
 

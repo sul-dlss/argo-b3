@@ -5,8 +5,10 @@ module Edit
   # one row per file (see Edit::ContentFileComponent).
   # The content file set form must provide file_set_type, label, and content_files (with allow_destroy).
   class FileSetComponent < ApplicationComponent
-    def initialize(content_file_set_form:, counter:, content_token:, classes: [])
+    # @param separate_shelve [Boolean] provide true to edit Shelve (see Contents::SeparateShelve)
+    def initialize(content_file_set_form:, counter:, content_token:, classes: [], separate_shelve: false)
       @content_file_set_form = content_file_set_form
+      @separate_shelve = separate_shelve
       @counter = counter
       @classes = classes
       @content_token = content_token
@@ -14,6 +16,10 @@ module Edit
     end
 
     attr_reader :content_file_set_form, :counter
+
+    def separate_shelve?
+      @separate_shelve
+    end
 
     def index
       counter + 1

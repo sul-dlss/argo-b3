@@ -64,6 +64,32 @@ RSpec.describe Show::FileSetComponent, type: :component do
     expect(page).to have_css('td', text: '✔', count: 2)
   end
 
+  it 'does not render a shelve column' do
+    render_inline(component)
+
+    expect(page).to have_no_css('th', text: 'Shelve')
+  end
+
+  context 'when shelve is separate from publish' do
+    let(:component) do
+      described_class.new(content_file_set:, content_file_set_counter: 1, content_file_set_total: 2,
+                          separate_shelve: true)
+    end
+    let(:content_file) do
+      instance_double(ContentFile, filepath: 'archive.warc', size: 1024, mime_type: 'application/warc',
+                                   view: 'world', download: 'world', location: nil, publish: false,
+                                   shelve: true, preserve: true, use: nil, language_tag: nil)
+    end
+
+    it 'renders a shelve column between publish and preserve' do
+      render_inline(component)
+
+      expect(page.all('thead th').map { |header| header.text.strip })
+        .to eq(['File name', 'View', 'Download', 'Location', 'Publish', 'Shelve', 'Preserve', 'Role', 'Language'])
+      expect(page.all('tbody td').map { |cell| cell.text.strip }[4..6]).to eq(['', '✔', '✔'])
+    end
+  end
+
   context 'when the content file has no location' do
     let(:content_file) do
       instance_double(ContentFile,

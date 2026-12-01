@@ -347,6 +347,71 @@ RSpec.describe ContentsItemForm do
     end
   end
 
+  describe 'file shelve' do
+    let(:cocina_object) do
+      build(:dro_with_metadata, type: Cocina::Models::ObjectType.webarchive_binary)
+        .new(access: { view: 'world', download: 'world' })
+    end
+    let(:content) { create(:content, :mutable, druid: cocina_object.externalIdentifier, lock: cocina_object.lock) }
+    let!(:content_file) do
+      create(:content_file, content_file_set: create(:content_file_set, content:),
+                            view: 'world', download: 'world', publish: false, preserve: true, shelve: true)
+    end
+
+    before do
+      allow(Sdr::Repository).to receive(:update) { |cocina_object:, **| cocina_object.new(lock: 'updated-lock') }
+      contents_item_form.content = content
+    end
+
+    context 'when changed from webarchive-binary to another content type' do
+      before { contents_item_form.update(content_type: Cocina::Models::ObjectType.object) }
+
+      it 'sets the content files to shelve as they publish, so that staging saves it' do
+        contents_item_form.save!(user_name: 'jlittman')
+
+        expect(content_file.reload).to have_attributes(publish: false, preserve: true, shelve: false)
+      end
+    end
+
+    context 'when the content type stays webarchive-binary' do
+      before { contents_item_form.update(version_description: 'Changed') }
+
+      it 'keeps the content files shelved' do
+        contents_item_form.save!(user_name: 'jlittman')
+
+        expect(content_file.reload).to have_attributes(publish: false, shelve: true)
+      end
+    end
+
+    context 'when webarchive-binary was selected while managing files and then another content type is saved' do
+      let(:cocina_object) do
+        build(:dro_with_metadata, type: Cocina::Models::ObjectType.object)
+          .new(access: { view: 'world', download: 'world' })
+      end
+
+      before do
+        content.update!(content_type: Cocina::Models::ObjectType.webarchive_binary)
+        contents_item_form.update(content_type: Cocina::Models::ObjectType.object, version_description: 'Changed')
+      end
+
+      it 'sets the content files to shelve as they publish' do
+        contents_item_form.save!(user_name: 'jlittman')
+
+        expect(content_file.reload).to have_attributes(publish: false, shelve: false)
+      end
+    end
+
+    context 'when made dark' do
+      before { contents_item_form.update(access_view: 'dark', access_download: 'none') }
+
+      it 'unshelves the content files' do
+        contents_item_form.save!(user_name: 'jlittman')
+
+        expect(content_file.reload).to have_attributes(view: 'dark', publish: false, preserve: true, shelve: false)
+      end
+    end
+  end
+
   describe '#save!' do
     let(:user_name) { 'jlittman' }
     let(:version_service) do

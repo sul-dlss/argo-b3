@@ -103,9 +103,9 @@ RSpec.describe Contents::PopulatorSelector do
   context 'when the content type is webarchive-binary' do
     let(:cocina_type) { Cocina::Models::ObjectType.webarchive_binary }
 
-    it 'selects the object type populator without reasons' do
-      expect(result).to have_attributes(populator_for_content_type: Contents::Populators::ObjectType,
-                                        actual_populator: Contents::Populators::ObjectType,
+    it 'selects the webarchive-binary populator without reasons' do
+      expect(result).to have_attributes(populator_for_content_type: Contents::Populators::WebarchiveBinary,
+                                        actual_populator: Contents::Populators::WebarchiveBinary,
                                         reasons: [])
     end
   end
@@ -306,7 +306,8 @@ RSpec.describe Contents::PopulatorSelector do
       Cocina::Models::ObjectType.object => false,
       Cocina::Models::ObjectType.geo => false,
       Cocina::Models::ObjectType.agreement => false,
-      Cocina::Models::ObjectType.webarchive_seed => false
+      Cocina::Models::ObjectType.webarchive_seed => false,
+      Cocina::Models::ObjectType.webarchive_binary => false
     }.each do |type, expected|
       context "when the content type is #{type}" do
         let(:cocina_type) { type }

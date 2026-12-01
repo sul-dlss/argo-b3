@@ -40,6 +40,11 @@ class ContentsApplicationController < ApplicationController
     end
   end
 
+  def fetch_cocina_object(druid:, lock:)
+    cocina_hash = fetch_cocina_hash(druid:, lock:)
+    CocinaSupport.build_from_cocina_hash(cocina_hash)
+  end
+
   def cache_cocina_hash(cocina_object:)
     cache_key = cocina_hash_cache_key(druid: cocina_object.externalIdentifier, lock: cocina_object.lock)
     Rails.cache.write(cache_key, CacheSupport.cacheable_cocina_object(cocina_object:),

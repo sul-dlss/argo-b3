@@ -29,6 +29,36 @@ RSpec.describe Show::FileSetGroupsComponent, type: :component do
     end
   end
 
+  def content_file_set_with_file(file_set_type, label)
+    content_file = instance_double(ContentFile, filepath: 'file1.warc', size: 1024, mime_type: nil, view: 'world',
+                                                download: 'world', location: nil, publish: false, shelve: true,
+                                                preserve: true, use: nil, language_tag: nil)
+    instance_double(ContentFileSet, file_set_type:, label:, content_files: [content_file])
+  end
+
+  context 'with webarchive-binary' do
+    let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+    let(:content_file_sets) { [content_file_set_with_file('file', 'File 1')] }
+
+    it 'shows shelve' do
+      render_inline(component)
+
+      expect(page).to have_css('th', text: 'Shelve')
+    end
+  end
+
+  context 'with a book that has resources' do
+    let(:content_type) { Cocina::Models::ObjectType.book }
+    let(:content_file_sets) { [content_file_set_with_file('page', 'Page 1')] }
+
+    it 'does not show shelve' do
+      render_inline(component)
+
+      expect(page).to have_css('th', text: 'Publish')
+      expect(page).to have_no_css('th', text: 'Shelve')
+    end
+  end
+
   context 'with media' do
     let(:content_type) { Cocina::Models::ObjectType.media }
     let(:content_file_sets) do

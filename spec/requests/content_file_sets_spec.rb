@@ -10,11 +10,35 @@ RSpec.describe 'Content file sets' do
     { content_file_set: { content_files_attributes: { '0' => { id: content_file.id, _destroy: 'true' } } } }
   end
 
+  let(:cocina_object) { build(:dro_with_metadata, id: content.druid, type: content_type) }
+  let(:content_type) { Cocina::Models::ObjectType.object }
+
   before do
     sign_in(create(:user))
+    allow(Sdr::Repository).to receive(:find).and_return(cocina_object)
   end
 
   describe 'show' do
+    it 'does not show shelve' do
+      create(:content_file, content_file_set:, content_file_binary: create(:content_file_binary, content:))
+
+      get content_content_file_set_path(content_token, content_file_set, counter: 0)
+
+      expect(response.body).not_to include('Shelve')
+    end
+
+    context 'when a webarchive-binary item' do
+      let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+
+      it 'shows shelve' do
+        create(:content_file, content_file_set:, content_file_binary: create(:content_file_binary, content:))
+
+        get content_content_file_set_path(content_token, content_file_set, counter: 0)
+
+        expect(response.body).to include('Shelve')
+      end
+    end
+
     it 'does not reload the structure validation' do
       get content_content_file_set_path(content_token, content_file_set, counter: 0)
 
@@ -66,6 +90,42 @@ RSpec.describe 'Content file sets' do
         )
         expect(content_file.reload).to have_attributes(view: 'stanford', download: 'stanford',
                                                        publish: false, preserve: true, shelve: false)
+      end
+    end
+
+    context 'when a file of a webarchive-binary item is updated' do
+      let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+      let(:content_file) do
+        create(:content_file, content_file_set:,
+                              content_file_binary: create(:content_file_binary, content:,
+                                                                                mime_type: 'application/warc'))
+      end
+
+      it 'saves shelve separately from publish' do
+        patch content_content_file_set_path(content_token, content_file_set, counter: 0),
+              params: { content_file_set: { content_files_attributes: { '0' => { id: content_file.id,
+                                                                                 publish: '0',
+                                                                                 shelve: '1',
+                                                                                 preserve: '1' } } } }
+
+        expect(content_file.reload).to have_attributes(publish: false, preserve: true, shelve: true)
+      end
+    end
+
+    context 'when webarchive-binary is selected while managing files' do
+      let(:content) do
+        create(:content, druid: 'druid:bc123df4567', content_type: Cocina::Models::ObjectType.webarchive_binary)
+      end
+      let(:content_file) do
+        create(:content_file, content_file_set:,
+                              content_file_binary: create(:content_file_binary, content:,
+                                                                                mime_type: 'application/warc'))
+      end
+
+      it 'edits shelve, since the selected content type decides' do
+        get edit_content_content_file_set_path(content_token, content_file_set, counter: 0)
+
+        expect(response.body).to include('Shelve')
       end
     end
 

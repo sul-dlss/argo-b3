@@ -6,8 +6,9 @@ module Show
     with_collection_parameter :content_file_set
 
     # @param heading_level [Symbol] one level below the heading of the section containing the resources
+    # @param separate_shelve [Boolean] provide true to show Shelve (see Contents::SeparateShelve)
     def initialize(content_file_set:, content_file_set_counter:, content_file_set_total:, classes: [], # rubocop:disable Metrics/ParameterLists
-                   content_token: nil, heading_level: :h4, file_download_presenter: nil)
+                   content_token: nil, heading_level: :h4, file_download_presenter: nil, separate_shelve: false)
       @content_file_set = content_file_set
       @counter = content_file_set_counter
       # The number of resources in the content, used to determine whether this resource can move down.
@@ -18,10 +19,15 @@ module Show
       @heading_level = heading_level
       # Provide file_download_presenter to render download links.
       @file_download_presenter = file_download_presenter
+      @separate_shelve = separate_shelve
       super()
     end
 
     attr_reader :content_file_set, :counter, :heading_level
+
+    def separate_shelve?
+      @separate_shelve
+    end
 
     delegate :file_set_type, :label, to: :content_file_set
 
