@@ -9,6 +9,7 @@ class User < ApplicationRecord
   has_many :pinned_tags, dependent: :destroy
   has_many :tracked_deposits, dependent: :destroy
   has_many :tracked_deposit_recipients, dependent: :delete_all
+  has_many :multi_item_deposit_recipients, dependent: :delete_all
   has_many :email_opt_outs, dependent: :delete_all
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: 'Noticed::Notification'
 

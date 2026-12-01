@@ -18,4 +18,15 @@ RSpec.describe Edit::DepositRecipientsComponent, type: :component do
                              visible: :all)
     expect(page).to have_text('Other Argo users to notify when this deposit completes or fails.')
   end
+
+  context 'with help text' do
+    let(:component) { described_class.new(form:, options:, help_text: 'Notified when it settles.') }
+
+    it 'renders it in place of the default' do
+      render_inline(component)
+
+      expect(page).to have_text('Notified when it settles.')
+      expect(page).to have_no_text('Other Argo users to notify when this deposit completes or fails.')
+    end
+  end
 end

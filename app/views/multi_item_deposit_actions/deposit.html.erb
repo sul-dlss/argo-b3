@@ -31,6 +31,13 @@
           ) %>
     <% end %>
 
+    <%= render Edit::DepositRecipientsComponent.new(
+          form:,
+          options: @deposit_form.recipient_options,
+          label_classes: 'fw-bold',
+          help_text: t('edit.multi_item_deposits.fields.recipient_ids.help_text')
+        ) %>
+
     <%= render Elements::FormFooterComponent.new(cancel_path: root_path, confirm_cancel: true) do %>
       <%= render SdrViewComponents::Forms::SubmitComponent.new(value: MultiItemDepositActionsController::PREVIOUS_VALUE, variant: :'outline-primary') do %>
         <%= left_arrow_icon(aria: { hidden: true }) %> <%= t('edit.multi_item_deposits.edit.buttons.previous') %>

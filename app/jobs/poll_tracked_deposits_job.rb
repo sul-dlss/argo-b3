@@ -6,9 +6,9 @@
 # no longer in flight (e.g., the object was purged or the draft discarded). An error does not end tracking.
 #
 # A MID Item Deposit never notifies on its own: its Process errors are recorded the same way, and once its Tracked
-# Deposits are polled, each Multi-Item Deposit that has settled since the last run notifies its owner
-# (MultiItemDepositSettledNotifier), until a settled email has gone out for it. Likewise, a Bulk Action whose Bulk
-# Action Object Deposits have settled with errors since the last run notifies its owner
+# Deposits are polled, each Multi-Item Deposit that has settled since the last run notifies its owner and additional
+# recipients (MultiItemDepositSettledNotifier), until a settled email has gone out for it. Likewise, a Bulk Action
+# whose Bulk Action Object Deposits have settled with errors since the last run notifies its owner
 # (BulkActionObjectDepositsSettledNotifier); settling with all Complete notifies nothing.
 class PollTrackedDepositsJob < ApplicationJob
   queue_as :cleanup
@@ -121,7 +121,7 @@ class PollTrackedDepositsJob < ApplicationJob
     MultiItemDepositSettledNotifier.with(record: multi_item_deposit_action, name: multi_item_deposit_action.name,
                                          error_count: item_deposits_in_error_count(multi_item_deposit_action),
                                          item_deposit_count: multi_item_deposit_action.item_deposit_actions.count)
-                                   .deliver(multi_item_deposit_action.user, queue: :real_time)
+                                   .deliver(multi_item_deposit_action.notified_users, queue: :real_time)
   end
 
   # Only a Bulk Action with Bulk Action Object Deposits still tracked settles, and they are tracked until Complete,

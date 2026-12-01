@@ -55,6 +55,25 @@ RSpec.describe MultiItemDeposit::DepositForm do
     end
   end
 
+  context 'when Deposit Initiation was started with additional recipients' do
+    let(:recipient) { create(:user, name: 'Ada Lovelace', email_address: 'ada@stanford.edu') }
+
+    before { multi_item_deposit_action.recipients << recipient }
+
+    it 'prefills them' do
+      form = described_class.from_model(multi_item_deposit_action)
+
+      expect(form.recipient_ids).to eq([recipient.id])
+      expect(form.recipient_options).to eq([['Ada Lovelace (ada)', recipient.id]])
+    end
+  end
+
+  it 'removes the blank recipient submitted by the multiple select' do
+    form = build_form(recipient_ids: ['', '3'])
+
+    expect(form.recipient_ids).to eq(['3'])
+  end
+
   context 'when whether an Item Deposit is an initial version is unknown' do
     before do
       create(:item_deposit_action, multi_item_deposit_action:, initial_version: nil)

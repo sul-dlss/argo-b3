@@ -745,6 +745,7 @@ en:
       show:
         title: "Multi-item deposit"
         description: "Your deposit has been submitted and is in progress. If you have errors below, go to the items' pages to address."
+        recipient_description: "%{name}'s deposit has been submitted and is in progress. You were added as a recipient of its notifications."
       edit:
         title: "Multi-item deposit"
         page_titles:
@@ -840,6 +841,8 @@ en:
           label: "Upload structural metadata CSV"
           retained_html: "Last checked structural metadata CSV: <strong>%{filename}</strong>. Choose a file to replace it."
           template: "Download structural metadata template CSV"
+        recipient_ids:
+          help_text: "Other Argo users to notify when this multi-item deposit completes, with or without errors. They can view this multi-item deposit, but being notified does not give them access to its items. Recipients can't be changed after depositing."
         version_description:
           help_text: "The version description will only be applied to items that do not already have one."
           initial_version_help_text: "Version description is automatically set for initial deposits."
