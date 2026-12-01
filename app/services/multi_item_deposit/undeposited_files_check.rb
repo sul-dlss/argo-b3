@@ -38,7 +38,7 @@ module MultiItemDeposit
       end
 
       :draft_file_changes unless StructuralSupport.same_file_sets?(cocina_object, last_deposited_cocina_object)
-    rescue Sdr::VersionService::Error, Sdr::Repository::Error, Dor::Services::Client::Error => e
+    rescue Sdr::Repository::Error => e
       Honeybadger.notify(e)
       :draft_files_not_comparable
     end

@@ -97,6 +97,19 @@ RSpec.describe Sdr::Repository do
           .to raise_error(Sdr::Repository::NotFoundResponse)
       end
     end
+
+    context 'when retrieving the version fails' do
+      let(:found) { nil }
+
+      before do
+        allow(version_client).to receive(:find).and_raise(Dor::Services::Client::Error, 'Bad gateway')
+      end
+
+      it 'raises' do
+        expect { described_class.find_version(druid:, version: 2) }
+          .to raise_error(Sdr::Repository::Error, 'Retrieving version failed: Bad gateway')
+      end
+    end
   end
 
   describe '#lock' do

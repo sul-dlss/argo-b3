@@ -40,6 +40,7 @@ module Sdr
     # @param [Integer] version the version of the object
     # @return [Cocina::Models::DROWithMetadata, InvalidCocina] the version's stored cocina,
     #   or an InvalidCocina if it is no longer valid
+    # @raise [Error] if there is an error retrieving the version
     # @raise [NotFoundResponse] if the object or version is not found
     def self.find_version(druid:, version:)
       cocina_object = Dor::Services::Client.object(druid).version.find(version)
@@ -48,6 +49,8 @@ module Sdr
       InvalidCocina.new(cocina_hash: cocina_object.to_h.except(:error_message))
     rescue Dor::Services::Client::NotFoundResponse
       raise NotFoundResponse, "Object version not found: #{druid} version #{version}"
+    rescue Dor::Services::Client::Error => e
+      raise Error, "Retrieving version failed: #{e.message}"
     end
 
     # Objects that are not found are omitted.

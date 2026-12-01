@@ -44,7 +44,7 @@ RSpec.describe StructuralCsv::MultiItemDepositExport do
   end
 
   describe 'uploading the downloaded CSV again' do
-    let(:content) { create(:content, :mutable, druid: 'druid:bc123df4567') }
+    let(:content) { create(:content, :multi_item_deposit, druid: 'druid:bc123df4567', lock: 'abc123') }
     let!(:item_deposit_action) do
       create(:item_deposit_action, multi_item_deposit_action:, druid: manifest_druid, content:, content_type: 'book')
     end
@@ -87,7 +87,7 @@ RSpec.describe StructuralCsv::MultiItemDepositExport do
   end
 
   context 'when uploading template rows again' do
-    let(:content) { create(:content, :mutable, druid: 'druid:bc123df4567') }
+    let(:content) { create(:content, :multi_item_deposit, druid: 'druid:bc123df4567', lock: 'abc123') }
     let!(:item_deposit_action) do
       create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', content:,
                                    content_type: 'book', structural_csv_errors: ['Row 2: Missing filename'])
