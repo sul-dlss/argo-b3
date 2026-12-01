@@ -41,6 +41,8 @@ module BulkActions
         errors = create_virtual_object
         return failure!(message: errors.join('; ')) if errors.any?
 
+        # DSA opened the next version of the virtual object, since its version was closed, and closed it.
+        track_deposit(version: cocina_object.version + 1)
         success!(message: 'Created virtual object')
       end
 

@@ -3,7 +3,8 @@
 # Recurring job that follows each Tracked Deposit through accessioning, notifying the depositing user (and the
 # additional recipients of a Single-Object Deposit) when it is Complete, and when it goes from no Process in error for
 # its version (in any workflow) to some. Tracking ends when the Deposit is Complete, or silently when its version is
-# no longer in flight (e.g., the object was purged or the draft discarded). An error does not end tracking.
+# no longer in flight (e.g., the object was purged or the draft discarded). A version that a workflow has yet to open
+# (a Bulk Action's text extraction) is in flight while that workflow is unfinished. An error does not end tracking.
 #
 # A MID Item Deposit never notifies on its own: its Process errors are recorded the same way, and once its Tracked
 # Deposits are polled, each Multi-Item Deposit that has settled since the last run notifies its owner and additional
@@ -76,10 +77,22 @@ class PollTrackedDepositsJob < ApplicationJob
 
   # @return [Symbol] :complete, :abandoned (no longer in flight), or :in_flight
   def outcome(tracked_deposit, status:)
-    return :abandoned if tracked_deposit.abandoned?(status)
+    return :abandoned if tracked_deposit.abandoned?(status) && !awaiting_open?(tracked_deposit, status:)
     return :complete if tracked_deposit.complete?(status)
 
     :in_flight
+  end
+
+  # A workflow (e.g., ocrWF) that will open the tracked version keeps it in flight, including while a Process in error
+  # stops it from opening the version. If DSA can't say, the Deposit stays in flight, so the next run checks again.
+  def awaiting_open?(tracked_deposit, status:)
+    return false unless tracked_deposit.awaiting_open?(status)
+
+    Sdr::WorkflowService.unfinished?(druid: tracked_deposit.druid, version: tracked_deposit.version)
+  rescue StandardError => e
+    Rails.logger.error(e.full_message)
+    Honeybadger.notify(e, context: { druid: tracked_deposit.druid })
+    true
   end
 
   # Tracking ends only once the user is notified, so a failure to notify is retried by the next run.

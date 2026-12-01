@@ -19,11 +19,13 @@ RSpec.describe BulkActions::DecommissionJob do
   end
 
   context 'when the item is decommissioned' do
-    it 'decommissions the item with the ticket' do
+    it 'decommissions the item with the ticket, tracking the Deposit of the new version' do
       job.perform_now
 
       expect(Sdr::DecommissionService).to have_received(:call)
         .with(druid:, jira_ticket: 'SDRO-123', user_name: user.sunetid, lane_id: 'low')
+      expect(TrackedDeposit.sole).to have_attributes(druid:, version: 3, user_id: user.id,
+                                                     bulk_action_id: bulk_action.id)
       expect(bulk_action.reload.druid_count_success).to eq(1)
       expect(bulk_action.druid_count_fail).to eq(0)
       expect(log).to include('Success: Decommissioned and started accessioning')
@@ -35,9 +37,10 @@ RSpec.describe BulkActions::DecommissionJob do
       allow(Sdr::DecommissionService).to receive(:call).and_return(nil)
     end
 
-    it 'succeeds' do
+    it 'succeeds, without tracking a Deposit' do
       job.perform_now
 
+      expect(TrackedDeposit.count).to eq(0)
       expect(bulk_action.reload.druid_count_success).to eq(1)
       expect(log).to include('Success: Already decommissioned')
     end
@@ -50,9 +53,10 @@ RSpec.describe BulkActions::DecommissionJob do
       allow(Honeybadger).to receive(:notify)
     end
 
-    it 'fails the item with the reason, without notifying' do
+    it 'fails the item with the reason, without notifying or tracking a Deposit' do
       job.perform_now
 
+      expect(TrackedDeposit.count).to eq(0)
       expect(bulk_action.reload.druid_count_fail).to eq(1)
       expect(log).to include('Error: This item has a draft.')
       expect(Honeybadger).not_to have_received(:notify)

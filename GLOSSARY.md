@@ -60,7 +60,7 @@ Submitting a Draft for accessioning. If the object is a DRO with files, depositi
 A Deposit a user starts for one object from a page in Argo-B3 (e.g., manage files, the edit item form, the status box, or decommissioning), rather than through a Bulk Action or a Multi-Item Deposit; it is a Tracked Deposit. Deposits from the APO, collection, and agreement forms (e.g., editing a collection, or applying its APO defaults) are not tracked, so they are not Single-Object Deposits. Depositing a MID Item Deposit's object again from manage files is a Single-Object Deposit.
 
 ### Bulk Action Object Deposit
-The Deposit of one object made by a Bulk Action, either Redeposit or a Bulk Action that closes versions. Use "Bulk Action Object Deposit" rather than "Bulk Action Deposit", which reads as the name of a Bulk Action.
+The Deposit of one object made by a Bulk Action: Redeposit, a Bulk Action that closes versions, or one that deposits in its own way (text extraction, whose workflow closes the version it runs under; decommission; and create virtual object, whose version DSA closes). Use "Bulk Action Object Deposit" rather than "Bulk Action Deposit", which reads as the name of a Bulk Action.
 
 ### Goobi Redeposit
 Sending an existing image or book Item to Goobi to be processed again, opening a Version if one is not already open. It is not a Deposit: Goobi deposits the Item later, outside Argo-B3, which closes the Version. Its outcome is not reported to the user who started it, so it is not a Tracked Deposit.

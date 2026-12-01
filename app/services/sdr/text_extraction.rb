@@ -51,15 +51,16 @@ module Sdr
     def call
       return unless possible?
 
-      version = cocina_object.version
-      # if the object has already been opened, don't increment the version for the new workflow
-      # this is to ensure the new workflow is started with the same version as the existing object
-      # if the object is already open, they are the same; if not, ocrWF/speechToTextWF will open the object version,
-      # incrementing it
-      version += 1 unless already_opened
       Dor::Services::Client.object(cocina_object.externalIdentifier)
                            .workflow(workflow_name)
                            .create(version:, lane_id: 'low', context:)
+    end
+
+    # The version the workflow runs under, which it closes when done: the open version if the object has already been
+    # opened; otherwise the next version, which the workflow opens.
+    # @return [Integer]
+    def version
+      already_opened ? cocina_object.version : cocina_object.version + 1
     end
 
     # text extraction should only run on DROs with a content type that has a text extraction workflow

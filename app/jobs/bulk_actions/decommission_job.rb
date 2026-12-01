@@ -17,9 +17,10 @@ module BulkActions
       def perform
         return failure!(message: 'Not authorized to decommission') unless allowed_to?(:decommission?, with: AdminPolicy)
 
-        decommissioned = Sdr::DecommissionService.call(druid:, jira_ticket:, user_name: user_id, lane_id: 'low')
-        return success!(message: 'Already decommissioned') unless decommissioned
+        version = Sdr::DecommissionService.call(druid:, jira_ticket:, user_name: user_id, lane_id: 'low')
+        return success!(message: 'Already decommissioned') unless version
 
+        track_deposit(version:)
         success!(message: 'Decommissioned and started accessioning')
       rescue Sdr::DecommissionService::CannotDecommissionError => e
         failure!(message: e.message)

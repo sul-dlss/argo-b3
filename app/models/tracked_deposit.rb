@@ -110,6 +110,14 @@ class TrackedDeposit < ApplicationRecord
     status.nil? || status.version < version
   end
 
+  # A text extraction workflow started on a closed object opens the tracked version itself, once its first Process
+  # runs; until then, the object is a version behind.
+  # @param status [Dor::Services::Client::ObjectVersion::VersionStatus, nil] the object's version status
+  # @return [Boolean] true if the object is one version behind the tracked version, which a workflow may yet open
+  def awaiting_open?(status)
+    status.present? && status.version == version - 1
+  end
+
   # Records that staging failed during the Deposit, and notifies the depositing user and recipients (one that settles
   # with a group notifies only its recipients, if any).
   # @param title [String, nil] the object's title; nil only when it settles with a group
