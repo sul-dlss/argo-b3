@@ -153,6 +153,21 @@ RSpec.describe 'Contents' do
       expect(page).to have_css('h1', exact_text: 'Add files and deposit')
     end
 
+    context 'with a grouped title' do
+      let(:cocina_object) do
+        object = super()
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]))
+      end
+
+      it 'renders the files page without an object title' do
+        get edit_content_path(druid)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_title('Add files and deposit | Argo B3', exact: true)
+        expect(page).to have_no_css('p', exact_text: '[]')
+      end
+    end
+
     context 'with a grouped title and a FOLIO part label' do
       let(:cocina_object) do
         object = super()

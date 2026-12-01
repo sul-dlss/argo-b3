@@ -171,7 +171,18 @@ RSpec.describe CocinaSupport do
       expect(described_class.title(build(:admin_policy, title: 'My APO'))).to eq 'My APO'
     end
 
-    context 'when the title cannot be built' do
+    context 'when the title is grouped' do
+      let(:cocina_object) do
+        object = build(:dro, id: 'druid:bc123df4567')
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]))
+      end
+
+      it 'returns nil' do
+        expect(described_class.title(cocina_object)).to be_nil
+      end
+    end
+
+    context 'when the title is grouped and has a FOLIO part label' do
       let(:cocina_object) do
         object = build(:dro, id: 'druid:bc123df4567')
         catalog_link = { catalog: 'folio', catalogRecordId: 'in1234', refresh: true, partLabel: 'Vol. 1', sortKey: '1' }
