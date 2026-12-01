@@ -220,13 +220,40 @@ RSpec.describe BulkActions::ImportStructuralMetadataJob do
     end
   end
 
-  context 'when there is an existing mutable content' do
-    let!(:existing_content) { create(:content, :mutable, druid:, lock: cocina_object.lock) }
+  context 'when manage files has a mutable content without unsaved changes' do
+    let!(:existing_content) { Contents::Builder.find_or_create(cocina_object:, immutable: false) }
 
-    it 'destroys it and imports' do
+    it 'keeps it and imports' do
       job.perform_now
 
-      expect(Content.exists?(existing_content.id)).to be false
+      expect(Content.exists?(existing_content.id)).to be true
+      expect(bulk_action.reload.druid_count_success).to eq(1)
+    end
+  end
+
+  context 'when manage files has a mutable content with unsaved changes' do
+    let!(:existing_content) { Contents::Builder.find_or_create(cocina_object:, immutable: false) }
+
+    before { create(:content_file_binary, content: existing_content, filepath: 'new.tif') }
+
+    it 'keeps it and does not import' do
+      job.perform_now
+
+      expect(Sdr::Repository).not_to have_received(:update)
+      expect(log.string)
+        .to include('Error: Files have unsaved changes; save, deposit, or cancel them in manage files')
+      expect(bulk_action.reload.druid_count_fail).to eq(1)
+      expect(existing_content.reload.content_file_binaries.count).to eq(3)
+    end
+  end
+
+  context 'when a Multi-Item Deposit has a mutable content for the object' do
+    let!(:deposit_content) { create(:content, :multi_item_deposit, druid:, lock: cocina_object.lock) }
+
+    it 'keeps it and imports' do
+      job.perform_now
+
+      expect(Content.exists?(deposit_content.id)).to be true
       expect(bulk_action.reload.druid_count_success).to eq(1)
     end
   end

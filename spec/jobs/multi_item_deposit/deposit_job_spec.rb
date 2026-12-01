@@ -15,8 +15,8 @@ RSpec.describe MultiItemDeposit::DepositJob do
                                        ocr_languages: ['English'], perform_speech_to_text: true)
   end
   # Content locks come from find as ETags, while find_all returns bare locks ('abc123').
-  let(:content) { create(:content, :mutable, druid:, lock: 'W/"abc123-gzip"') }
-  let(:other_content) { create(:content, :mutable, druid: other_druid, lock: 'W/"abc123-gzip"') }
+  let(:content) { create(:content, :multi_item_deposit, druid:, lock: 'W/"abc123-gzip"') }
+  let(:other_content) { create(:content, :multi_item_deposit, druid: other_druid, lock: 'W/"abc123-gzip"') }
   let!(:item_deposit_action) do
     create(:item_deposit_action, multi_item_deposit_action:, druid:, deposit_errors: ['Old error'], content:,
                                  content_type: 'book')
@@ -242,6 +242,34 @@ RSpec.describe MultiItemDeposit::DepositJob do
     end
 
     it_behaves_like 'completes with an error', 'Object changed since discovery; re-run Discover files'
+  end
+
+  context 'when the Content was discovered before Multi-Item Deposits had their own Contents' do
+    before do
+      item_deposit_action.content.update!(purpose: 'manage_files')
+    end
+
+    it_behaves_like 'completes with an error', 'Object changed since discovery; re-run Discover files'
+  end
+
+  context 'when manage files is staging the object' do
+    before do
+      create(:content, :mutable, druid:, lock: 'W/"abc123-gzip"', staging_state: 'staging')
+    end
+
+    it_behaves_like 'completes with an error', 'Files are being staged, discovered, or structured for this object'
+  end
+
+  context 'when the object is in another Multi-Item Deposit that has not been submitted' do
+    let!(:another_content) { create(:content, :multi_item_deposit, druid:, lock: 'W/"abc123-gzip"') }
+
+    it 'deposits, leaving the other Multi-Item Deposit\'s Content as it is' do
+      perform
+
+      expect(item_deposit_action.reload.deposit_errors).to eq([])
+      expect(another_content.reload).to have_attributes(lock: 'W/"abc123-gzip"', immutable: false,
+                                                        staging_state: 'staging_not_in_progress')
+    end
   end
 
   context 'when the Content no longer exists' do

@@ -93,6 +93,18 @@ RSpec.describe Contents::Builder do
         end
       end
 
+      context "when finding manage files' mutable Content and a Multi-Item Deposit has one for the lock" do
+        subject(:content) { described_class.find_or_create(cocina_object:, immutable: false) }
+
+        let!(:deposit_content) { create(:content, :multi_item_deposit, druid:, lock: 'abc123') }
+
+        it "creates manage files' own Content" do
+          expect { content }.to change(Content, :count).by(1)
+          expect(content).not_to eq(deposit_content)
+          expect(content).to have_attributes(immutable: false, purpose: 'manage_files')
+        end
+      end
+
       context 'when the uniqueness violation is not caused by a concurrently created Content' do
         before do
           allow(described_class).to receive(:call).and_raise(ActiveRecord::RecordNotUnique)

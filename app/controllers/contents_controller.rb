@@ -62,7 +62,7 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
     authorize! @cocina_object, with: ObjectPolicy
     return redirect_not_editable(druid:) unless version_service.draft_editable?
 
-    redirect_staging(druid:) if staging?(druid:)
+    redirect_staging(druid:) if Content.staging?(druid:)
   end
 
   def version_service
@@ -185,13 +185,11 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
     redirect_to object_path(druid), flash: { danger: t('edit.items.edit.warnings.not_editable') }
   end
 
-  # Staging may have moved the content to a new lock, so it is found by druid.
-  def staging?(druid:)
-    Content.latest_staging_activity(druid:)&.staging?
-  end
-
+  # Only one staging runs per object at a time, so saving or depositing is refused while any of the object's Contents
+  # (e.g., a Multi-Item Deposit's) is staging.
   def redirect_staging(druid:)
-    redirect_to object_path(druid), flash: { danger: t('edit.contents.edit.warnings.staging') }
+    message = action_name == 'update' ? t('errors.content_busy') : t('edit.contents.edit.warnings.staging')
+    redirect_to object_path(druid), flash: { danger: message }
   end
 
   def redirect_staging_started(druid:)

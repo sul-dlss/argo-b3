@@ -13,8 +13,8 @@ RSpec.describe MultiItemDeposit::DiscoveryStarter do
   end
   let(:discovery_form) { instance_double(MultiItemDeposit::DiscoveryForm, multi_item_deposit_action_attributes: attributes) }
   let(:effective_groups) { ['sdr:test-workgroup'] }
-  let!(:existing_content) { create(:content, druid: 'druid:fg345hj6789') }
-  let!(:unrelated_content) { create(:content, druid: 'druid:gh456jk7890') }
+  let!(:existing_content) { create(:content, :multi_item_deposit, druid: 'druid:fg345hj6789') }
+  let!(:unrelated_content) { create(:content, :multi_item_deposit, druid: 'druid:gh456jk7890') }
   let!(:existing_item_deposit_action) do
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:fg345hj6789', content: existing_content)
   end

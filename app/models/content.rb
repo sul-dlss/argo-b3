@@ -7,6 +7,8 @@
 # Lock is an attribute of this model and records the lock (ETAG) of the cocina object.
 # When Content is marked as not immutable, it means that the content is being
 # updated, e.g., as part of managing files, and may have deviated from the actual content.
+# Manage files, each Multi-Item Deposit, and the Import structural metadata bulk action each edit their own mutable
+# Content (see purpose), so none of them can change or discard another's.
 class Content < ApplicationRecord
   has_many :content_file_sets, -> { order(:position) }, inverse_of: :content, dependent: :destroy
   has_many :content_files, through: :content_file_sets
@@ -19,14 +21,28 @@ class Content < ApplicationRecord
          .where.not(structuring_state: 'structuring')
   }
 
+  # Who edits a mutable Content. Only manage files' mutable Content is unique for a lock, since an object may be in
+  # several Multi-Item Deposits. An immutable Content keeps the purpose of the mutable Content it was staged from.
+  enum :purpose, { manage_files: 'manage_files', multi_item_deposit: 'multi_item_deposit',
+                   structural_import: 'structural_import' }, suffix: true, validate: true
+
   # The steps of managing files, in order. Agreements have no item details step.
   enum :step, { details: 'details', files: 'files', structure: 'structure', deposit: 'deposit' }, suffix: true,
                                                                                                   validate: true
 
   # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object
-  # @return [Content, nil] the mutable Content for the object's current lock
+  # @return [Content, nil] manage files' mutable Content for the object's current lock
   def self.mutable_for(cocina_object)
-    find_by(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable: false)
+    find_by(druid: cocina_object.externalIdentifier, lock: cocina_object.lock, immutable: false,
+            purpose: 'manage_files')
+  end
+
+  # Only one staging runs per object at a time, since each staging updates the object from its own Content.
+  # @param druid [String] the druid of the object
+  # @param except [Content, nil] a Content to ignore (e.g., the one about to be staged)
+  # @return [Boolean] true if any of the object's Contents is staging
+  def self.staging?(druid:, except: nil)
+    where(druid:).where.not(id: except&.id).with_staging_state(:staging).exists?
   end
 
   # Accessioning reads these from its context to decide whether to start OCR or speech to text.
@@ -58,9 +74,11 @@ class Content < ApplicationRecord
   end
 
   # Called once the object or its draft is gone from SDR, so a failure is reported rather than raised.
+  # Only manage files' mutable Content is deleted; a Multi-Item Deposit's Content for the object is left to report at
+  # Deposit Initiation that the object changed.
   # @param druid [String] the druid of the object
   def self.delete_mutable_and_staged_files(druid:)
-    where(druid:, immutable: false).destroy_all
+    where(druid:, immutable: false, purpose: 'manage_files').destroy_all
     StagingSupport.delete_staged_files(druid:)
   rescue StandardError => e
     Rails.logger.error(e.full_message)

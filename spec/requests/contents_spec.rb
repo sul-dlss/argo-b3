@@ -684,9 +684,26 @@ RSpec.describe 'Contents' do
                                              contents_item: { viewing_direction: 'right-to-left' } }
 
         expect(response).to redirect_to(object_path(druid))
-        expect(flash[:danger]).to eq(I18n.t('edit.contents.edit.warnings.staging'))
+        expect(flash[:danger]).to eq('Files are being staged, discovered, or structured')
         expect(Sdr::Repository).not_to have_received(:update)
         expect(StageFilesJob).not_to have_received(:perform_later)
+      end
+    end
+
+    context 'when a Multi-Item Deposit is staging the object' do
+      let!(:content) { create(:content, :mutable, druid:, lock: cocina_object.lock) }
+
+      before do
+        create(:content, :multi_item_deposit, druid:, lock: cocina_object.lock, staging_state: 'staging')
+      end
+
+      it 'refuses saving' do
+        patch content_path(druid), params: { commit: ContentsController::DRAFT_VALUE }
+
+        expect(response).to redirect_to(object_path(druid))
+        expect(flash[:danger]).to eq('Files are being staged, discovered, or structured')
+        expect(StageFilesJob).not_to have_received(:perform_later)
+        expect(content.reload.staging_state).to eq('staging_not_in_progress')
       end
     end
 

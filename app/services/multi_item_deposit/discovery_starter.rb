@@ -35,9 +35,10 @@ module MultiItemDeposit
 
     delegate :item_deposit_actions, to: :multi_item_deposit_action
 
-    # Contents first, while their ids can still be selected from the Item Deposits.
+    # Contents first, while their ids can still be selected from the Item Deposits. A Content discovered before
+    # Multi-Item Deposits had their own Contents is kept, since it is manage files'.
     def destroy_item_deposit_actions
-      Content.where(id: item_deposit_actions.select(:content_id)).destroy_all
+      Content.multi_item_deposit_purpose.where(id: item_deposit_actions.select(:content_id)).destroy_all
       item_deposit_actions.destroy_all
     end
 

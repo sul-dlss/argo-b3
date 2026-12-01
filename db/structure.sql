@@ -322,7 +322,8 @@ CREATE TABLE public.contents (
     embargo_download character varying,
     embargo_location character varying,
     overwrite_file_access boolean,
-    version_description character varying
+    version_description character varying,
+    purpose character varying DEFAULT 'manage_files'::character varying NOT NULL
 );
 
 
@@ -1313,7 +1314,21 @@ CREATE UNIQUE INDEX index_content_files_on_content_file_set_id_and_position ON p
 -- Name: index_contents_on_druid_and_lock_and_immutable; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_contents_on_druid_and_lock_and_immutable ON public.contents USING btree (druid, lock, immutable);
+CREATE INDEX index_contents_on_druid_and_lock_and_immutable ON public.contents USING btree (druid, lock, immutable);
+
+
+--
+-- Name: index_contents_on_druid_and_lock_immutable; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_contents_on_druid_and_lock_immutable ON public.contents USING btree (druid, lock) WHERE immutable;
+
+
+--
+-- Name: index_contents_on_druid_and_lock_manage_files; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_contents_on_druid_and_lock_manage_files ON public.contents USING btree (druid, lock) WHERE ((NOT immutable) AND ((purpose)::text = 'manage_files'::text));
 
 
 --
@@ -1660,6 +1675,7 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201120000'),
 ('20261130140000'),
 ('20261130130000'),
 ('20261130120000'),

@@ -9,5 +9,11 @@ FactoryBot.define do
     trait :mutable do
       immutable { false }
     end
+
+    # A Multi-Item Deposit's own mutable Content, separate from manage files'.
+    trait :multi_item_deposit do
+      immutable { false }
+      purpose { 'multi_item_deposit' }
+    end
   end
 end
