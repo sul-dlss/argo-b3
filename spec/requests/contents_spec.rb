@@ -153,6 +153,22 @@ RSpec.describe 'Contents' do
       expect(page).to have_css('h1', exact_text: 'Add files and deposit')
     end
 
+    context 'with a grouped title and a FOLIO part label' do
+      let(:cocina_object) do
+        object = super()
+        catalog_link = { catalog: 'folio', catalogRecordId: 'in1234', refresh: true, partLabel: 'Vol. 1', sortKey: '1' }
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]),
+                   identification: object.identification.new(catalogLinks: [catalog_link]))
+      end
+
+      it 'renders the files page without a formatted object title' do
+        get edit_content_path(druid)
+
+        expect(response).to have_http_status(:ok)
+        expect(Capybara.string(response.body)).to have_title('Add files and deposit | Argo B3', exact: true)
+      end
+    end
+
     context 'when the first version has been deposited' do
       let(:version) { 2 }
 

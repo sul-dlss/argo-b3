@@ -98,10 +98,15 @@ class CocinaSupport
 
   # Matches the display title DSA indexes (Search::Fields::TITLE).
   # @param cocina_object [Cocina::Models::DRO, Cocina::Models::Collection, Cocina::Models::AdminPolicy]
-  # @return [String] the display title
+  # @return [String, nil] the display title, or nil if it can't be built
   def self.title(cocina_object)
     catalog_links = cocina_object.admin_policy? ? [] : Array(cocina_object.identification.catalogLinks)
     Cocina::Models::Builders::TitleBuilder.build(cocina_object.description.title, catalog_links:)
+  rescue NoMethodError => e
+    # TitleBuilder raises for some titles, e.g., a grouped title with a FOLIO part label. DSA indexes no display title
+    # for these, so pages show the object without a title rather than failing.
+    Honeybadger.notify(e, context: { druid: cocina_object.externalIdentifier })
+    nil
   end
 
   # The FOLIO Instance HRID that DSA refreshes the description from (the FOLIO link marked Refresh on deposit).
