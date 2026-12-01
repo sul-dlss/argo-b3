@@ -81,13 +81,13 @@ class NotificationMailer < ApplicationMailer
   end
 
   def settled_subject
-    outcome = @error_count.positive? ? 'completed with errors' : 'complete'
+    outcome = @error_count.positive? ? 'complete with errors' : 'complete'
     "#{description_prefix}SDR multi-item deposit #{@multi_item_deposit_action.id} #{outcome}"
   end
 
   def file_check_finished_subject
     outcome = @with_errors ? 'errors' : 'complete'
-    "#{description_prefix}SDR multi-item deposit #{@multi_item_deposit_action.id} file check #{outcome}"
+    "#{description_prefix}SDR multiple-item deposit #{@multi_item_deposit_action.id} file check #{outcome}"
   end
 
   # @return [Array<String>] the first MAX_LISTED_ERRORS File Check errors, each preceded by its druid
@@ -125,7 +125,7 @@ class NotificationMailer < ApplicationMailer
 
   def bulk_action_object_deposits_settled_subject
     prefix = @bulk_action.description.present? ? "#{@bulk_action.description} " : ''
-    "#{prefix}SDR bulk action #{@bulk_action.id} object deposits finished with errors"
+    "#{prefix}SDR bulk action object deposits finished with errors"
   end
 
   def bulk_action_deposits_in_error

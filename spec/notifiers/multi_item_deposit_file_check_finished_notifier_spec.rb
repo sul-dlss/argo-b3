@@ -46,7 +46,7 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
     it 'records a notification for the owner' do
       notification = user.notifications.sole
       expect(notification.record).to eq(multi_item_deposit_action)
-      expect(notification.title).to eq('File Check finished')
+      expect(notification.title).to eq('File check finished')
       expect(notification.subject_label).to eq(multi_item_deposit_action.name)
       expect(notification.subject_path).to eq(path)
       expect(notification.detail).to be_nil
@@ -54,8 +54,8 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
 
     it 'broadcasts a disappearing toast linking to the Multi-Item Deposit' do
       toast = toast_html.sole
-      expect(toast).to have_css('.toast.toast-disappear', text: 'File Check finished')
-      expect(toast).to have_link("File Check completed for #{multi_item_deposit_action.name}.",
+      expect(toast).to have_css('.toast.toast-disappear', text: 'File check finished')
+      expect(toast).to have_link("File check successfully completed for #{multi_item_deposit_action.name}.",
                                  href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
 
@@ -70,7 +70,7 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
       expect(email.to).to eq([user.email_address])
       expect(email.from).to eq(['no-reply@sdr.stanford.edu'])
       expect(email.reply_to).to be_nil
-      expect(email.subject).to eq("Maps SDR multi-item deposit #{id} file check complete")
+      expect(email.subject).to eq("Maps SDR multiple-item deposit #{id} file check complete")
       html = Capybara.string(email.body.to_s)
       expect(html).to have_css('p', text: "Your SDR multi-item deposit #{id} (Maps) has successfully passed its " \
                                           "file check. View details and complete the deposit in Argo at #{url}.")
@@ -91,9 +91,9 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
 
     it 'broadcasts a red toast that does not disappear, linking to the Multi-Item Deposit' do
       toast = toast_html.sole
-      expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'File Check finished with errors')
+      expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'File check finished with errors')
       expect(toast).to have_no_css('.toast-disappear')
-      expect(toast).to have_link("File Check found errors in 1 item of #{multi_item_deposit_action.name}.",
+      expect(toast).to have_link("File check found errors in 1 item of #{multi_item_deposit_action.name}.",
                                  href: "#{path}?notification=#{Noticed::Notification.sole.id}")
     end
 
@@ -104,7 +104,7 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
     it 'emails the owner the errors' do
       send_due_email
 
-      expect(email.subject).to eq("Maps SDR multi-item deposit #{multi_item_deposit_action.id} file check errors")
+      expect(email.subject).to eq("Maps SDR multiple-item deposit #{multi_item_deposit_action.id} file check errors")
       html = Capybara.string(email.body.to_s)
       expect(html).to have_css('p', text: 'has completed its file check with errors.')
       expect(html).to have_css('li', exact_text: 'gh456jk7890: No rows')
@@ -137,7 +137,7 @@ RSpec.describe MultiItemDepositFileCheckFinishedNotifier do
 
     it 'leaves the description out of the email' do
       id = multi_item_deposit_action.id
-      expect(email.subject).to eq("SDR multi-item deposit #{id} file check complete")
+      expect(email.subject).to eq("SDR multiple-item deposit #{id} file check complete")
       expect(Capybara.string(email.body.to_s)).to have_text("Your SDR multi-item deposit #{id} has successfully passed")
     end
   end

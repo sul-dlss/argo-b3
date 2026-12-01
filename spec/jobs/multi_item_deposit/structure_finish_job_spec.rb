@@ -38,7 +38,7 @@ RSpec.describe MultiItemDeposit::StructureFinishJob do
     end
 
     expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
-      .with('notifications', user, target: 'toast-container', html: include('File Check finished with errors'))
+      .with('notifications', user, target: 'toast-container', html: include('File check finished with errors'))
   end
 
   it 'emails the owner 10 minutes later' do

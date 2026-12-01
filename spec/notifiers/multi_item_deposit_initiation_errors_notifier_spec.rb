@@ -28,7 +28,7 @@ RSpec.describe MultiItemDepositInitiationErrorsNotifier do
     it 'records a notification for the owner' do
       notification = user.notifications.sole
       expect(notification.record).to eq(multi_item_deposit_action)
-      expect(notification.title).to eq('Deposit Initiation found errors')
+      expect(notification.title).to eq('Multiple-item deposit initiation found errors')
       expect(notification.subject_label).to eq('Multi-item deposit 1')
       expect(notification.subject_path).to eq(path)
       expect(notification.detail).to eq('Nothing was deposited because 2 items have errors.')
@@ -36,7 +36,8 @@ RSpec.describe MultiItemDepositInitiationErrorsNotifier do
 
     it 'broadcasts a red toast that does not disappear, linking to the Multi-Item Deposit' do
       toast = toast_html.sole
-      expect(toast).to have_css('.toast .bg-stanford-digital-red', text: 'Deposit Initiation found errors')
+      expect(toast).to have_css('.toast .bg-stanford-digital-red',
+                                text: 'Multiple-item deposit initiation found errors')
       expect(toast).to have_no_css('.toast-disappear')
       expect(toast).to have_link('Nothing in Multi-item deposit 1 was deposited because 2 items have errors.',
                                  href: "#{path}?notification=#{Noticed::Notification.sole.id}")
