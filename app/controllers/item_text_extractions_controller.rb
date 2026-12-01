@@ -12,7 +12,7 @@ class ItemTextExtractionsController < ApplicationController
     set_new_view
   end
 
-  def create
+  def create # rubocop:disable Metrics/AbcSize
     authorize! @cocina_object, to: :update?, with: ObjectPolicy
     return redirect_not_editable unless version_service.editable?
 
@@ -20,7 +20,9 @@ class ItemTextExtractionsController < ApplicationController
     return redirect_content_busy if @item_text_extraction_form.content_busy?
     return render_invalid unless @item_text_extraction_form.valid?(validation_context)
 
-    save_and_redirect
+    @item_text_extraction_form.save!(user_name: current_user.sunetid, accession: deposit?)
+    track_deposit
+    redirect_saved
   rescue Sdr::Repository::Error => e
     render_save_failed(e)
   end

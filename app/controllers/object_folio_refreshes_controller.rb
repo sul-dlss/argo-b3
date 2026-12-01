@@ -17,7 +17,7 @@ class ObjectFolioRefreshesController < ApplicationController
     set_new_view
   end
 
-  def create
+  def create # rubocop:disable Metrics/AbcSize
     authorize! @cocina_object, to: :update?, with: ObjectPolicy
     return redirect_not_editable unless version_service.editable?
 
@@ -25,7 +25,9 @@ class ObjectFolioRefreshesController < ApplicationController
     return redirect_content_busy if @folio_refresh_form.content_busy?
     return render_invalid unless @folio_refresh_form.valid?(validation_context)
 
-    save_and_redirect
+    @folio_refresh_form.save!(user_name: current_user.sunetid, accession: deposit?)
+    track_deposit
+    redirect_saved
   rescue FolioRefreshFormConcern::NotDepositedError => e
     redirect_to object_path(@druid),
                 flash: { danger: t('edit.object_folio_refreshes.errors.not_deposited', message: e.message) }

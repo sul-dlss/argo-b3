@@ -56,18 +56,15 @@ module ObjectUpdatePageConcern
     @unsaved_content_changes = content.present? &&
                                Contents::UnsavedChanges.call(content:, cocina_object: @cocina_object)
     @manage_files_label = helpers.manage_files_label(version_service:) if @unsaved_content_changes
-    @recipient_options = page_form.recipient_options if page_form.dro?
+    # The form is nil if building it failed.
+    @recipient_options = page_form.recipient_options if page_form&.dro?
   end
 
-  # Saves the form, depositing or saving as a draft, and tracks an item's Deposit.
-  def save_and_redirect
-    page_form.save!(user_name: current_user.sunetid, accession: deposit?)
-    track_deposit if deposit? && page_form.dro?
-    redirect_saved
-  end
-
-  # Saving may have opened a new version, so the form's saved cocina object has the version deposited.
+  # Tracks an item's Deposit, once saved. Saving may have opened a new version, so the form's saved cocina object has
+  # the version deposited.
   def track_deposit
+    return unless deposit? && page_form.dro?
+
     track_single_object_deposit!(druid: @druid, version: page_form.previous_cocina_object.version,
                                  recipients: page_form.recipients)
   end
