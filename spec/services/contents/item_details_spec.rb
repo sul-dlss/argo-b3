@@ -53,6 +53,31 @@ RSpec.describe Contents::ItemDetails do
                                                 perform_ocr: false)
       expect(Sdr::Repository).not_to have_received(:update)
     end
+
+    context 'when webarchive-binary was selected' do
+      let(:content) do
+        create(:content, :mutable, druid:, lock: cocina_object.lock,
+                                   content_type: Cocina::Models::ObjectType.webarchive_binary)
+      end
+      let!(:content_file) do
+        create(:content_file, content_file_set: create(:content_file_set, content:),
+                              publish: false, preserve: true, shelve: true)
+      end
+
+      it 'sets each file to shelve as it publishes when another content type is selected' do
+        item_details.save!(form, step: 'files')
+
+        expect(content_file.reload).to have_attributes(publish: false, shelve: false)
+      end
+
+      it 'keeps the files shelved when webarchive-binary stays selected' do
+        form.update(content_type: Cocina::Models::ObjectType.webarchive_binary)
+
+        item_details.save!(form, step: 'files')
+
+        expect(content_file.reload).to have_attributes(publish: false, shelve: true)
+      end
+    end
   end
 
   describe '#clear!' do

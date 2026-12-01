@@ -50,7 +50,7 @@ module Contents
       Cocina::Models::ObjectType.geo => Contents::Populators::Geo,
       Cocina::Models::ObjectType.three_dimensional => Contents::Populators::ThreeDimensional,
       Cocina::Models::ObjectType.object => Contents::Populators::ObjectType,
-      Cocina::Models::ObjectType.webarchive_binary => Contents::Populators::ObjectType
+      Cocina::Models::ObjectType.webarchive_binary => Contents::Populators::WebarchiveBinary
     }.freeze
 
     # The populators that can be selected, keyed by their demodulized name (e.g., FileSetPerFile).

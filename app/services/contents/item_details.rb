@@ -21,12 +21,17 @@ module Contents
       content.attributes.slice(*ATTRIBUTES).symbolize_keys
     end
 
-    # Saves the item details and text extraction settings, without saving them to the object.
+    # Saves the item details and text extraction settings, without saving them to the object. Selecting a content
+    # type other than webarchive-binary in place of it makes each file's Shelve follow its Publish.
     # @param form [ContentsItemForm]
     # @param other_attributes [Hash] other attributes of the content to update, e.g., the step
     def save!(form, **other_attributes)
+      # A form not built from an object (e.g., a new one) has no saved content type.
+      previous_content_type = content.content_type || form.previous_cocina_object&.type
+      separate_shelve = Contents::SeparateShelve.new(previous_content_type:, content_type: form.content_type)
       content.update!(**form.attributes.slice(*ATTRIBUTES), **form.text_extraction_settings_attributes,
                       **other_attributes)
+      separate_shelve.apply_to_content!(content) if separate_shelve.apply?
     end
 
     # Keeps the text extraction settings, which are not item details.

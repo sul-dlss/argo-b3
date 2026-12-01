@@ -27,6 +27,7 @@
           <% component.with_header(label: required_header(:download)) %>
           <% component.with_header(label: t('edit.content_file_sets.fields.content_files.location.label')) %>
           <% component.with_header(label: t('edit.content_file_sets.fields.content_files.publish.label')) %>
+          <% component.with_header(label: t('edit.content_file_sets.fields.content_files.shelve.label')) if separate_shelve? %>
           <% component.with_header(label: t('edit.content_file_sets.fields.content_files.preserve.label')) %>
           <% component.with_header(label: t('edit.content_file_sets.fields.content_files.use.label')) %>
           <% component.with_header(label: t('edit.content_file_sets.fields.content_files.corrected_for_accessibility.label')) %>
@@ -35,7 +36,7 @@
           <%# The id is rendered in the row (include_id: false), since this block's own output is not rendered. %>
           <% form.fields_for :content_files, include_id: false do |content_file_form| %>
             <% component.with_row do %>
-              <%= render Edit::ContentFileComponent.new(form: content_file_form) %>
+              <%= render Edit::ContentFileComponent.new(form: content_file_form, separate_shelve: separate_shelve?) %>
             <% end %>
           <% end %>
         <% end %>

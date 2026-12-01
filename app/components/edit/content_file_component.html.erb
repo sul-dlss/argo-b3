@@ -1,4 +1,4 @@
-<%# Design standard deviation: FORM-3. Publish and Preserve are not in a fieldset, since the column headers group them. %>
+<%# Design standard deviation: FORM-3. Publish, Shelve, and Preserve are not in a fieldset, since the column headers group them. %>
 <%= tag.tr data: { content_files_target: 'row', controller: 'access-rights' } do %>
   <td class="file-set-filename">
     <%= filepath %>
@@ -37,6 +37,13 @@
                                                                label_text: row_label(:publish),
                                                                label_hidden: true) %>
   </td>
+  <% if separate_shelve? %>
+    <td>
+      <%= render SdrViewComponents::Forms::CheckboxComponent.new(form:, field_name: :shelve,
+                                                                 label_text: row_label(:shelve),
+                                                                 label_hidden: true) %>
+    </td>
+  <% end %>
   <td>
     <%= render SdrViewComponents::Forms::CheckboxComponent.new(form:, field_name: :preserve,
                                                                label_text: row_label(:preserve),

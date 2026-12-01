@@ -196,6 +196,39 @@ RSpec.describe ContentFileSetForm do
       end
     end
 
+    it 'ignores a submitted shelve, since shelve follows publish' do
+      form.assign_attributes(content_files_attributes: [{ id: content_file.id, publish: '0', preserve: '1',
+                                                          shelve: '1' }])
+
+      expect(form.save).to be true
+      expect(content_file.reload).to have_attributes(publish: false, preserve: true, shelve: false)
+    end
+
+    context 'when shelve is separate from publish (webarchive-binary)' do
+      before { form.separate_shelve = true }
+
+      [
+        ['0', '1', { publish: false, shelve: true }],
+        ['1', '0', { publish: true, shelve: false }]
+      ].each do |publish, shelve, expected_attributes|
+        it "saves shelve #{shelve} with publish #{publish}" do
+          form.assign_attributes(content_files_attributes: [{ id: content_file.id, publish:, shelve:,
+                                                              preserve: '1' }])
+
+          expect(form.save).to be true
+          expect(content_file.reload).to have_attributes(preserve: true, **expected_attributes)
+        end
+      end
+
+      it 'requires publish or preserve for a file that is shelved only' do
+        form.assign_attributes(content_files_attributes: [{ id: content_file.id, publish: '0', shelve: '1',
+                                                            preserve: '0' }])
+
+        expect(form.save).to be false
+        expect(form.errors.attribute_names).to include(:'content_files[0].publish')
+      end
+    end
+
     context 'when a file is neither published nor preserved' do
       before do
         content_file.update!(publish: false, preserve: false, shelve: false)

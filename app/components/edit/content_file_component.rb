@@ -5,16 +5,22 @@ module Edit
   # (see Edit::FileSetComponent).
   # The row markup is the contract with the content-files Stimulus controller
   # (see app/javascript/controllers/content_files_controller.js) and the access-rights Stimulus controller.
-  # The form's object must provide id, filepath, view, download, location, publish, preserve,
+  # The form's object must provide id, filepath, view, download, location, publish, preserve, shelve,
   # corrected_for_accessibility, and _destroy, plus the attributes required by the components it renders.
   class ContentFileComponent < ApplicationComponent
     # @param form [ActionView::Helpers::FormBuilder] a nested form builder for a ContentFileForm
-    def initialize(form:)
+    # @param separate_shelve [Boolean] provide true to edit Shelve (see Contents::SeparateShelve)
+    def initialize(form:, separate_shelve: false)
       @form = form
+      @separate_shelve = separate_shelve
       super()
     end
 
     attr_reader :form
+
+    def separate_shelve?
+      @separate_shelve
+    end
 
     delegate :filepath, to: :content_file_form
 

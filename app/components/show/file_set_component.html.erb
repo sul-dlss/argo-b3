@@ -58,6 +58,7 @@
         <% component.with_header(label: 'Download') %>
         <% component.with_header(label: 'Location') %>
         <% component.with_header(label: 'Publish') %>
+        <% component.with_header(label: 'Shelve') if separate_shelve? %>
         <% component.with_header(label: 'Preserve') %>
         <% component.with_header(label: 'Role') %>
         <% component.with_header(label: 'Language') %>
@@ -87,6 +88,11 @@
             <% end %>
             <%= row_component.with_cell do %>
               <%= '✔' if content_file.publish %>
+            <% end %>
+            <% if separate_shelve? %>
+              <%= row_component.with_cell do %>
+                <%= '✔' if content_file.shelve %>
+              <% end %>
             <% end %>
             <%= row_component.with_cell do %>
               <%= '✔' if content_file.preserve %>

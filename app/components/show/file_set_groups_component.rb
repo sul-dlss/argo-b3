@@ -34,6 +34,10 @@ module Show
 
     attr_reader :content_file_sets, :file_download_presenter
 
+    def separate_shelve?
+      Contents::SeparateShelve.content_type?(@content_type)
+    end
+
     def grouped?
       PRIMARY_GROUPS.key?(@content_type)
     end

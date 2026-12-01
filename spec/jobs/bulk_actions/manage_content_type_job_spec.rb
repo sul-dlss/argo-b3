@@ -160,6 +160,59 @@ RSpec.describe BulkActions::ManageContentTypeJob do
     end
   end
 
+  context 'when changing from webarchive-binary' do
+    let(:current_resource_type) { nil }
+    let(:new_resource_type) { nil }
+    let(:viewing_direction) { nil }
+    let(:new_content_type) { Cocina::Models::ObjectType.object }
+
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.webarchive_binary)
+        .new(access: { view: 'world', download: 'world' },
+             structural: {
+               contains: [
+                 { type: Cocina::Models::FileSetType.file,
+                   label: 'File 1',
+                   version: 1,
+                   externalIdentifier: 'bc123df4567_1',
+                   structural: {
+                     contains: [{ type: Cocina::Models::ObjectType.file,
+                                  externalIdentifier: 'druid:bc123df4567/archive.warc',
+                                  label: 'archive.warc',
+                                  filename: 'archive.warc',
+                                  version: 1,
+                                  access: { view: 'world', download: 'world' },
+                                  administrative: { publish: false, sdrPreserve: true, shelve: true } }]
+                   } }
+               ]
+             })
+    end
+
+    it 'sets each file to shelve as it publishes' do
+      job.perform_now
+
+      expect(Sdr::Repository).to have_received(:update) do |args|
+        file = args[:cocina_object].structural.contains.first.structural.contains.first
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: false)
+      end
+    end
+
+    context 'when also remapping resource types' do
+      let(:current_resource_type) { Cocina::Models::FileSetType.file }
+      let(:new_resource_type) { Cocina::Models::FileSetType.object }
+
+      it 'remaps the resources and sets each file to shelve as it publishes' do
+        job.perform_now
+
+        expect(Sdr::Repository).to have_received(:update) do |args|
+          file_set = args[:cocina_object].structural.contains.first
+          expect(file_set.type).to eq(Cocina::Models::FileSetType.object)
+          expect(file_set.structural.contains.first.administrative).to have_attributes(publish: false, shelve: false)
+        end
+      end
+    end
+  end
+
   context 'when no current resource type matches any file sets' do
     let(:current_resource_type) { Cocina::Models::FileSetType.audio }
 

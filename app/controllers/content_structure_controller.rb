@@ -68,9 +68,4 @@ class ContentStructureController < ContentsApplicationController
     verified_content_id = verify_token(@content_token)
     @content = Content.with_structural_associations.find(verified_content_id)
   end
-
-  def fetch_cocina_object(druid:, lock:)
-    cocina_hash = fetch_cocina_hash(druid:, lock:)
-    CocinaSupport.build_from_cocina_hash(cocina_hash)
-  end
 end

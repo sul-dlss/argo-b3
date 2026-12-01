@@ -25,8 +25,20 @@ module CocinaObjectMutators
         new_cocina_props[:structural][:isMemberOf] = cocina_model.collection_druids
 
         update_embargo(new_cocina_props[:access])
+        update_file_shelve(new_cocina_props)
         update_file_access(new_cocina_props)
       end
+    end
+
+    # Changing the content type away from webarchive-binary makes each file's Shelve follow its Publish.
+    def update_file_shelve(new_cocina_props)
+      return if request_object?
+
+      separate_shelve = Contents::SeparateShelve.new(previous_content_type: cocina_object.type,
+                                                     content_type: new_cocina_props[:type])
+      return unless separate_shelve.apply?
+
+      separate_shelve.apply_to_cocina_structural!(new_cocina_props[:structural])
     end
 
     # Updated with the access, since cocina rejects a dark object with files that are not dark.
