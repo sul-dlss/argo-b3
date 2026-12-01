@@ -973,11 +973,25 @@ en:
       mime_types_label: 'MIME types:'
       started: 'Started %{started_at}'
       total_size: 'Total size'
+    file_changes:
+      change_types:
+        added: 'added'
+        deleted: 'deleted'
+        updated: 'updated'
+      download_report: 'Download report'
+      headers:
+        druid: 'Druid'
+        file: 'File'
+        change_type: "What's changing"
+      label: 'File changes'
+      truncated: 'Only %{limit} files are displayed. Download the report to see all file changes.'
     error_details:
       label: 'Error details'
       headers:
         druid: 'Druid'
         error: 'Error'
+    structure_results_tabs:
+      results: 'Results'
     summary:
       label: 'Summary'
       headers:

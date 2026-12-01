@@ -35,6 +35,14 @@ RSpec.describe MultiItemDeposit::StructureJob do
     item_deposit_action.reload
   end
 
+  def recorded_file_changes
+    item_deposit_action.item_deposit_file_changes.order(:filepath).pluck(:filepath, :change_type)
+  end
+
+  def record_stale_file_change
+    create(:item_deposit_file_change, item_deposit_action:, filepath: 'stale.tif', change_type: 'deleted')
+  end
+
   def file_set_summary
     content.reload.content_file_sets.map do |content_file_set|
       [content_file_set.file_set_type, content_file_set.content_files.map(&:filepath)]
@@ -109,6 +117,7 @@ RSpec.describe MultiItemDeposit::StructureJob do
         content_type_structure_errors: ['Resource 1 has more than one TIFF, PNG, or JPEG file.'],
         file_changes: { 'added' => 2, 'deleted' => 0, 'updated' => 0 }
       )
+      expect(recorded_file_changes).to eq([%w[page1.tif added], %w[page2.tif added]])
     end
   end
 
@@ -143,6 +152,29 @@ RSpec.describe MultiItemDeposit::StructureJob do
 
     it 'records the added, deleted, and updated files' do
       expect(perform.file_changes).to eq({ 'added' => 1, 'deleted' => 1, 'updated' => 1 })
+      expect(recorded_file_changes).to eq([%w[old.tif deleted], %w[page1.tif updated], %w[page2.tif added]])
+    end
+
+    context 'when file changes were recorded by an earlier check' do
+      before { record_stale_file_change }
+
+      it 'replaces them' do
+        perform
+
+        expect(recorded_file_changes).to eq([%w[old.tif deleted], %w[page1.tif updated], %w[page2.tif added]])
+      end
+    end
+
+    context 'when the Item is new' do
+      let(:item_deposit_action) do
+        create(:item_deposit_action, multi_item_deposit_action:, druid:, content:, content_type:,
+                                     initial_version: true)
+      end
+
+      it 'records the counts but not the files' do
+        expect(perform.file_changes).to eq({ 'added' => 1, 'deleted' => 1, 'updated' => 1 })
+        expect(recorded_file_changes).to be_empty
+      end
     end
   end
 
@@ -216,6 +248,8 @@ RSpec.describe MultiItemDeposit::StructureJob do
     end
 
     it 'records the errors with their rows in the CSV and does not structure' do
+      record_stale_file_change
+
       perform
 
       expect(item_deposit_action).to have_attributes(
@@ -223,6 +257,7 @@ RSpec.describe MultiItemDeposit::StructureJob do
         content_type_structure_errors: [], content_type_structure_warnings: [], file_changes: {}
       )
       expect(content.reload.content_file_sets).to be_empty
+      expect(recorded_file_changes).to be_empty
     end
   end
 
@@ -375,13 +410,16 @@ RSpec.describe MultiItemDeposit::StructureJob do
       allow(Honeybadger).to receive(:notify)
     end
 
-    it 'records an error' do
+    it 'records an error and no file changes' do
+      record_stale_file_change
+
       expect(perform).to have_attributes(
         structural_csv_errors: [],
         content_type_structure_errors: ['An unexpected error occurred while building the structure. ' \
                                         'Contact SDR support for assistance.'],
         content_type_structure_warnings: [], file_changes: {}
       )
+      expect(recorded_file_changes).to be_empty
       expect(Honeybadger).to have_received(:notify).with(an_instance_of(StandardError))
     end
   end

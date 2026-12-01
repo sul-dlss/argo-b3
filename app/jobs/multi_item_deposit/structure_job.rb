@@ -2,7 +2,8 @@
 
 module MultiItemDeposit
   # Structuring for one Item Deposit: builds the file sets and files of its mutable Content from the structural
-  # metadata CSV (or else a populator), validates the structure for the content type, and records the file changes.
+  # metadata CSV (or else a populator), validates the structure for the content type, and records the file changes
+  # (their counts, and for an existing Item, each file).
   class StructureJob < ApplicationJob
     queue_as :background # A single multi-item deposit can spawn many of these jobs so don't want to block real-time.
 
@@ -19,7 +20,7 @@ module MultiItemDeposit
         structure!
         validate_and_record_changes if item_deposit_action.structural_csv_errors.empty?
       end
-      item_deposit_action.save!
+      save_results!
     rescue StandardError => e
       handle_error(e)
     end
@@ -91,17 +92,40 @@ module MultiItemDeposit
       result = Contents::Validator.call(content:, cocina_object:, content_type:)
       item_deposit_action.assign_attributes(content_type_structure_errors: result.errors,
                                             content_type_structure_warnings: result.warnings,
-                                            file_changes:)
+                                            file_changes: filepaths_by_change_type.transform_values(&:size))
     end
 
-    # Matched by filepath only, so a file in both is counted as updated regardless of whether it changed.
-    def file_changes
-      filepaths = content.content_file_binaries.associated.pluck(:filepath)
-      {
-        'added' => (filepaths - existing_filepaths).size,
-        'deleted' => (existing_filepaths - filepaths).size,
-        'updated' => (filepaths & existing_filepaths).size
-      }
+    # The file changes of an earlier check are replaced, together with the results, so they can't disagree.
+    def save_results!
+      ItemDepositAction.transaction do
+        item_deposit_action.save!
+        item_deposit_action.item_deposit_file_changes.delete_all
+        insert_file_changes
+      end
+    end
+
+    # Each file of a new Item is added, so they aren't listed. Inserted in batches, since an Item may have thousands.
+    def insert_file_changes
+      return if item_deposit_action.initial_version? || !item_deposit_action.structure_built?
+
+      rows = filepaths_by_change_type.flat_map do |change_type, filepaths|
+        filepaths.map { |filepath| { item_deposit_action_id: item_deposit_action.id, filepath:, change_type: } }
+      end
+      # Validations are skipped, as the rows are built here from the structures rather than from user input.
+      rows.each_slice(1000) { |batch| ItemDepositFileChange.insert_all!(batch) } # rubocop:disable Rails/SkipsModelValidations
+    end
+
+    # Matched by filepath only, so a file in both is updated regardless of whether it changed.
+    # @return [Hash{Symbol => Array<String>}] the filepaths for each ItemDepositFileChange change type
+    def filepaths_by_change_type
+      @filepaths_by_change_type ||= begin
+        filepaths = content.content_file_binaries.associated.pluck(:filepath)
+        {
+          added: filepaths - existing_filepaths,
+          deleted: existing_filepaths - filepaths,
+          updated: filepaths & existing_filepaths
+        }
+      end
     end
 
     def existing_filepaths
@@ -130,15 +154,21 @@ module MultiItemDeposit
                              rows.map { |_number, row| row['filename'] }
     end
 
-    # Unsaved changes are discarded, but the errors and warnings so far are kept.
     def handle_error(error)
       Rails.logger.error(error.full_message)
       Honeybadger.notify(error)
+      record_unexpected_error
+    end
+
+    # Unsaved changes are discarded, but the errors and warnings so far are kept. No file changes are listed, since
+    # the structure is discarded.
+    def record_unexpected_error
       structural_csv_errors = item_deposit_action.structural_csv_errors
       content_type_structure_errors = item_deposit_action.content_type_structure_errors + [message(:unexpected)]
       content_type_structure_warnings = item_deposit_action.content_type_structure_warnings
       item_deposit_action.reload.update!(structural_csv_errors:, content_type_structure_errors:,
                                          content_type_structure_warnings:, file_changes: {})
+      item_deposit_action.item_deposit_file_changes.delete_all
     end
 
     def cocina_object

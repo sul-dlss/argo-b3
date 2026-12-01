@@ -8,8 +8,9 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   PER_PAGE = 20
 
   before_action :set_multi_item_deposit_action, only: %i[edit update destroy structural_metadata_csv_template
-                                                         discovery_report structure_report structural_csv]
-  before_action :set_structure_summary, only: %i[edit update]
+                                                         discovery_report structure_report file_changes_report
+                                                         structural_csv]
+  before_action :set_structure_results, only: %i[edit update]
   skip_verify_authorized only: %i[index]
 
   def index
@@ -141,6 +142,20 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
               type: 'text/csv', filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_structure_report.csv"
   end
 
+  # The report of the files that Check files (structuring) determined the deposit will add, delete, or update.
+  def file_changes_report
+    authorize! @multi_item_deposit_action, to: :edit?
+
+    # As for the discovery report, a stale tab may link to it while checking is rerunning.
+    if @multi_item_deposit_action.structuring_completed_at.blank?
+      return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
+    end
+
+    send_data FileChangesReportCsv::Export.as_csv(multi_item_deposit_action: @multi_item_deposit_action),
+              type: 'text/csv',
+              filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_file_changes_report.csv"
+  end
+
   # The structural metadata CSV of the structure built by checking files (structuring), which can be uploaded again.
   def structural_csv
     authorize! @multi_item_deposit_action, to: :edit?
@@ -254,13 +269,14 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
     @multi_item_deposit_action = MultiItemDepositAction.find(params.expect(:id))
   end
 
-  # The structure page shows the totals of the results of checking files once there are results. They are loaded
-  # here so that the summary component renders them without querying.
-  def set_structure_summary
+  # The structure page shows the totals of the results of checking files, and the first file changes, once there are
+  # results. They are loaded here so that the components render them without querying.
+  def set_structure_results
     return unless @multi_item_deposit_action.structure_step? && @multi_item_deposit_action.structuring_completed_at?
 
-    @structure_summary = MultiItemDeposit::StructureResults.new(multi_item_deposit_action: @multi_item_deposit_action)
-                                                           .summary
+    structure_results = MultiItemDeposit::StructureResults.new(multi_item_deposit_action: @multi_item_deposit_action)
+    @structure_summary = structure_results.summary
+    @first_file_changes = structure_results.first_file_changes(limit: MultiItemDeposit::FileChangesComponent::DISPLAY_LIMIT)
   end
 
   # A saved uploaded manifest is used for an upload unless another manifest is provided.

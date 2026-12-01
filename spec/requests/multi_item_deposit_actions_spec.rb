@@ -488,17 +488,42 @@ RSpec.describe 'Multi-item deposit actions' do
         )
       end
 
-      it 'renders the structural metadata download in line with the results heading' do
+      it 'renders the structural metadata download with the results tabs' do
         multi_item_deposit_action.update!(structuring_started_at: 1.minute.ago, structuring_completed_at: Time.current)
         create(:item_deposit_action, multi_item_deposit_action:, content_type_structure_errors: ['An error'])
 
         get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
-        expect(rendered_page).to have_css('.d-flex:has(> h2) a[download]', text: 'Download structural metadata')
+        expect(rendered_page).to have_css('[role="tab"][aria-selected="true"]', exact_text: 'Results')
         expect(rendered_page).to have_link(
           'Download structural metadata',
           href: structural_csv_multi_item_deposit_action_path(multi_item_deposit_action)
         )
+      end
+
+      it 'renders the file changes of the existing Items in the File changes tab' do
+        multi_item_deposit_action.update!(structuring_started_at: 1.minute.ago, structuring_completed_at: Time.current)
+        item_deposit_action = create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567')
+        create(:item_deposit_file_change, item_deposit_action:, filepath: 'page1.tif', change_type: 'updated')
+
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_css('[role="tab"]', exact_text: 'File changes')
+        expect(rendered_page).to have_css('#file-changes-pane table[aria-label="File changes"] tr',
+                                          text: /bc123df4567.*page1\.tif\s+updated/m)
+        expect(rendered_page).to have_link(
+          'Download report', href: file_changes_report_multi_item_deposit_action_path(multi_item_deposit_action)
+        )
+      end
+
+      it 'does not render the File changes tab when there are no file changes' do
+        multi_item_deposit_action.update!(structuring_started_at: 1.minute.ago, structuring_completed_at: Time.current)
+        create(:item_deposit_action, multi_item_deposit_action:, initial_version: true)
+
+        get edit_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(rendered_page).to have_css('[role="tab"]', exact_text: 'Results')
+        expect(rendered_page).to have_no_css('[role="tab"]', exact_text: 'File changes')
       end
 
       it 'renders the no errors alert when structuring found only warnings' do
@@ -1735,6 +1760,55 @@ RSpec.describe 'Multi-item deposit actions' do
 
       it 'denies access' do
         get deposit_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to redirect_to(root_path)
+      end
+    end
+  end
+
+  describe 'file_changes_report' do
+    let(:multi_item_deposit_action) do
+      create(:multi_item_deposit_action, user: owner, step: 'structure', structuring_completed_at: Time.current)
+    end
+
+    before do
+      item_deposit_action = create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567')
+      create(:item_deposit_file_change, item_deposit_action:, filepath: 'folder1/page1.tif', change_type: 'deleted')
+    end
+
+    context 'when the multi-item deposit action belongs to the user' do
+      let(:owner) { user }
+
+      it 'downloads the report of the file changes' do
+        get file_changes_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq('text/csv')
+        filename = "multi_item_deposit_#{multi_item_deposit_action.id}_file_changes_report.csv"
+        expect(response.headers['Content-Disposition']).to include("attachment; filename=\"#{filename}\"")
+        expect(response.body).to eq("Druid,File,What's changing\nbc123df4567,folder1/page1.tif,deleted\n")
+      end
+    end
+
+    context 'when checking files has not completed' do
+      let(:owner) { user }
+      let(:multi_item_deposit_action) do
+        create(:multi_item_deposit_action, user: owner, step: 'structure', structuring_state: 'structuring',
+                                           structuring_completed_at: nil)
+      end
+
+      it 'redirects to the Multi-Item Deposit' do
+        get file_changes_report_multi_item_deposit_action_path(multi_item_deposit_action)
+
+        expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
+      end
+    end
+
+    context 'when the multi-item deposit action belongs to another user' do
+      let(:owner) { create(:user) }
+
+      it 'denies access' do
+        get file_changes_report_multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to redirect_to(root_path)
       end

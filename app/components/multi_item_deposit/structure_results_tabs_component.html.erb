@@ -1,0 +1,28 @@
+<%# structure-results-tabs puts the structural metadata download at the end of the tab row on wider screens. %>
+<div class="structure-results-tabs mb-4">
+  <%= render SdrViewComponents::Elements::Tabs::TabListComponent.new(classes: 'border-bottom', content_classes: 'mt-3', variant: :underline) do |tab_list| %>
+    <% tab_list.with_tab(id: 'structure-results-tab', pane_id: 'structure-results-pane', label: t('multi_item_deposit.structure_results_tabs.results'), active: true) %>
+    <% if file_changes? %>
+      <% tab_list.with_tab(id: 'file-changes-tab', pane_id: 'file-changes-pane', label: t('multi_item_deposit.file_changes.label')) %>
+    <% end %>
+
+    <% tab_list.with_header do %>
+      <div class="structure-results-tabs-download">
+        <%= link_to structural_csv_path, download: true do %>
+          <%= helpers.download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('edit.multi_item_deposits.edit.structure_results.download_structural_metadata') %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= tab_list.with_pane(id: 'structure-results-pane', tab_id: 'structure-results-tab', active: true) do %>
+      <%= render MultiItemDeposit::StructureSummaryComponent.new(multi_item_deposit_action:, summary:) %>
+      <%= render MultiItemDeposit::SummaryTableComponent.new(multi_item_deposit_action:) %>
+    <% end %>
+
+    <% if file_changes? %>
+      <%= tab_list.with_pane(id: 'file-changes-pane', tab_id: 'file-changes-tab') do %>
+        <%= render MultiItemDeposit::FileChangesComponent.new(multi_item_deposit_action:, first_file_changes:) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
