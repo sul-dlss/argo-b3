@@ -33,6 +33,14 @@ RSpec.describe Search::CompositeFacetLabels do
     end
   end
 
+  context 'when composite facet values are excluded' do
+    let(:search_form) { ResultsSearchForm.new(collection_druids_exclude: [collection_druid]) }
+
+    it 'returns the labels of the excluded values' do
+      expect(described_class.call(search_form:)).to eq(collection_druid => 'David Rumsey Map Collection')
+    end
+  end
+
   context 'when no composite facets are selected' do
     let(:search_form) { ResultsSearchForm.new }
 

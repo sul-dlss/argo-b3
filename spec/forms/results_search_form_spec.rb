@@ -205,10 +205,10 @@ RSpec.describe ResultsSearchForm do
     end
 
     context 'when multiple values are set for an ANDed facet' do
-      subject(:form) { described_class.new(genres: %w[maps poetry]) }
+      subject(:form) { described_class.new(dates: %w[2001 2002]) }
 
       it 'returns a separate current filter for each value' do
-        expect(form.current_filters).to eq([['genres', ['maps']], ['genres', ['poetry']]])
+        expect(form.current_filters).to eq([['dates', ['2001']], ['dates', ['2002']]])
       end
     end
 

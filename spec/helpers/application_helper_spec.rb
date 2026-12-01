@@ -3,6 +3,12 @@
 require 'rails_helper'
 
 RSpec.describe ApplicationHelper do
+  describe '#facet_label' do
+    it 'labels an exclude form field after its facet' do
+      expect(helper.facet_label(:collection_druids_exclude)).to eq('Collection exclude')
+    end
+  end
+
   describe '#facet_plural_label' do
     it 'pluralizes a configured label' do
       expect(helper.facet_plural_label(:mimetypes)).to eq('MIME types')

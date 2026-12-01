@@ -7,6 +7,11 @@ module Search
       ALL.find { |config| config.form_field == form_field.to_sym }
     end
 
+    # @return [Config, nil] the facet that excludes values with the form field (see Config#exclude_form_field)
+    def self.find_config_by_exclude_form_field(form_field)
+      ALL.find { |config| config.exclude_form_field == form_field.to_sym }
+    end
+
     def self.missing_value?(value)
       value == MISSING_VALUE
     end
@@ -103,7 +108,10 @@ module Search
       field: Search::Fields::ACCESS_RIGHTS,
       exclude_form_field: :access_rights_exclude,
       limit: 50,
-      alpha_sort: true
+      alpha_sort: true,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :access_rights_operator
     )
 
     # Facets and filters on the druid (a title is not a unique identifier), but displays the title
@@ -118,7 +126,10 @@ module Search
       facet_resource: :admin_policy_facets,
       facet_index: true,
       facet_search: true,
-      alpha_sort: true
+      alpha_sort: true,
+      exclude_form_field: :admin_policy_druids_exclude,
+      checkbox: true,
+      operator: :or
     )
 
     # A filter only, not shown as a facet: used for links from the agreement show page to its APOs.
@@ -139,7 +150,11 @@ module Search
       facet_resource: :collection_facets,
       facet_index: true,
       facet_search: true,
-      alpha_sort: true
+      alpha_sort: true,
+      exclude_form_field: :collection_druids_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :collection_druids_operator
     )
 
     CONTENT_TYPES = Config.with_defaults(
@@ -148,7 +163,8 @@ module Search
       field: Search::Fields::CONTENT_TYPES,
       limit: 25,
       checkbox: true,
-      operator: :or
+      operator: :or,
+      exclude_form_field: :content_types_exclude
     )
 
     DATES = Config.with_defaults(
@@ -159,7 +175,8 @@ module Search
       limit: 25,
       facet_resource: :date_facets,
       facet_index: true,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :dates_exclude
     )
 
     FILE_ROLES = Config.with_defaults(
@@ -168,7 +185,9 @@ module Search
       field: Search::Fields::FILE_ROLES,
       limit: 20,
       checkbox: true,
-      operator: :or
+      operator: :or,
+      exclude_form_field: :file_roles_exclude,
+      operator_form_field: :file_roles_operator
     )
 
     GENRES = Config.with_defaults(
@@ -179,7 +198,11 @@ module Search
       facet_resource: :genre_facets,
       facet_index: true,
       facet_search: true,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :genres_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :genres_operator
     )
 
     EARLIEST_ACCESSIONED_DATE = Config.with_defaults(
@@ -309,14 +332,20 @@ module Search
       composite_facet_field: Search::Fields::LICENSE_LABEL_URI,
       limit: 50,
       alpha_sort: true,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :licenses_exclude,
+      checkbox: true,
+      operator: :or
     )
 
     METADATA_SOURCES = Config.with_defaults(
       form_field: :metadata_sources,
       loading: :secondary,
       field: Search::Fields::METADATA_SOURCE,
-      limit: 2
+      limit: 2,
+      exclude_form_field: :metadata_sources_exclude,
+      checkbox: true,
+      operator: :or
     )
 
     MIMETYPES = Config.with_defaults(
@@ -326,7 +355,11 @@ module Search
       limit: 10,
       facet_resource: :mimetype_facets,
       facet_index: true,
-      facet_search: true
+      facet_search: true,
+      exclude_form_field: :mimetypes_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :mimetypes_operator
     )
 
     MODS_RESOURCE_TYPES = Config.with_defaults(
@@ -334,7 +367,11 @@ module Search
       loading: :secondary,
       field: Search::Fields::MODS_RESOURCE_TYPES,
       limit: 100,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :mods_resource_types_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :mods_resource_types_operator
     )
 
     OBJECT_TYPES = Config.with_defaults(
@@ -342,7 +379,8 @@ module Search
       loading: :primary,
       field: Search::Fields::OBJECT_TYPES,
       checkbox: true,
-      operator: :or
+      operator: :or,
+      exclude_form_field: :object_types_exclude
     )
 
     PROCESSING_STATUSES = Config.with_defaults(
@@ -351,7 +389,8 @@ module Search
       field: Search::Fields::PROCESSING_STATUS,
       limit: 10,
       checkbox: true,
-      operator: :or
+      operator: :or,
+      exclude_form_field: :processing_statuses_exclude
     )
 
     PROJECTS = Config.with_defaults(
@@ -375,7 +414,11 @@ module Search
       facet_resource: :region_facets,
       facet_index: true,
       facet_search: true,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :regions_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :regions_operator
     )
 
     REGISTERED_DATE = Config.with_defaults(
@@ -414,7 +457,11 @@ module Search
       limit: 25,
       facet_resource: :ticket_facets,
       facet_index: true,
-      facet_search: true
+      facet_search: true,
+      exclude_form_field: :tickets_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :tickets_operator
     )
 
     TOPICS = Config.with_defaults(
@@ -425,7 +472,11 @@ module Search
       facet_resource: :topic_facets,
       facet_index: true,
       facet_search: true,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :topics_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :topics_operator
     )
 
     RELEASED_TO_EARTHWORKS = Config.with_defaults(
@@ -482,7 +533,11 @@ module Search
       field: Search::Fields::FORMATS,
       limit: 100,
       alpha_sort: true,
-      missing_value: true
+      missing_value: true,
+      exclude_form_field: :formats_exclude,
+      checkbox: true,
+      operator: :or,
+      operator_form_field: :formats_operator
     )
 
     VERSIONS = Config.with_defaults(
@@ -490,7 +545,10 @@ module Search
       loading: :secondary,
       field: Search::Fields::VERSION,
       limit: 100,
-      alpha_sort: true
+      alpha_sort: true,
+      exclude_form_field: :versions_exclude,
+      checkbox: true,
+      operator: :or
     )
 
     WORKFLOWS = Config.with_defaults(

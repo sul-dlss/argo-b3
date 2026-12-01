@@ -12,6 +12,9 @@ module ApplicationHelper
   end
 
   def facet_label(form_field)
+    exclude_facet_config = Search::Facets.find_config_by_exclude_form_field(form_field)
+    return "#{facet_label(exclude_facet_config.form_field)} exclude" if exclude_facet_config
+
     I18n.t("search.facets.#{form_field}", default: form_field.to_s.humanize.singularize)
   end
 
