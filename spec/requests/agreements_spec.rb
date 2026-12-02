@@ -23,6 +23,10 @@ RSpec.describe 'Agreements' do
       expect(page).to have_button('Register and add files')
       expect(page).to have_button('Register only')
       expect(page).to have_no_field('agreement[content_type]')
+      expect(page).to have_text(
+        'Choose "Register and add files" to proceed with your deposit. If you\'re not ready to deposit your ' \
+        'agreement, choose "Register only" to return to it later.'
+      )
     end
   end
 
