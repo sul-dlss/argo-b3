@@ -60,7 +60,7 @@ class AposController < ApplicationController
 
   # The saved title is shown, so that it is not replaced by an invalid submitted title.
   def set_edit_view
-    @title = Cocina::Models::Builders::TitleBuilder.build(@cocina_object.description.title)
+    @title = CocinaSupport.title(@cocina_object)
     set_agreement_options(current_agreement_druid: @cocina_object.administrative.hasAgreement)
   end
 
