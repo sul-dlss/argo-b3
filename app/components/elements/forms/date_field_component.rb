@@ -11,20 +11,27 @@ module Elements
 
       # Design standard deviation: FORM-5. The format is in the label, not help text, so the field's label
       # lines up with others in a row (e.g., the events filter).
-      def initialize(label_text:, **)
+      # @param picker [Boolean] whether the field gets the calendar (prototype: Date from is plain text)
+      def initialize(label_text:, picker: true, **)
+        @picker = picker
         super(label_text: "#{label_text} (#{FORMAT})", **)
       end
 
       def container_args
+        return super unless @picker
+
         super.merge(data: { controller: 'date-picker', date_picker_format_value: FORMAT })
       end
 
       def input_args
-        super.merge(pattern: PATTERN, autocomplete: 'off', data: { date_picker_target: 'input' })
+        args = super.merge(pattern: PATTERN, autocomplete: 'off')
+        @picker ? args.merge(data: { date_picker_target: 'input' }) : args
       end
 
       # ICON-1: the calendar button shows a Bootstrap Icon rather than the picker's own.
       def before_render
+        return unless @picker
+
         with_additional_container_content do
           tag.template(helpers.icon(icon_classes: %w[bi bi-calendar3]), data: { date_picker_target: 'icon' })
         end
