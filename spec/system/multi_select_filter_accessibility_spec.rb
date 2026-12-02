@@ -24,7 +24,10 @@ RSpec.describe 'Multi-select filter accessibility' do
       .to include(properties: include(multiselectable: true))
 
     # The highlighted option is announced with its selection, not as selected because it is highlighted.
-    find(input_selector).send_keys('Process', :enter)
+    find(input_selector).send_keys('Process')
+    # Tom Select refreshes the options shortly after typing.
+    expect(page).to have_css('#bulk_actions_filter_statuses-ts-dropdown .option.active', text: 'Processing')
+    find(input_selector).send_keys(:enter)
     expect(page).to have_css('#bulk_actions_filter_statuses-count', text: '3 of 4 selected')
     expect(accessibility_node('#bulk_actions_filter_statuses-ts-dropdown .option.active'))
       .to include(role: 'option', name: 'Processing', properties: include(selected: false))
@@ -39,9 +42,12 @@ RSpec.describe 'Multi-select filter accessibility' do
     visit bulk_actions_path
     total = BulkActions::FilterForm.all_action_types.size
 
-    # Select all is listed first, so it is highlighted when the dropdown opens.
+    # Nothing is highlighted when the dropdown opens, and Select all, listed first, is highlighted by Down.
     find_by_id('bulk_actions_filter_action_types-ts-control').click
     select_all_selector = '#bulk_actions_filter_action_types-ts-dropdown .option.active'
+    expect(page).to have_css('#bulk_actions_filter_action_types-ts-dropdown .option', text: 'Select all')
+    expect(page).to have_no_css(select_all_selector)
+    find_by_id('bulk_actions_filter_action_types-ts-control').send_keys(:down)
     expect(page).to have_css(select_all_selector, text: 'Select all')
     expect(accessibility_node(select_all_selector))
       .to include(role: 'option', name: 'Select all', properties: include(selected: true))
@@ -54,6 +60,14 @@ RSpec.describe 'Multi-select filter accessibility' do
 
     find_by_id('bulk_actions_filter_action_types-ts-control').send_keys(:enter)
     expect(page).to have_css('#bulk_actions_filter_action_types-count', text: "#{total} of #{total} selected")
+
+    # Tabbing in highlights nothing, so the first Down highlights Select all rather than moving past it.
+    find_by_id('bulk_actions_filter_user_ids-ts-control').click
+    find_by_id('bulk_actions_filter_user_ids-ts-control').send_keys(:tab)
+    expect(page).to have_css('#bulk_actions_filter_action_types-ts-control:focus')
+    expect(page).to have_no_css('#bulk_actions_filter_action_types-ts-dropdown .option.active')
+    find_by_id('bulk_actions_filter_action_types-ts-control').send_keys(:down)
+    expect(page).to have_css(select_all_selector, text: 'Select all')
 
     # Typing to filter hides Select all.
     find_by_id('bulk_actions_filter_action_types-ts-control').send_keys('Sel')

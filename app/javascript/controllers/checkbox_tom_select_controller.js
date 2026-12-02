@@ -39,6 +39,7 @@ export default class extends Controller {
     })
 
     if (this.selectAllValue) this.addSelectAll()
+    this.highlightFirstOptionOnArrowDown()
     this.exposeSelection()
     this.buildFooter()
     this.tomSelect.on('change', this.updateCount)
@@ -60,6 +61,31 @@ export default class extends Controller {
         this.tomSelect.setValue(this.values())
       }
       this.tomSelect.refreshOptions(false)
+    })
+  }
+
+  // Tom Select opens the dropdown on focus with the first option highlighted, so Down moved past it unannounced.
+  // Instead, nothing is highlighted from when focus arrives until a key is pressed, and Down highlights the first
+  // option. Typing still highlights the first match.
+  highlightFirstOptionOnArrowDown () {
+    this.tomSelect.hook('before', 'onFocus', () => {
+      if (!this.tomSelect.isFocused) this.awaitingKey = true
+    })
+    this.tomSelect.hook('after', 'refreshOptions', () => {
+      if (this.awaitingKey && !this.tomSelect.inputValue()) this.tomSelect.clearActiveOption()
+    })
+
+    const onKeyDown = this.tomSelect.onKeyDown
+    this.tomSelect.hook('instead', 'onKeyDown', (event) => {
+      if (['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return onKeyDown.call(this.tomSelect, event)
+
+      this.awaitingKey = false
+      if (event.key === 'ArrowDown' && this.tomSelect.isOpen && !this.tomSelect.activeOption) {
+        event.preventDefault()
+        this.tomSelect.setActiveOption(this.tomSelect.selectable()[0])
+        return
+      }
+      return onKeyDown.call(this.tomSelect, event)
     })
   }
 
