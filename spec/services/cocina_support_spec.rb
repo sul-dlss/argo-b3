@@ -170,6 +170,35 @@ RSpec.describe CocinaSupport do
     it 'returns the title of an APO' do
       expect(described_class.title(build(:admin_policy, title: 'My APO'))).to eq 'My APO'
     end
+
+    context 'when the title is grouped' do
+      let(:cocina_object) do
+        object = build(:dro, id: 'druid:bc123df4567')
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]))
+      end
+
+      it 'returns nil' do
+        expect(described_class.title(cocina_object)).to be_nil
+      end
+    end
+
+    context 'when the title is grouped and has a FOLIO part label' do
+      let(:cocina_object) do
+        object = build(:dro, id: 'druid:bc123df4567')
+        catalog_link = { catalog: 'folio', catalogRecordId: 'in1234', refresh: true, partLabel: 'Vol. 1', sortKey: '1' }
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]),
+                   identification: object.identification.new(catalogLinks: [catalog_link]))
+      end
+
+      before do
+        allow(Honeybadger).to receive(:notify)
+      end
+
+      it 'returns nil and notifies Honeybadger' do
+        expect(described_class.title(cocina_object)).to be_nil
+        expect(Honeybadger).to have_received(:notify).with(NoMethodError, context: { druid: 'druid:bc123df4567' })
+      end
+    end
   end
 
   describe '.folio_refresh_catalog_record_id' do

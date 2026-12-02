@@ -4,7 +4,7 @@ require 'rails_helper'
 
 RSpec.describe 'Contents' do
   let(:druid) { 'druid:bc123df4567' }
-  let(:cocina_object) { build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.book) }
+  let(:cocina_object) { build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.book, title: 'Maps & charts') }
   let(:updated_cocina_object) { cocina_object.new(lock: 'updated-lock') }
   let!(:content) { create(:content, :mutable, druid:, lock: cocina_object.lock) }
   let(:user) { create(:user) }
@@ -18,8 +18,7 @@ RSpec.describe 'Contents' do
   let(:opened_cocina_object) { cocina_object.new(version: 2, lock: 'opened-lock') }
 
   before do
-    allow(Sdr::Repository).to receive_messages(find: cocina_object, update: updated_cocina_object,
-                                               find_solr: build(:solr_item, druid:))
+    allow(Sdr::Repository).to receive_messages(find: cocina_object, update: updated_cocina_object)
     allow(Sdr::VersionService).to receive_messages(new: version_service, open: opened_cocina_object)
     allow(StageFilesJob).to receive(:perform_later)
     allow(Sdr::PurgeService).to receive(:purgeable?).and_return(true)
@@ -147,8 +146,6 @@ RSpec.describe 'Contents' do
     end
 
     it 'names the page for adding files before the first version is deposited' do
-      allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, druid:, title: 'Maps & charts'))
-
       get edit_content_path(druid)
 
       page = Capybara.string(response.body)
@@ -156,12 +153,41 @@ RSpec.describe 'Contents' do
       expect(page).to have_css('h1', exact_text: 'Add files and deposit')
     end
 
+    context 'with a grouped title' do
+      let(:cocina_object) do
+        object = super()
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]))
+      end
+
+      it 'renders the files page without an object title' do
+        get edit_content_path(druid)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_title('Add files and deposit | Argo B3', exact: true)
+        expect(page).to have_no_css('p', exact_text: '[]')
+      end
+    end
+
+    context 'with a grouped title and a FOLIO part label' do
+      let(:cocina_object) do
+        object = super()
+        catalog_link = { catalog: 'folio', catalogRecordId: 'in1234', refresh: true, partLabel: 'Vol. 1', sortKey: '1' }
+        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]),
+                   identification: object.identification.new(catalogLinks: [catalog_link]))
+      end
+
+      it 'renders the files page without a formatted object title' do
+        get edit_content_path(druid)
+
+        expect(response).to have_http_status(:ok)
+        expect(Capybara.string(response.body)).to have_title('Add files and deposit | Argo B3', exact: true)
+      end
+    end
+
     context 'when the first version has been deposited' do
       let(:version) { 2 }
 
       it 'names the page for editing files' do
-        allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, druid:, title: 'Maps & charts'))
-
         get edit_content_path(druid)
 
         page = Capybara.string(response.body)
@@ -245,7 +271,6 @@ RSpec.describe 'Contents' do
       let(:cocina_object) { build(:agreement_with_metadata, id: druid) }
 
       before do
-        allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, :agreement, druid:))
         content.update!(step: 'deposit')
       end
 
@@ -446,10 +471,6 @@ RSpec.describe 'Contents' do
 
     context 'when an agreement' do
       let(:cocina_object) { build(:agreement_with_metadata, id: druid) }
-
-      before do
-        allow(Sdr::Repository).to receive(:find_solr).and_return(build(:solr_item, :agreement, druid:))
-      end
 
       it 'opens on the add and edit files step, without an item details step' do
         get edit_content_path(druid)

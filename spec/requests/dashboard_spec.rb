@@ -337,26 +337,26 @@ RSpec.describe 'Dashboard' do
   describe 'POST /go_to_druid' do
     before do
       sign_in(user)
-      allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return({})
+      allow(Sdr::Repository).to receive(:lock).with(druid:).and_return('abc123')
     end
 
     it 'redirects to the object when given a prefixed druid' do
       post go_to_druid_path, params: { go_to_druid: { druid: } }
 
       expect(response).to redirect_to(object_path(druid))
-      expect(Sdr::Repository).to have_received(:find_solr).with(druid:)
+      expect(Sdr::Repository).to have_received(:lock).with(druid:)
     end
 
     it 'redirects to the object when given an unprefixed druid' do
       post go_to_druid_path, params: { go_to_druid: { druid: 'bc123df4567' } }
 
       expect(response).to redirect_to(object_path(druid))
-      expect(Sdr::Repository).to have_received(:find_solr).with(druid:)
+      expect(Sdr::Repository).to have_received(:lock).with(druid:)
     end
 
     context 'when the druid does not exist' do
       before do
-        allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_raise(Sdr::Repository::NotFoundResponse)
+        allow(Sdr::Repository).to receive(:lock).with(druid:).and_raise(Sdr::Repository::NotFoundResponse)
       end
 
       it 'renders a validation error' do
@@ -373,7 +373,7 @@ RSpec.describe 'Dashboard' do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include('is not a valid druid')
-        expect(Sdr::Repository).not_to have_received(:find_solr)
+        expect(Sdr::Repository).not_to have_received(:lock)
       end
     end
   end
