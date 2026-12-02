@@ -128,10 +128,11 @@ module MultiItemDeposit
       end
     end
 
+    # Once each, since neither DSA nor cocina rejects a structure that lists a filename more than once.
     def existing_filepaths
       @existing_filepaths ||= Array(cocina_object.structural&.contains).flat_map do |file_set|
         Array(file_set.structural&.contains).map(&:filename)
-      end
+      end.uniq
     end
 
     # Rows keep their line numbers in the whole CSV, so that errors refer to the user's spreadsheet.

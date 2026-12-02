@@ -127,17 +127,17 @@ RSpec.describe MultiItemDeposit::StructureJob do
         .new(access:, structural: { contains: [file_set('page1.tif'), file_set('old.tif')] })
     end
 
-    def file_set(filename)
+    def file_set(filename, id: filename)
       {
         type: Cocina::Models::FileSetType.page,
-        externalIdentifier: "#{druid}_#{filename}",
+        externalIdentifier: "#{druid}_#{id}",
         label: filename,
         version: 1,
         structural: {
           contains: [
             {
               type: Cocina::Models::ObjectType.file,
-              externalIdentifier: "#{druid}_#{filename}_file",
+              externalIdentifier: "#{druid}_#{id}_file",
               label: filename,
               filename:,
               version: 1,
@@ -161,6 +161,22 @@ RSpec.describe MultiItemDeposit::StructureJob do
       it 'replaces them' do
         perform
 
+        expect(recorded_file_changes).to eq([%w[old.tif deleted], %w[page1.tif updated], %w[page2.tif added]])
+      end
+    end
+
+    context 'when the structure lists a filename more than once' do
+      let(:cocina_object) do
+        build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.book)
+          .new(access:, structural: { contains: [file_set('page1.tif'), file_set('old.tif'),
+                                                 file_set('old.tif', id: 'old.tif_2')] })
+      end
+
+      it 'records the file once' do
+        perform
+
+        expect(item_deposit_action.structure_errors).to be_empty
+        expect(item_deposit_action.file_changes).to eq({ 'added' => 1, 'deleted' => 1, 'updated' => 1 })
         expect(recorded_file_changes).to eq([%w[old.tif deleted], %w[page1.tif updated], %w[page2.tif added]])
       end
     end
