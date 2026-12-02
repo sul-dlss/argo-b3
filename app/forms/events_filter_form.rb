@@ -29,7 +29,7 @@ class EventsFilterForm < ApplicationForm
     ocr_success
   ].freeze
 
-  # from and to are the values of datetime-local inputs (e.g., "2026-10-06T10:00"), in Pacific time.
+  # from and to are dates (e.g., "2026-10-06") in Pacific time; both days are included.
   attribute :from, :string
   attribute :to, :string
   attribute :event_types, array: true, default: []
@@ -61,21 +61,21 @@ class EventsFilterForm < ApplicationForm
 
   # @return [ActiveSupport::TimeWithZone,nil] only events created at or after this time (inclusive)
   def from_time
-    parse_time(from)
+    parse_date(from)&.in_time_zone(Constants::TIME_ZONE)
   end
 
-  # @return [ActiveSupport::TimeWithZone,nil] only events created before this time (exclusive)
+  # @return [ActiveSupport::TimeWithZone,nil] only events created before this time (exclusive): the day after to
   def to_time
-    parse_time(to)
+    parse_date(to)&.next_day&.in_time_zone(Constants::TIME_ZONE)
   end
 
   private
 
-  def parse_time(value)
+  def parse_date(value)
     return if value.blank?
 
-    Time.find_zone(Constants::TIME_ZONE).parse(value)
-  rescue ArgumentError
+    Date.strptime(value.strip, '%Y-%m-%d')
+  rescue Date::Error
     nil
   end
 end
