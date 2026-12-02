@@ -56,7 +56,7 @@
         <%= render SdrViewComponents::Elements::Navigation::DropdownLinkComponent.new(label: t('reports.title'), link: report_path) %>
       <% end %>
       <% dropdown.with_item do %>
-        <%= render SdrViewComponents::Elements::Navigation::DropdownLinkComponent.new(label: 'Aggregate report', link: '#', disabled: true) %>
+        <%= render SdrViewComponents::Elements::Navigation::DropdownLinkComponent.new(label: t('aggregate_reports.title'), link: aggregate_report_path) %>
       <% end %>
     <% end %>
 

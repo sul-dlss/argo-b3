@@ -1,0 +1,7 @@
+<%= turbo_frame_tag @section.frame_id do %>
+  <% if @totals %>
+    <%= render AggregateReports::TotalsComponent.new(totals: @totals) %>
+  <% else %>
+    <%= render AggregateReports::ValuesTableComponent.new(section: @section, rows: @rows) %>
+  <% end %>
+<% end %>
