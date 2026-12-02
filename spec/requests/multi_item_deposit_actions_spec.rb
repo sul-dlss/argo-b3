@@ -187,8 +187,8 @@ RSpec.describe 'Multi-item deposit actions' do
         # The Item Deposit whose object is not in Solr is counted as in progress.
         boxes = rendered_page.all('#deposit-status-counts [role="status"]')
         expect(boxes.map { |box| [box.find('h3').text.strip, box.find('p').text.strip] })
-          .to eq([['Number of items', '3'], ['Number in progress', '1'], ['Number with errors', '0'],
-                  ['Number not deposited', '1'], ['Number complete', '1']])
+          .to eq([['Total items', '3'], ['Items in progress', '1'], ['Items with errors', '0'],
+                  ['Items not deposited', '1'], ['Items complete', '1']])
 
         expect(rendered_page).to have_css('table#settings-table caption h2', text: 'Settings')
         expect(rendered_page).to have_css('table#settings-table tr', text: 'Number of items 3', normalize_ws: true)
@@ -221,7 +221,7 @@ RSpec.describe 'Multi-item deposit actions' do
           expect(rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
             .to eq([['bc123df4567', 'Initiating deposit...'], ['cd234fg5678', 'Initiating deposit...']])
           expect(rendered_page).to have_css('#deposit-status-counts [role="status"]',
-                                            text: 'Number in progress 3', normalize_ws: true)
+                                            text: 'Items in progress 3', normalize_ws: true)
         end
       end
     end
@@ -338,7 +338,7 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(rendered_page).to have_link(
           'Download report', href: discovery_report_multi_item_deposit_action_path(multi_item_deposit_action)
         )
-        expect(rendered_page).to have_css('.card.text-danger', text: 'Number with errors')
+        expect(rendered_page).to have_css('.card.text-danger', text: 'Items with errors')
         expect(rendered_page).to have_no_css('.alert-success')
         expect(rendered_page).to have_css('.alert-danger', text: 'We found errors with the manifest.')
         expect(rendered_page).to have_css(
@@ -481,7 +481,7 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(rendered_page).to have_css('h2', text: 'Results of checking files')
         expect(fields_after('Results of checking files')).to be_empty
         expect(rendered_page).to have_css('h3', text: 'Summary')
-        expect(rendered_page).to have_css('.card', text: 'Number with errors')
+        expect(rendered_page).to have_css('.card', text: 'Items with errors')
         expect(rendered_page).to have_css('table[aria-label="Summary"] td', text: 'bc123df4567')
         expect(rendered_page).to have_link(
           'Download report', href: structure_report_multi_item_deposit_action_path(multi_item_deposit_action), count: 1
@@ -1241,7 +1241,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(rendered_page).to have_css('h3', text: 'Summary')
-        expect(rendered_page).to have_css('.card', text: 'Number of items') do |box|
+        expect(rendered_page).to have_css('.card', text: 'Total items') do |box|
           box.has_css?('.card-text p', exact_text: '0')
         end
       end

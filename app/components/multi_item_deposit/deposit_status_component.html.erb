@@ -11,7 +11,7 @@
 <div class="object-type-multi-item-deposit mb-5">
   <%= render Show::CompactBoxRowComponent.new(id: 'deposit-status-counts') do %>
     <% boxes.each do |box| %>
-      <%# Each box is its own live region, so a refresh announces only the boxes whose counts changed, heading and count together (e.g., "Number complete 38"). %>
+      <%# Each box is its own live region, so a refresh announces only the boxes whose counts changed, heading and count together (e.g., "Items complete 38"). %>
       <div class="show-box" role="status" aria-atomic="true">
         <%= render Show::CompactBoxComponent.new(heading: box[:heading], heading_level: :h3, classes: box[:classes]) do %>
           <p class="mb-0 fs-4"><%= helpers.number_with_delimiter(box[:count]) %></p>
