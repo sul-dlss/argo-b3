@@ -178,3 +178,4 @@ All pages, including staff-only and form pages, MUST conform to WCAG 2.2 level A
 - **COPY-6 SHOULD** Address the user as "you", in plain language. Help text and messages are full sentences ending in a period.
 - **COPY-7 MUST** Error messages say what went wrong and how to fix it.
 - **COPY-8 MUST** Format dates with `format_datetime` (see `CODING_STANDARDS.md`), counts with `number_with_delimiter`, and file sizes with `number_to_human_size`.
+- **COPY-9 MUST** When copy names a control (a button, link, tab, checkbox, or option), quote its label exactly as shown, in straight double quotes (e.g., Choose "Register only" to return to it later.).
