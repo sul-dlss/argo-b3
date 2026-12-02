@@ -20,6 +20,15 @@ RSpec.describe 'Items' do
                                                                       editable: true)
     end
 
+    it 'names the register buttons in double quotes in the help text' do
+      get '/items/new'
+
+      expect(Capybara.string(response.body)).to have_text(
+        'Choose "Register and add files" to proceed with your deposit. If you\'re not ready to deposit your item, ' \
+        'choose "Register only" to return to it later.'
+      )
+    end
+
     it 'cancels to the referring page' do
       get '/items/new', headers: { 'HTTP_REFERER' => 'http://www.example.com/search?q=maps' }
 

@@ -231,8 +231,8 @@ en:
         deposit:
           label: "Register"
           help_text: >-
-            Complete registration of your agreement. Choose 'Register and add files' to proceed with your deposit. If
-            you're not ready to deposit your agreement, choose 'Register only' to return to it later.
+            Complete registration of your agreement. Choose "Register and add files" to proceed with your deposit. If
+            you're not ready to deposit your agreement, choose "Register only" to return to it later.
         details:
           label: "Agreement details"
         tags:
@@ -598,8 +598,8 @@ en:
         deposit:
           label: "Register"
           help_text: >-
-            Complete registration of your item. Choose 'Register and add files' to proceed with your deposit. If you're not
-            ready to deposit your item, choose 'Register only' to return to it later.
+            Complete registration of your item. Choose "Register and add files" to proceed with your deposit. If you're not
+            ready to deposit your item, choose "Register only" to return to it later.
         description:
           label: "Description"
         details:
