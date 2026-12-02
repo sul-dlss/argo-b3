@@ -43,13 +43,14 @@ RSpec.describe MultiItemDeposit::StructureResultsTabsComponent, type: :component
     expect(file_changes_pane).to have_css('table[aria-label="File changes"] td', text: 'page1.tif')
   end
 
-  it 'renders a link to download the structural metadata' do
+  it 'renders a link to download the structural metadata on its own row, before the tabs' do
     render_inline(component)
 
     expect(page).to have_link(
       'Download structural metadata',
       href: "/multi_item_deposit_actions/#{multi_item_deposit_action.id}/structural_csv"
     )
+    expect(page).to have_xpath('//a[normalize-space()="Download structural metadata"]/following::*[@role="tablist"]')
   end
 
   context 'when there are no file changes' do

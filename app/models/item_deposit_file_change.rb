@@ -6,6 +6,5 @@
 class ItemDepositFileChange < ApplicationRecord
   belongs_to :item_deposit_action
 
-  # The database also checks these values, since they are recorded with insert_all!.
   enum :change_type, { added: 'added', deleted: 'deleted', updated: 'updated' }, validate: true
 end

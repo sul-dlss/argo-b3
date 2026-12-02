@@ -464,8 +464,7 @@ CREATE TABLE public.item_deposit_file_changes (
     id bigint NOT NULL,
     item_deposit_action_id bigint NOT NULL,
     filepath character varying NOT NULL,
-    change_type character varying NOT NULL,
-    CONSTRAINT item_deposit_file_changes_change_type CHECK (((change_type)::text = ANY ((ARRAY['added'::character varying, 'deleted'::character varying, 'updated'::character varying])::text[])))
+    change_type character varying NOT NULL
 );
 
 

@@ -159,24 +159,6 @@
   }
 }
 
-// The results of checking a Multi-Item Deposit's files (issue #1648): the structural metadata download is at the end
-// of the tab row, as in the design, where there is room for it; otherwise it is below the tabs. It follows the tabs
-// in the DOM, so it is read after them.
-.structure-results-tabs {
-  position: relative;
-
-  .structure-results-tabs-download {
-    margin-top: 0.5rem;
-
-    @include media-breakpoint-up(md) {
-      position: absolute;
-      top: 0;
-      right: 0;
-      margin-top: 0;
-    }
-  }
-}
-
 // The when (row header) cells of the events table are not bold.
 #events-table tbody th {
   font-weight: normal;
