@@ -1285,9 +1285,9 @@ en:
     recent:
       table_label: 'Recent notifications'
       headers:
-        about: 'About'
+        deposit_or_action: 'Deposit or action'
         notification: 'Notification'
-        when: 'When'
+        sent: 'Sent'
       empty: 'No notifications.'
       time_ago: '%{time} ago'
     email_settings:
