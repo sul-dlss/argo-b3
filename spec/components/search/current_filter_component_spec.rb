@@ -163,4 +163,19 @@ RSpec.describe Search::CurrentFilterComponent, type: :component do
       expect(page).to have_link('', href: '/workflow_grid')
     end
   end
+
+  context 'when a filter for a druid list' do
+    let(:form_field) { 'druid_list_ids' }
+    let(:values) { [druid_list.id.to_s] }
+    let(:search_form) { ResultsSearchForm.new(druid_list_ids: values) }
+    let(:druid_list) { create(:druid_list, druids: %w[druid:bc123df4567]) }
+
+    it 'renders the name of the druid list without the field label' do
+      render_inline(component)
+
+      expect(page).to have_css('li', text: 'Druid list of 1 druid')
+      expect(page).to have_no_css('li', text: '❯')
+      expect(page).to have_link('', href: '/search')
+    end
+  end
 end

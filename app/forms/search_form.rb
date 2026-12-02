@@ -105,6 +105,8 @@ class SearchForm < ApplicationForm
   attribute :dates_exclude, array: true, default: -> { [] }
   attribute :dates_from, :integer, default: nil
   attribute :dates_to, :integer, default: nil
+  # Not a facet: limits the objects to those of the stored druid lists (DruidList).
+  attribute :druid_list_ids, array: true, default: -> { [] }
   attribute :earliest_accessioned_date, array: true, default: -> { [] }
   attribute :earliest_accessioned_date_from, :date, default: nil
   attribute :earliest_accessioned_date_to, :date, default: nil
