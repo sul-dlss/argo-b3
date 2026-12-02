@@ -35,17 +35,28 @@ RSpec.describe 'Multi-select filter accessibility' do
       .to include(role: 'option', name: 'Processing', properties: include(selected: true))
   end
 
-  it 'reaches Select all and Select none by keyboard, each named for its field' do
+  it 'toggles all options with the Select all option, announcing its selection' do
     visit bulk_actions_path
+    total = BulkActions::FilterForm.all_action_types.size
 
+    # Select all is listed first, so it is highlighted when the dropdown opens.
     find_by_id('bulk_actions_filter_action_types-ts-control').click
-    find_by_id('bulk_actions_filter_action_types-ts-control').send_keys(:tab)
-    expect(page).to have_no_css('#bulk_actions_filter_action_types-ts-dropdown')
-    expect(page).to have_css('button[aria-label="Select all actions"]:focus')
+    select_all_selector = '#bulk_actions_filter_action_types-ts-dropdown .option.active'
+    expect(page).to have_css(select_all_selector, text: 'Select all')
+    expect(accessibility_node(select_all_selector))
+      .to include(role: 'option', name: 'Select all', properties: include(selected: true))
 
-    page.send_keys(:tab, :enter)
-    expect(page).to have_css('#bulk_actions_filter_action_types-count',
-                             text: "0 of #{BulkActions::FilterForm.all_action_types.size} selected")
-    expect(page).to have_css('button[aria-label="Select all users"]', text: 'Select all')
+    find_by_id('bulk_actions_filter_action_types-ts-control').send_keys(:enter)
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: "0 of #{total} selected")
+    expect(page).to have_css('#bulk_actions_filter_action_types-ts-dropdown')
+    expect(accessibility_node(select_all_selector))
+      .to include(role: 'option', name: 'Select all', properties: include(selected: false))
+
+    find_by_id('bulk_actions_filter_action_types-ts-control').send_keys(:enter)
+    expect(page).to have_css('#bulk_actions_filter_action_types-count', text: "#{total} of #{total} selected")
+
+    # Typing to filter hides Select all.
+    find_by_id('bulk_actions_filter_action_types-ts-control').send_keys('Sel')
+    expect(page).to have_no_css('#bulk_actions_filter_action_types-ts-dropdown .option', text: 'Select all')
   end
 end

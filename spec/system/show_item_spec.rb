@@ -451,12 +451,12 @@ RSpec.describe 'Show item' do
 
     # Filter the events
     expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '2 of 52 selected')
-    click_button 'Select none'
-    expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '0 of 52 selected')
-    click_button 'Select all'
-    expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '52 of 52 selected')
-    click_button 'Select none'
     find('form[id^=events_filter_] .ts-control').click
+    # Select all is unchecked when some are selected, so it selects all.
+    find('.ts-dropdown .option', text: 'Select all').click
+    expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '52 of 52 selected')
+    find('.ts-dropdown .option', text: 'Select all').click
+    expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '0 of 52 selected')
     # The last event type is listed without searching for it.
     find('.ts-dropdown .option', text: 'Version open').click
     expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '1 of 52 selected')

@@ -11,7 +11,8 @@ RSpec.describe Elements::Forms::MultiSelectFilterComponent, type: :component do
     it 'renders a labeled multiple select with checkbox Tom Select' do
       render_inline(described_class.new(form:, field_name: :event_types, options:, label_text: 'Event types'))
 
-      expect(page).to have_css('label[for="events_filter_form_event_types"]', text: 'Event types')
+      expect(page).to have_css('label#events_filter_form_event_types-ts-label[for="events_filter_form_event_types"]',
+                               text: 'Event types')
       expect(page).to have_css('select[multiple][name="events_filter_form[event_types][]"]' \
                                '[data-controller="checkbox-tom-select"]' \
                                '[data-checkbox-tom-select-select-all-value="true"]')
@@ -22,7 +23,7 @@ RSpec.describe Elements::Forms::MultiSelectFilterComponent, type: :component do
   end
 
   context 'without select all' do
-    it 'renders the select without Select all / Select none' do
+    it 'renders the select without a Select all option' do
       render_inline(described_class.new(form:, field_name: :event_types, options:, label_text: 'Event types',
                                         select_all: false))
 
