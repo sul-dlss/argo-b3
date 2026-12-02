@@ -273,4 +273,28 @@ RSpec.describe SearchResults::FacetCounts do
         .to eq([['druid:bc123df4567', 'University Archives', 3]])
     end
   end
+
+  context 'when the facet field is numeric' do
+    let(:facet_config) { Search::Facets::VERSIONS }
+    let(:field) { Search::Fields::VERSION }
+    let(:search_form) { ResultsSearchForm.new(versions: %w[2 7]) }
+    let(:facet_json) do
+      { field => { type: 'terms', field:, limit: 100 } }
+        .merge(Search::SelectedFacetValuesBuilder.call(facet_config:, search_form:))
+    end
+    let(:solr_response) do
+      {
+        'responseHeader' => { 'params' => { 'json.facet' => facet_json.to_json } },
+        'facets' => {
+          field => { 'buckets' => [{ 'val' => 1, 'count' => 4 }, { 'val' => 2, 'count' => 5 }], 'numBuckets' => 2 },
+          "#{field}-selected" => { 'count' => 6, '0' => { 'count' => 5 }, '1' => { 'count' => 1 } }
+        }
+      }
+    end
+
+    it 'yields String values and labels, listing a selected top value once' do
+      expect(facet_counts.map { |facet_count| [facet_count.value, facet_count.label, facet_count.count] })
+        .to eq([['1', '1', 4], ['2', '2', 5], ['7', '7', 1]])
+    end
+  end
 end

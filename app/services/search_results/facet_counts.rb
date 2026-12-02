@@ -80,7 +80,8 @@ module SearchResults
 
     def bucket_facet_counts
       facet_result['buckets'].map do |bucket|
-        value, label = bucket_value_and_label(bucket['val'])
+        # Values are Strings, as in the search form, even for a numeric Solr field (e.g., versions).
+        value, label = bucket_value_and_label(bucket['val'].to_s)
         FacetCount.new(value:, label:, count: bucket['count'])
       end
     end
