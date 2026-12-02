@@ -26,7 +26,7 @@ RSpec.describe Notifications::RecentTableComponent, type: :component do
 
       table = page.find('table#notifications-table')
       expect(table['aria-label']).to eq('Recent notifications')
-      expect(table.all('th').map { it.text.strip }).to eq(%w[About Notification When])
+      expect(table.all('th').map { it.text.strip }).to eq(['Deposit or action', 'Notification', 'Sent'])
 
       rows = table.all('tbody tr')
       expect(rows.size).to eq(2)
@@ -34,6 +34,7 @@ RSpec.describe Notifications::RecentTableComponent, type: :component do
       expect(rows[0]).to have_link('Reindex', exact_text: true, href: "/bulk_actions/#{failed_bulk_action.id}" \
                                                                       "?notification=#{notifications[0].id}")
       expect(rows[0]).to have_css('td', text: 'Bulk action finished with errors')
+      expect(rows[0]).to have_no_css('.fw-bold')
       expect(rows[0]).to have_css('td div', exact_text: '1,100 of 1,200 objects failed.')
       expect(rows[0]).to have_css('time[title$=" PT"]', exact_text: '4 minutes ago')
 
