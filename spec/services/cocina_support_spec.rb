@@ -155,48 +155,43 @@ RSpec.describe CocinaSupport do
   describe '.title' do
     let(:dro) { build(:dro, title: 'My title') }
 
-    it 'returns the title of an object without catalog links' do
+    it 'returns the title of a DRO' do
       expect(described_class.title(dro)).to eq 'My title'
     end
 
-    it 'includes the part label from the Folio catalog link' do
-      cocina_object = dro.new(identification: dro.identification.new(
-        catalogLinks: [{ catalog: 'folio', catalogRecordId: 'a123', refresh: true, partLabel: 'Vol. 1' }]
-      ))
-
-      expect(described_class.title(cocina_object)).to eq 'My title, Vol. 1'
+    it 'returns the title of a collection' do
+      expect(described_class.title(build(:collection, title: 'My collection'))).to eq 'My collection'
     end
 
     it 'returns the title of an APO' do
       expect(described_class.title(build(:admin_policy, title: 'My APO'))).to eq 'My APO'
     end
 
-    context 'when the title is grouped' do
+    it 'appends the part label from the FOLIO catalog link, as DSA indexes it' do
+      cocina_object = dro.new(identification: dro.identification.new(
+        catalogLinks: [{ catalog: 'folio', catalogRecordId: 'a123', refresh: true, partLabel: 'Vol. 1' }]
+      ))
+
+      expect(described_class.title(cocina_object)).to eq 'My title. Vol. 1'
+    end
+
+    context 'when the only title is typed' do
       let(:cocina_object) do
-        object = build(:dro, id: 'druid:bc123df4567')
-        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]))
+        dro.new(description: dro.description.new(title: [{ value: 'My uniform title', type: 'uniform' }]))
       end
 
-      it 'returns nil' do
-        expect(described_class.title(cocina_object)).to be_nil
+      it 'returns that title' do
+        expect(described_class.title(cocina_object)).to eq 'My uniform title'
       end
     end
 
-    context 'when the title is grouped and has a FOLIO part label' do
+    context 'when the title is grouped' do
       let(:cocina_object) do
-        object = build(:dro, id: 'druid:bc123df4567')
-        catalog_link = { catalog: 'folio', catalogRecordId: 'in1234', refresh: true, partLabel: 'Vol. 1', sortKey: '1' }
-        object.new(description: object.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]),
-                   identification: object.identification.new(catalogLinks: [catalog_link]))
+        dro.new(description: dro.description.new(title: [{ groupedValue: [{ value: 'Maps' }] }]))
       end
 
-      before do
-        allow(Honeybadger).to receive(:notify)
-      end
-
-      it 'returns nil and notifies Honeybadger' do
-        expect(described_class.title(cocina_object)).to be_nil
-        expect(Honeybadger).to have_received(:notify).with(NoMethodError, context: { druid: 'druid:bc123df4567' })
+      it 'returns the title Cocina Display builds' do
+        expect(described_class.title(cocina_object)).to eq 'Maps'
       end
     end
   end

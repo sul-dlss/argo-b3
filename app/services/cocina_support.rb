@@ -96,21 +96,24 @@ class CocinaSupport
     cocina_object.access.view == 'citation-only'
   end
 
-  # Matches the display title DSA indexes (Search::Fields::TITLE).
-  # TitleBuilder can't build some titles: it returns [] for a grouped title and raises for a grouped title with a FOLIO
-  # part label. DSA indexes no display title for either, so both return nil and pages show the object without a title.
+  # Matches the display title DSA indexes (Search::Fields::TITLE): Cocina Display's primary title, or else the first
+  # title (e.g., when the only title is uniform).
   # @param cocina_object [Cocina::Models::DRO, Cocina::Models::Collection, Cocina::Models::AdminPolicy]
-  # @return [String, nil] the display title, or nil if it can't be built
+  # @return [String, nil] the display title, or nil if the object has no title
   def self.title(cocina_object)
-    catalog_links = cocina_object.admin_policy? ? [] : Array(cocina_object.identification.catalogLinks)
-    title = begin
-      Cocina::Models::Builders::TitleBuilder.build(cocina_object.description.title, catalog_links:)
-    rescue NoMethodError => e
-      Honeybadger.notify(e, context: { druid: cocina_object.externalIdentifier })
-      nil
-    end
-    title.presence
+    record = cocina_display_record(cocina_object)
+    (record.primary_title || record.all_titles.first)&.display_title.presence
   end
+
+  # Skips structural, since converting its files to a hash can be most of the work for an object with many files.
+  # @param cocina_object [Cocina::Models::DRO, Cocina::Models::Collection, Cocina::Models::AdminPolicy]
+  # @return [CocinaDisplay::CocinaRecord]
+  def self.cocina_display_record(cocina_object)
+    cocina_hash = cocina_object.attributes.except(:structural)
+                               .transform_values { |value| value.is_a?(Dry::Struct) ? value.to_h : value }
+    CocinaDisplay::CocinaRecord.new(cocina_hash.with_indifferent_access)
+  end
+  private_class_method :cocina_display_record
 
   # The FOLIO Instance HRID that DSA refreshes the description from (the FOLIO link marked Refresh on deposit).
   # @param cocina_object [Cocina::Models::DRO, Cocina::Models::Collection, Cocina::Models::AdminPolicy]

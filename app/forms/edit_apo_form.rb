@@ -36,6 +36,6 @@ class EditApoForm < CocinaModels::AdminPolicy
   end
 
   def model_attrs_for(cocina_object)
-    super.merge(title: Cocina::Models::Builders::TitleBuilder.build(cocina_object.description.title))
+    super.merge(title: CocinaSupport.title(cocina_object))
   end
 end
