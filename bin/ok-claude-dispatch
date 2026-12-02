@@ -3,7 +3,8 @@
 # .github/workflows/ok-claude-dispatch.yml.
 #
 # Usage:
-#   bin/ok-claude-dispatch sweep                  claim waiting items and fire a worker for each, up to the cap
+#   bin/ok-claude-dispatch sweep [<number>]       claim waiting items (and the item that triggered the run) and fire a
+#                                                 worker for each, up to the cap
 #   bin/ok-claude-dispatch stale                  comment on items that have been "on it" for over a day
 #   bin/ok-claude-dispatch review-status <issue>  move an issue to In review on the project board
 #   bin/ok-claude-dispatch attach-media <pr>      upload a PR's claude/pr-media/<head branch> files into its body
@@ -56,7 +57,15 @@ uri_encode() { jq -rn --arg value "$1" '$value | @uri'; }
 
 add_label() { write gh api --silent -X POST "repos/$repo/issues/$1/labels" -f "labels[]=$2"; }
 
-remove_label() { write gh api --silent -X DELETE "repos/$repo/issues/$1/labels/$(uri_encode "$2")"; }
+# A label that is already gone (HTTP 404) counts as removed.
+remove_label() {
+  local err
+  { err="$(write gh api --silent -X DELETE "repos/$repo/issues/$1/labels/$(uri_encode "$2")" 2>&1 1>&3 3>&-)"; } 3>&1 &&
+    return 0
+  [[ "$err" == *"HTTP 404"* ]] && return 0
+  echo "$err" >&2
+  return 1
+}
 
 comment() { write gh api --silent -X POST "repos/$repo/issues/$1/comments" -f "body=$2"; }
 
@@ -66,6 +75,31 @@ items_labelled() {
     -f per_page=100 --paginate \
     --jq ".[] | [.number, (.pull_request != null), .html_url,
                  any(.labels[]; .name == \"$on_it_label\"), any(.labels[]; .name == \"$human_label\")] | @tsv"
+}
+
+# The open items with a request label, plus any given numbers, as: priority, created at, number, action, label,
+# URL, has "human please"; in claiming order. Label filters on the issues list can lag label changes by a minute or
+# more (e.g., when a triage worker hands off to implement), so the lists only nominate candidates and each item's
+# action comes from its current labels.
+waiting_items() {
+  local number
+  {
+    for number in "$@"; do echo "$number"; done
+    items_labelled "$address_review_label" | cut -f1
+    items_labelled "$triage_label" | cut -f1
+    items_labelled "$implement_label" | cut -f1
+  } | sort -un | while read -r number; do
+    [[ -n "$number" ]] || continue
+    gh api "repos/$repo/issues/$number" --jq "
+      def has_label(\$name): any(.labels[]; .name == \$name);
+      select(.state == \"open\" and (has_label(\"$on_it_label\") | not))
+      | (if .pull_request != null then
+           (if has_label(\"$address_review_label\") then [0, \"address-review\", \"$address_review_label\"] else empty end)
+         elif has_label(\"$triage_label\") then [1, \"triage\", \"$triage_label\"]
+         elif has_label(\"$implement_label\") then [2, \"implement\", \"$implement_label\"]
+         else empty end) as [\$priority, \$action, \$label]
+      | [\$priority, .created_at, .number, \$action, \$label, .html_url, has_label(\"$human_label\")] | @tsv"
+  done | sort -t $'\t' -k1,1n -k2,2
 }
 
 # Who most recently added a label to an issue or PR.
@@ -132,7 +166,7 @@ running_count() {
 }
 
 sweep() {
-  local running failed=0 action label wants_pr items number is_pr url has_on_it has_human login
+  local running failed=0 items number action label url has_human login
   if [[ -z "${DRY_RUN:-}" &&
     (-z "${OK_CLAUDE_GITHUB_TOKEN:-}" || -z "${OK_CLAUDE_FIRE_URL:-}" || -z "${OK_CLAUDE_FIRE_TOKEN:-}") ]]; then
     echo "OK_CLAUDE_GITHUB_TOKEN, OK_CLAUDE_FIRE_URL, and OK_CLAUDE_FIRE_TOKEN must all be set; nothing dispatched"
@@ -141,49 +175,42 @@ sweep() {
   running="$(running_count)"
   echo "$running item(s) already on it (cap $max_workers)"
 
-  for action in address-review triage implement; do
-    case "$action" in
-      address-review) label="$address_review_label" wants_pr=true ;;
-      triage) label="$triage_label" wants_pr=false ;;
-      implement) label="$implement_label" wants_pr=false ;;
-    esac
-    items="$(items_labelled "$label")"
-    while IFS=$'\t' read -r number is_pr url has_on_it has_human; do
-      [[ -n "$number" && "$is_pr" == "$wants_pr" && "$has_on_it" == false ]] || continue
+  items="$(waiting_items "$@")"
+  while IFS=$'\t' read -r _ _ number action label url has_human; do
+    [[ -n "$number" ]] || continue
 
-      login="$(labeller "$number" "$label")"
-      if ! team_member "$login"; then
-        echo "#$number: '$label' added by ${login:-unknown}, not in $org/$team; removing it"
-        remove_label "$number" "$label"
-        comment "$number" "$dispatcher_note
+    login="$(labeller "$number" "$label")"
+    if ! team_member "$login"; then
+      echo "#$number: '$label' added by ${login:-unknown}, not in $org/$team; removing it"
+      remove_label "$number" "$label"
+      comment "$number" "$dispatcher_note
 
 Only members of $org/$team can start agent work, so \`$label\` was removed."
-        continue
-      fi
+      continue
+    fi
 
-      if ((running >= max_workers)); then
-        echo "#$number: waiting ($running of $max_workers workers running)"
-        continue
-      fi
+    if ((running >= max_workers)); then
+      echo "#$number: waiting ($running of $max_workers workers running)"
+      continue
+    fi
 
-      echo "#$number: claiming for $action"
-      add_label "$number" "$on_it_label"
-      remove_label "$number" "$label"
-      [[ "$has_human" == false ]] || remove_label "$number" "$human_label"
-      if [[ "$action" == implement ]]; then
-        set_status "$number" 'In progress' || echo "#$number: couldn't set Status to In progress" >&2
-      fi
+    echo "#$number: claiming for $action"
+    add_label "$number" "$on_it_label"
+    remove_label "$number" "$label"
+    [[ "$has_human" == false ]] || remove_label "$number" "$human_label"
+    if [[ "$action" == implement ]]; then
+      set_status "$number" 'In progress' || echo "#$number: couldn't set Status to In progress" >&2
+    fi
 
-      if fire_worker "$action $url"; then
-        running=$((running + 1))
-      else
-        echo "#$number: firing the worker failed; restoring '$label'" >&2
-        add_label "$number" "$label"
-        remove_label "$number" "$on_it_label"
-        failed=1
-      fi
-    done <<<"$items"
-  done
+    if fire_worker "$action $url"; then
+      running=$((running + 1))
+    else
+      echo "#$number: firing the worker failed; restoring '$label'" >&2
+      add_label "$number" "$label"
+      remove_label "$number" "$on_it_label"
+      failed=1
+    fi
+  done <<<"$items"
   return "$failed"
 }
 
@@ -254,18 +281,18 @@ Couldn't attach the screencast files from \`$media\` to this PR; they're still o
 }
 
 case "${1:-}" in
-  sweep) sweep ;;
+  sweep) sweep "${@:2}" ;;
   attach-media)
     [[ -n "${2:-}" ]] || { echo "Usage: $0 attach-media <pr number>" >&2; exit 2; }
     attach_media "$2"
     ;;
-  stale) stale ;;
+  stale) stale ;; # ignores an item number, which the workflow passes on every run
   review-status)
     [[ -n "${2:-}" ]] || { echo "Usage: $0 review-status <issue number>" >&2; exit 2; }
     set_status "$2" 'In review'
     ;;
   *)
-    echo "Usage: $0 sweep | stale | review-status <issue number> | attach-media <pr number>" >&2
+    echo "Usage: $0 sweep [<number>] | stale | review-status <issue number> | attach-media <pr number>" >&2
     exit 2
     ;;
 esac
