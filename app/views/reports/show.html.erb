@@ -10,8 +10,8 @@
           druid_list_data: { report_target: 'druidListInput', action: 'input->report#updateSubmit change->report#update' }
         ) %>
 
-    <fieldset class="mt-4" data-controller="checkbox-select">
-      <legend>Select fields to include in report:</legend>
+    <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: 'Select fields to include in report', classes: 'mt-4',
+                                                               data: { controller: 'checkbox-select' }) do %>
 
       <div class="mb-2">
         <%= render SdrViewComponents::Elements::ButtonComponent.new(label: 'Select all', variant: :link, classes: 'p-0 align-baseline fw-bold',
@@ -36,7 +36,7 @@
           <%= render Report::FieldsSectionComponent.new(form:, label: 'Content', field_configs: ReportsController::CONTENT_FIELDS, classes: 'mt-3') %>
         </div>
       </div>
-    </fieldset>
+    <% end %>
 
     <%= render Elements::FormFooterComponent.new(classes: 'mb-3') do %>
       <%= render SdrViewComponents::Forms::SubmitComponent.new(value: 'Download', variant: :primary, formtarget: '_blank') do %>
