@@ -182,6 +182,7 @@ Rails.application.routes.draw do
     get 'structural_metadata_csv_template', on: :member
     get 'discovery_report', on: :member
     get 'structure_report', on: :member
+    get 'file_changes_report', on: :member
     get 'structural_csv', on: :member
     get 'deposit_report', on: :member
     resource :globus, only: %i[new create], controller: 'multi_item_deposit_globus'

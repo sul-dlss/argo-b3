@@ -457,6 +457,37 @@ ALTER SEQUENCE public.item_deposit_actions_id_seq OWNED BY public.item_deposit_a
 
 
 --
+-- Name: item_deposit_file_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.item_deposit_file_changes (
+    id bigint NOT NULL,
+    item_deposit_action_id bigint NOT NULL,
+    filepath character varying NOT NULL,
+    change_type character varying NOT NULL
+);
+
+
+--
+-- Name: item_deposit_file_changes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.item_deposit_file_changes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: item_deposit_file_changes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.item_deposit_file_changes_id_seq OWNED BY public.item_deposit_file_changes.id;
+
+
+--
 -- Name: multi_item_deposit_actions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -938,6 +969,13 @@ ALTER TABLE ONLY public.item_deposit_actions ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: item_deposit_file_changes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_deposit_file_changes ALTER COLUMN id SET DEFAULT nextval('public.item_deposit_file_changes_id_seq'::regclass);
+
+
+--
 -- Name: multi_item_deposit_actions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1108,6 +1146,14 @@ ALTER TABLE ONLY public.form_validation_actions
 
 ALTER TABLE ONLY public.item_deposit_actions
     ADD CONSTRAINT item_deposit_actions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: item_deposit_file_changes item_deposit_file_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_deposit_file_changes
+    ADD CONSTRAINT item_deposit_file_changes_pkey PRIMARY KEY (id);
 
 
 --
@@ -1368,6 +1414,13 @@ CREATE UNIQUE INDEX index_item_deposit_actions_on_multi_item_deposit_and_druid O
 
 
 --
+-- Name: index_item_deposit_file_changes_on_action_id_and_filepath; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_item_deposit_file_changes_on_action_id_and_filepath ON public.item_deposit_file_changes USING btree (item_deposit_action_id, filepath);
+
+
+--
 -- Name: index_multi_item_deposit_actions_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1582,6 +1635,14 @@ ALTER TABLE ONLY public.pinned_searches
 
 
 --
+-- Name: item_deposit_file_changes fk_rails_94061d62a3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_deposit_file_changes
+    ADD CONSTRAINT fk_rails_94061d62a3 FOREIGN KEY (item_deposit_action_id) REFERENCES public.item_deposit_actions(id) ON DELETE CASCADE;
+
+
+--
 -- Name: tracked_deposits fk_rails_9450457005; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1676,6 +1737,7 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261202120000'),
 ('20261201204747'),
 ('20261201120000'),
 ('20261130140000'),

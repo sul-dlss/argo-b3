@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module MultiItemDeposit
-  # The results of checking a Multi-Item Deposit's files (structuring), as shown in its summary, summary table and
-  # report.
+  # The results of checking a Multi-Item Deposit's files (structuring), as shown in its summary, summary table,
+  # file changes, and reports.
   class StructureResults
     # The totals shown in the summary of the results.
     # @!attribute item_count [Integer] the number of Item Deposits
@@ -11,6 +11,22 @@ module MultiItemDeposit
     # @!attribute file_size [Integer] the total size in bytes of those files
     # @!attribute mime_types [Array<String>] each MIME type of those files once, alphabetically
     Summary = Data.define(:item_count, :items_with_errors_count, :file_count, :file_size, :mime_types)
+
+    # A file that an Item Deposit will add, delete, or update in its existing Item.
+    # @!attribute druid [String]
+    # @!attribute filepath [String]
+    # @!attribute change_type [String] an ItemDepositFileChange change type (added, deleted, or updated)
+    FileChange = Data.define(:druid, :filepath, :change_type)
+
+    # The first file changes, and whether there are more.
+    # @!attribute file_changes [Array<FileChange>] in manifest order, then filepath order
+    # @!attribute truncated [Boolean] true when there are more file changes than these
+    FirstFileChanges = Data.define(:file_changes, :truncated) do
+      alias_method :truncated?, :truncated
+    end
+
+    # The number of Item Deposits whose file changes are read at a time for the file changes report.
+    FILE_CHANGES_BATCH_SIZE = 100
 
     # @param multi_item_deposit_action [MultiItemDepositAction]
     def initialize(multi_item_deposit_action:)
@@ -40,7 +56,35 @@ module MultiItemDeposit
                   mime_types:)
     end
 
+    # One more than the limit is read, to tell whether there are more.
+    # @param limit [Integer] the most file changes to return
+    # @return [FirstFileChanges]
+    def first_file_changes(limit:)
+      file_changes = pluck_file_changes(ordered_file_changes.limit(limit + 1))
+      FirstFileChanges.new(file_changes: file_changes.first(limit), truncated: file_changes.size > limit)
+    end
+
+    # Reads the Item Deposits' file changes in batches, since there may be very many.
+    # @yieldparam file_change [FileChange] in manifest order, then filepath order
+    def each_file_change(&)
+      @multi_item_deposit_action.item_deposit_actions.order(:manifest_line_number).pluck(:id)
+                                .each_slice(FILE_CHANGES_BATCH_SIZE) do |item_deposit_action_ids|
+        pluck_file_changes(ordered_file_changes.where(item_deposit_action_id: item_deposit_action_ids)).each(&)
+      end
+    end
+
     private
+
+    def ordered_file_changes
+      ItemDepositFileChange.joins(:item_deposit_action)
+                           .where(item_deposit_actions: { multi_item_deposit_action_id: @multi_item_deposit_action.id })
+                           .order(item_deposit_actions: { manifest_line_number: :asc }, filepath: :asc)
+    end
+
+    def pluck_file_changes(relation)
+      relation.pluck('item_deposit_actions.druid', :filepath, :change_type)
+              .map { |druid, filepath, change_type| FileChange.new(druid:, filepath:, change_type:) }
+    end
 
     # Warnings don't count, as in the summary table, where only errors make an Item Deposit's status not OK.
     def items_with_errors_count

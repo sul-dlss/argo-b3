@@ -8,6 +8,8 @@ class ItemDepositAction < ApplicationRecord
   belongs_to :content, optional: true
   # Its Deposit, from when Deposit Initiation starts it until it is Complete.
   has_one :tracked_deposit, dependent: :destroy
+  # Recorded by checking files, for an Item that is not new.
+  has_many :item_deposit_file_changes, dependent: :delete_all
 
   # where.not(discovery_errors: []) would be NOT IN (), so the jsonb arrays are compared directly.
   scope :with_discovery_errors, -> { where("discovery_errors <> '[]'::jsonb") }
