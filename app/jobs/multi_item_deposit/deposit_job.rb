@@ -60,6 +60,7 @@ module MultiItemDeposit
       return :not_authorized unless update_allowed?(cocina_object)
       return :content_busy if Content.staging?(druid: item_deposit_action.druid)
       return :object_changed unless content_current?(item_deposit_action.content, cocina_object:)
+      return :unsaved_changes if Contents::UnsavedChanges.manage_files?(cocina_object)
 
       version_error_key(status)
     end

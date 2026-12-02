@@ -12,7 +12,7 @@ RSpec.describe MultiItemDeposit::StructureJob do
   let(:multi_item_deposit_action) do
     create(:multi_item_deposit_action, structural_metadata_csv:, publish_preserve_all:)
   end
-  let(:content) { create(:content, druid:, immutable: false) }
+  let(:content) { create(:content, :multi_item_deposit, druid:, lock: 'abc123') }
   let(:content_type) { 'book' }
   let(:item_deposit_action) do
     create(:item_deposit_action, multi_item_deposit_action:, druid:, content:, content_type:,
@@ -354,6 +354,30 @@ RSpec.describe MultiItemDeposit::StructureJob do
         content_type_structure_errors: [], content_type_structure_warnings: [], file_changes: {}
       )
       expect(content.reload.content_file_sets.pluck(:label)).to eq(['Deposited'])
+    end
+  end
+
+  context 'when the object was changed since discovery (its lock differs)' do
+    before { content.update!(lock: 'def456') }
+
+    it 'records an error and leaves the Content unstructured' do
+      expect(perform.structural_csv_errors).to eq(['Object changed since discovery; re-run Discover files'])
+      expect(content.reload.content_file_sets).to be_empty
+    end
+  end
+
+  context 'when manage files has unsaved changes for the object' do
+    before do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'abc123')
+      create(:content_file_binary, content: manage_files_content, file_location: 'attached', filepath: 'upload.txt')
+    end
+
+    it 'records an error and leaves the Content unstructured' do
+      expect(perform).to have_attributes(
+        structural_csv_errors: ['Files have unsaved changes; save, deposit, or cancel them in manage files'],
+        content_type_structure_errors: [], content_type_structure_warnings: [], file_changes: {}
+      )
+      expect(content.reload.content_file_sets).to be_empty
     end
   end
 

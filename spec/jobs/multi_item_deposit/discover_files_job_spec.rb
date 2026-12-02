@@ -21,6 +21,10 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
   let(:version_service) do
     version_service_double(open?: false, openable?: true, closeable?: true, version: 2)
   end
+  let(:inventory) do
+    [Dor::Services::Client::ObjectVersion::Version.new(versionId: 1, message: 'Initial version', cocina: true)]
+  end
+  let(:last_deposited_cocina_object) { cocina_object }
 
   before do
     create(:permission, :edit, workgroup: 'workgroup:depositors', target_druid: apo_druid)
@@ -28,8 +32,8 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     File.write(File.join(folder_path, 'file1.txt'), 'file one')
     File.write(File.join(folder_path, 'folder/file2.txt'), 'file two!')
     File.write(File.join(folder_path, '.DS_Store'), 'ignored')
-    allow(Sdr::Repository).to receive(:find).and_return(cocina_object)
-    allow(Sdr::VersionService).to receive(:new).and_return(version_service)
+    allow(Sdr::Repository).to receive_messages(find: cocina_object, find_version: last_deposited_cocina_object)
+    allow(Sdr::VersionService).to receive_messages(new: version_service, inventory:)
   end
 
   after do
@@ -135,7 +139,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
   end
 
   context 'when filepaths contain invalid UTF-8 bytes' do
-    let!(:existing_content) { create(:content, :mutable, druid:, lock: 'abc123') }
+    let!(:existing_content) { create(:content, :multi_item_deposit, druid:, lock: 'abc123') }
     let(:invalid_filepaths) { ["bad\xFF.txt", "folder\xFE/file.txt"] }
 
     before do
@@ -253,6 +257,73 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
 
     it 'records a warning' do
       expect(perform.discovery_warnings).to eq(['The open version cannot be closed for this object'])
+    end
+  end
+
+  context 'when the Draft has file changes that are not deposited' do
+    let(:version_service) { version_service_double(open?: true, closeable?: true, version: 2) }
+    let(:last_deposited_cocina_object) do
+      cocina_object.new(access: { view: 'world', download: 'world' },
+                        structural: { contains: [{ type: Cocina::Models::FileSetType.page,
+                                                   externalIdentifier: "#{druid}_page1", label: 'Page 1',
+                                                   version: 1, structural: { contains: [] } }] })
+    end
+
+    it 'records a warning and still creates the Content' do
+      perform
+
+      expect(item_deposit_action.discovery_errors).to eq([])
+      expect(item_deposit_action.discovery_warnings)
+        .to eq(['The Draft has file changes that are not deposited; this deposit will replace them'])
+      expect(item_deposit_action.content).to be_present
+      expect(Sdr::Repository).to have_received(:find_version).with(druid:, version: 1)
+    end
+  end
+
+  context 'when the Draft has the files of the last deposited version' do
+    let(:version_service) { version_service_double(open?: true, closeable?: true, version: 2) }
+
+    it 'records no warning' do
+      expect(perform.discovery_warnings).to eq([])
+    end
+  end
+
+  context 'when the last deposited version cannot be read' do
+    let(:version_service) { version_service_double(open?: true, closeable?: true, version: 2) }
+    let(:last_deposited_cocina_object) { Sdr::Repository::InvalidCocina.new(cocina_hash: { externalIdentifier: druid }) }
+
+    it 'records a warning' do
+      expect(perform.discovery_warnings).to eq(["The files of the last deposited version can't be compared with the " \
+                                                'Draft; this deposit will replace any file changes in the Draft'])
+    end
+  end
+
+  context 'when the open first version has files' do
+    let(:version_service) { version_service_double(open?: true, closeable?: true, version: 1) }
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.book, admin_policy_id: apo_druid)
+        .new(structural: { contains: [{ type: Cocina::Models::FileSetType.page, externalIdentifier: "#{druid}_page1",
+                                        label: 'Page 1', version: 1, structural: { contains: [] } }] })
+    end
+
+    it 'records a warning' do
+      expect(perform.discovery_warnings)
+        .to eq(['The first version has files that are not deposited; this deposit will replace them'])
+    end
+  end
+
+  context 'when manage files has unsaved changes for the object' do
+    before do
+      manage_files_content = create(:content, :mutable, druid:, lock: 'abc123')
+      create(:content_file_binary, content: manage_files_content, file_location: 'attached', filepath: 'upload.txt')
+    end
+
+    it 'records an error and does not create a Content' do
+      expect { perform }.not_to change(Content.multi_item_deposit_purpose, :count)
+
+      expect(item_deposit_action.discovery_errors)
+        .to eq(['Files have unsaved changes; save, deposit, or cancel them in manage files'])
+      expect(item_deposit_action.content).to be_nil
     end
   end
 

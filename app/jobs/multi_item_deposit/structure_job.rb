@@ -14,6 +14,8 @@ module MultiItemDeposit
 
       if content_changed?
         add_error(:object_changed)
+      elsif Contents::UnsavedChanges.manage_files?(cocina_object)
+        add_error(:unsaved_changes)
       else
         content.content_file_sets.destroy_all
         structure!
@@ -31,9 +33,13 @@ module MultiItemDeposit
     delegate :druid, :content, :multi_item_deposit_action, to: :item_deposit_action
     delegate :structural_metadata_csv, to: :multi_item_deposit_action
 
-    # The Content is destroyed if it is cleaned up (see ContentCleanupJob) and is immutable once deposited.
+    # The Content is destroyed if it is cleaned up (see ContentCleanupJob) and is immutable once deposited. Any change
+    # to the object (e.g., the edit item form, or another Multi-Item Deposit's deposit) changes its lock, so the
+    # discovery warnings may no longer hold. A Content that isn't the Multi-Item Deposit's own was discovered before
+    # Multi-Item Deposits had their own Contents (when it was shared with manage files).
     def content_changed?
-      content.nil? || content.immutable?
+      content.nil? || content.immutable? || !content.multi_item_deposit_purpose? ||
+        !LockSupport.same?(content.lock, cocina_object.lock)
     end
 
     def structure!

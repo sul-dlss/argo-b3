@@ -59,6 +59,7 @@ module MultiItemDeposit
       return add_error(:object_not_found) if cocina_object.nil?
       return add_error(:not_item) unless CocinaSupport.item_or_virtual_object?(cocina_object)
       return add_error(:not_authorized) unless update_allowed?
+      return add_error(:unsaved_changes) if Contents::UnsavedChanges.manage_files?(cocina_object)
 
       check_version
     end
@@ -66,6 +67,8 @@ module MultiItemDeposit
     def check_version
       if version_service.open?
         add_warning(:not_closeable) unless version_service.closeable?
+        undeposited_files_key = UndepositedFilesCheck.call(cocina_object:, version: version_service.version)
+        add_warning(undeposited_files_key) if undeposited_files_key
       else
         add_warning(:not_openable) unless version_service.openable?
       end

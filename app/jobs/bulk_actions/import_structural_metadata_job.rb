@@ -123,31 +123,9 @@ module BulkActions
         CocinaObjectMutators::StructuralMutator.call(cocina_object:, content:)
       end
 
-      # File set and file versions are ignored, since StructuralMutator sets them to the object's version.
-      # Nil values are ignored, since an attribute may be either nil or omitted depending on how the object was
-      # last updated (e.g., an explicit location: nil persists in SDR, while StructuralMutator omits it).
       def structural_unchanged?
-        normalized_structural(updated_cocina_object) == normalized_structural(cocina_object)
-      end
-
-      def normalized_structural(cocina_object)
-        deep_compact(cocina_object.structural.to_h).tap do |structural|
-          Array(structural[:contains]).each do |file_set|
-            file_set.delete(:version)
-            Array(file_set.dig(:structural, :contains)).each { |file| file.delete(:version) }
-          end
-        end
-      end
-
-      def deep_compact(value)
-        case value
-        when Hash
-          value.compact.transform_values { |nested_value| deep_compact(nested_value) }
-        when Array
-          value.map { |nested_value| deep_compact(nested_value) }
-        else
-          value
-        end
+        StructuralSupport.normalized(updated_cocina_object.structural) ==
+          StructuralSupport.normalized(cocina_object.structural)
       end
 
       # @param errors [Array<StructuralCsv::ValidationError>]

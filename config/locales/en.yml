@@ -1003,6 +1003,7 @@ en:
         object_not_found: 'Object not found'
         not_item: 'Not an Item'
         not_authorized: 'Not authorized to update'
+        unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
         folder_not_found: 'Folder not found: %{path}'
         folder_permission_denied: 'Permission denied: %{path}'
         no_files: 'No files found in folder: %{path}'
@@ -1011,6 +1012,9 @@ en:
       warnings:
         not_openable: 'A new version cannot be opened for this object'
         not_closeable: 'The open version cannot be closed for this object'
+        draft_file_changes: 'The Draft has file changes that are not deposited; this deposit will replace them'
+        draft_files_not_comparable: "The files of the last deposited version can't be compared with the Draft; this deposit will replace any file changes in the Draft"
+        first_version_files: 'The first version has files that are not deposited; this deposit will replace them'
         empty_files: 'Empty files: %{filepaths}'
         empty_folders: 'Empty folders: %{paths}'
     structure:
@@ -1018,6 +1022,7 @@ en:
         no_rows: 'No rows for this object in the structural metadata CSV'
         files_not_in_csv: 'Files not in structural metadata CSV: %{filepaths}'
         object_changed: 'Object changed since discovery; re-run Discover files'
+        unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
         unexpected: 'An unexpected error occurred while building the structure. Contact SDR support for assistance.'
     deposit:
       errors:
@@ -1025,6 +1030,7 @@ en:
         not_authorized: 'Not authorized to update'
         content_busy: 'Files are being staged, discovered, or structured for this object'
         object_changed: 'Object changed since discovery; re-run Discover files'
+        unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
         not_openable: 'A new version cannot be opened for this object'
         not_closeable: 'The open version cannot be closed for this object'
         unexpected: 'An unexpected error occurred while checking the deposit. Contact SDR support for assistance.'

@@ -15,6 +15,16 @@ module Contents
       new(...).call
     end
 
+    # Manage files' Content is matched by LockSupport.same?, since find returns the lock as an ETag while find_all
+    # returns it bare.
+    # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object
+    # @return [Boolean] true if manage files' mutable Content for the object's lock has unsaved changes
+    def self.manage_files?(cocina_object)
+      content = Content.where(druid: cocina_object.externalIdentifier, immutable: false, purpose: 'manage_files')
+                       .find { |mutable_content| LockSupport.same?(mutable_content.lock, cocina_object.lock) }
+      call(content:, cocina_object:)
+    end
+
     # @param content [Content, nil] the mutable Content for the Cocina object's lock
     # @param cocina_object [Cocina::Models::DROWithMetadata] the Cocina object
     def initialize(content:, cocina_object:)
