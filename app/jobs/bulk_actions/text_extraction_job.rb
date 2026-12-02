@@ -22,6 +22,8 @@ module BulkActions
         return failure!(message: 'Object is currently assembling') if version_service.assembling?
 
         text_extraction.call
+        # The workflow closes the version when done, depositing it.
+        track_deposit(version: text_extraction.version)
 
         success!(message: "#{text_extraction.workflow_name} successfully started")
       end

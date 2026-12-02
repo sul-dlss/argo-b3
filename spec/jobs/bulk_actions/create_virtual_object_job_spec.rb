@@ -9,7 +9,7 @@ RSpec.describe BulkActions::CreateVirtualObjectJob do
   let(:other_druid) { 'druid:fg456hj7890' }
   let(:csv_file) { "#{druid},druid:cd234fg5678,druid:df345gh6789\n#{other_druid},druid:hj567km8901\n" }
 
-  let(:cocina_object) { build(:dro_with_metadata, id: druid) }
+  let(:cocina_object) { build(:dro_with_metadata, id: druid, version: 2) }
   let(:other_cocina_object) { build(:dro_with_metadata, id: other_druid) }
   let(:bulk_action) { create(:bulk_action) }
   let(:log) { StringIO.new }
@@ -33,7 +33,7 @@ RSpec.describe BulkActions::CreateVirtualObjectJob do
     allow(Dor::Services::Client::AsyncResult).to receive(:new).and_return(async_result)
   end
 
-  it 'creates each virtual object' do
+  it 'creates each virtual object, tracking the Deposit of the version DSA opened and closed' do
     job.perform_now
 
     expect(virtual_objects_client).to have_received(:create)
@@ -48,6 +48,8 @@ RSpec.describe BulkActions::CreateVirtualObjectJob do
     expect(bulk_action.reload.druid_count_total).to eq(2)
     expect(bulk_action.druid_count_success).to eq(2)
     expect(bulk_action.druid_count_fail).to eq(0)
+    expect(TrackedDeposit.where(bulk_action:, user_id: bulk_action.user_id).pluck(:druid, :version))
+      .to contain_exactly([druid, 3], [other_druid, 2])
   end
 
   context 'when DSA reports errors' do
@@ -58,9 +60,10 @@ RSpec.describe BulkActions::CreateVirtualObjectJob do
                                            'Item druid:df345gh6789 has not been accessioned'] }])
     end
 
-    it 'records the failures' do
+    it 'records the failures, without tracking Deposits' do
       job.perform_now
 
+      expect(TrackedDeposit.count).to eq(0)
       expect(log.string).to include("line 1\t#{druid}\tError: Item druid:cd234fg5678 is dark; " \
                                     'Item druid:df345gh6789 has not been accessioned')
       expect(bulk_action.reload.druid_count_fail).to eq(2)

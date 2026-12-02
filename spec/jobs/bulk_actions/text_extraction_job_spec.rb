@@ -17,7 +17,9 @@ RSpec.describe BulkActions::TextExtractionJob do
   end
 
   let(:cocina_object) { instance_double(Cocina::Models::DRO) }
-  let(:text_extraction) { instance_double(Sdr::TextExtraction, call: true, possible?: true, workflow_name: 'ocrWF') }
+  let(:text_extraction) do
+    instance_double(Sdr::TextExtraction, call: true, possible?: true, workflow_name: 'ocrWF', version: 3)
+  end
   let(:version_service) { version_service_double(open?: false, assembling?: false) }
 
   before do
@@ -33,6 +35,8 @@ RSpec.describe BulkActions::TextExtractionJob do
     expect(Sdr::VersionService).to have_received(:new).with(druid:)
     expect(Sdr::TextExtraction).to have_received(:new).with(cocina_object, languages:, already_opened: false)
     expect(text_extraction).to have_received(:call)
+    expect(TrackedDeposit.sole).to have_attributes(druid:, version: 3, user_id: bulk_action.user_id,
+                                                   bulk_action_id: bulk_action.id)
 
     expect(bulk_action.reload.druid_count_total).to eq(1)
     expect(bulk_action.druid_count_success).to eq(1)
@@ -44,10 +48,11 @@ RSpec.describe BulkActions::TextExtractionJob do
       allow(text_extraction).to receive(:possible?).and_return(false)
     end
 
-    it 'records a failure' do
+    it 'records a failure, without tracking a Deposit' do
       job.perform_now
 
       expect(text_extraction).not_to have_received(:call)
+      expect(TrackedDeposit.count).to eq(0)
 
       expect(bulk_action.reload.druid_count_success).to eq(0)
       expect(bulk_action.druid_count_fail).to eq(1)
@@ -66,6 +71,20 @@ RSpec.describe BulkActions::TextExtractionJob do
 
       expect(bulk_action.reload.druid_count_success).to eq(0)
       expect(bulk_action.druid_count_fail).to eq(1)
+    end
+  end
+
+  context 'when tracking the Deposit fails' do
+    before do
+      allow(TrackedDeposit).to receive(:track!).and_raise(ActiveRecord::ConnectionNotEstablished)
+      allow(Honeybadger).to receive(:notify)
+    end
+
+    it 'reports the failure, still recording a success' do
+      job.perform_now
+
+      expect(Honeybadger).to have_received(:notify).with(an_instance_of(ActiveRecord::ConnectionNotEstablished))
+      expect(bulk_action.reload.druid_count_success).to eq(1)
     end
   end
 

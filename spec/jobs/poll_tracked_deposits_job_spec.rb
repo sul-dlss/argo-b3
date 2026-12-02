@@ -11,10 +11,12 @@ RSpec.describe PollTrackedDepositsJob do
   let(:solr_docs) { [{ 'id' => 'druid:bc123df4567', 'display_title_ss' => 'The Gettysburg Address' }] }
   let(:toast_html) { [] }
   let(:process_errors) { {} }
+  let(:unfinished_druids) { [] }
 
   before do
     allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
     allow(Sdr::WorkflowService).to receive(:process_errors) { |druid:, **| process_errors.fetch(druid, []) }
+    allow(Sdr::WorkflowService).to receive(:unfinished?) { |druid:, **| unfinished_druids.include?(druid) }
     allow(Search::SolrService).to receive(:post) do
       { 'response' => { 'numFound' => solr_docs.size, 'start' => 0, 'docs' => solr_docs } }
     end
@@ -260,6 +262,42 @@ RSpec.describe PollTrackedDepositsJob do
 
       expect(TrackedDeposit.count).to eq(0)
       expect(user.notifications).to be_empty
+      expect(Sdr::WorkflowService).to have_received(:unfinished?).with(druid: 'druid:bc123df4567', version: 2)
+    end
+  end
+
+  context 'when a workflow has yet to open the tracked version' do
+    # A text extraction Bulk Action started ocrWF for version 2 of a closed object, which opens version 2 itself.
+    let(:statuses) { { 'druid:bc123df4567' => version_status(version: 1) } }
+    let(:unfinished_druids) { ['druid:bc123df4567'] }
+    let(:process_errors) { { 'druid:bc123df4567' => ['ocrWF:start-ocr:Unable to open version'] } }
+    let(:bulk_action) { create(:bulk_action, user:) }
+
+    before { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, user:, bulk_action:) }
+
+    it 'keeps tracking it, recording its Processes in error' do
+      perform
+
+      expect(TrackedDeposit.sole).to have_attributes(version: 2, process_errored_at: be_present)
+      expect(Sdr::WorkflowService).to have_received(:process_errors).with(druid: 'druid:bc123df4567', version: 2)
+    end
+  end
+
+  context 'when finding whether a workflow has yet to open the tracked version fails' do
+    let(:statuses) { { 'druid:bc123df4567' => version_status(version: 1) } }
+
+    before do
+      create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, user:)
+      allow(Sdr::WorkflowService).to receive(:unfinished?).and_raise(Dor::Services::Client::Error)
+      allow(Honeybadger).to receive(:notify)
+    end
+
+    it 'keeps tracking it, so the next run checks again, and reports the failure' do
+      perform
+
+      expect(TrackedDeposit.count).to eq(1)
+      expect(Honeybadger).to have_received(:notify)
+        .with(an_instance_of(Dor::Services::Client::Error), context: { druid: 'druid:bc123df4567' })
     end
   end
 

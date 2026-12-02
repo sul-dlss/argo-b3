@@ -101,9 +101,11 @@ module BulkActions
       raise NotDepositedError, "#{failure_prefix}: #{e.message}"
     end
 
-    # The object is depositing, so a failure to track it is reported rather than failing the item.
-    def track_deposit
-      TrackedDeposit.track!(druid:, version: cocina_object.version, user:, bulk_action: job.bulk_action)
+    # Tracks the Bulk Action Object Deposit of the version. The object is depositing, so a failure to track it is
+    # reported rather than failing the item.
+    # @param version [Integer] the version deposited (defaults to the object's version)
+    def track_deposit(version: cocina_object.version)
+      TrackedDeposit.track!(druid:, version:, user:, bulk_action: job.bulk_action)
     rescue StandardError => e
       Rails.logger.error(e.full_message)
       Honeybadger.notify(e)

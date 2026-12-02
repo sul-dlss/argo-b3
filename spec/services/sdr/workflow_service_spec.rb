@@ -170,6 +170,46 @@ RSpec.describe Sdr::WorkflowService do
     end
   end
 
+  describe '.unfinished?' do
+    subject(:unfinished) { described_class.unfinished?(druid:, version: 3) }
+
+    let(:xml) do
+      <<~XML
+        <workflows objectId="druid:bc123cd4567">
+          <workflow objectId="druid:bc123cd4567" id="accessionWF">
+            <process version="2" status="waiting" name="shelve"/>
+          </workflow>
+          <workflow objectId="druid:bc123cd4567" id="ocrWF">
+            <process version="3" status="completed" name="start-ocr"/>
+            <process version="3" status="skipped" name="fetch-files"/>
+            #{version_three_process}
+          </workflow>
+        </workflows>
+      XML
+    end
+    let(:version_three_process) { '' }
+
+    before do
+      allow(object_client).to receive(:workflows).and_return(Dor::Services::Response::Workflows.new(xml: Nokogiri::XML(xml)))
+    end
+
+    context "when every Process for the version is completed or skipped, though an earlier version's is not" do
+      it { is_expected.to be false }
+    end
+
+    context 'when a Process for the version is waiting' do
+      let(:version_three_process) { '<process version="3" status="waiting" name="end-ocr"/>' }
+
+      it { is_expected.to be true }
+    end
+
+    context 'when a Process for the version is in error' do
+      let(:version_three_process) { '<process version="3" status="error" name="end-ocr"/>' }
+
+      it { is_expected.to be true }
+    end
+  end
+
   describe '#accessioned?' do
     let(:milestones_client) { instance_double(Dor::Services::Client::Milestones) }
 

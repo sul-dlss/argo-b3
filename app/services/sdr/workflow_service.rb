@@ -30,6 +30,14 @@ module Sdr
       end
     end
 
+    # @return [Boolean] true if a workflow has a Process for the version that is neither completed nor skipped
+    #   (e.g., waiting, or in error)
+    def self.unfinished?(druid:, version:)
+      Dor::Services::Client.object(druid).workflows.workflows.flat_map(&:processes).any? do |process|
+        process.version == version && !process.status.in?(%w[completed skipped])
+      end
+    end
+
     PROCESS_NOTES = { 'skipped' => 'Skipped by', 'completed' => 'Completed by' }.freeze
 
     # Changes the status of a process in error, noting who skipped or completed it.
