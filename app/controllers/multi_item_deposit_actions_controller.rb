@@ -24,19 +24,32 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   end
 
   def show
-    @multi_item_deposit_action = MultiItemDepositAction.includes(item_deposit_actions: :content)
-                                                       .order(item_deposit_actions: { manifest_line_number: :asc })
-                                                       .find(params.expect(:id))
+    @multi_item_deposit_action = find_with_item_deposit_actions
     authorize! @multi_item_deposit_action
 
     unless @multi_item_deposit_action.submitted_step?
       return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
     end
 
-    @object_status_presenters = MultiItemDeposit::ObjectStatusPresentersBuilder.call(
-      item_deposit_actions: @multi_item_deposit_action.item_deposit_actions,
-      initiating: @multi_item_deposit_action.initiating_depositing?
+    @deposit_status = MultiItemDeposit::DepositStatus.new(
+      item_deposit_actions: @multi_item_deposit_action.item_deposit_actions.to_a,
+      object_status_presenters: build_object_status_presenters
     )
+  end
+
+  # The report of the deposit status of a Submitted Multi-Item Deposit's Item Deposits.
+  def deposit_report
+    @multi_item_deposit_action = find_with_item_deposit_actions
+    authorize! @multi_item_deposit_action, to: :show?
+
+    # The show page, which links to the report, redirects to the edit page until the deposit is submitted.
+    unless @multi_item_deposit_action.submitted_step?
+      return redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
+    end
+
+    send_data DepositReportCsv::Export.as_csv(multi_item_deposit_action: @multi_item_deposit_action,
+                                              object_status_presenters: build_object_status_presenters),
+              type: 'text/csv', filename: "multi_item_deposit_#{@multi_item_deposit_action.id}_deposit_report.csv"
   end
 
   def edit
@@ -221,6 +234,20 @@ class MultiItemDepositActionsController < ApplicationController # rubocop:disabl
   def proceed_to_deposit
     @multi_item_deposit_action.update!(step: :deposit) if @multi_item_deposit_action.structuring_succeeded?
     redirect_to edit_multi_item_deposit_action_path(@multi_item_deposit_action)
+  end
+
+  # With what the show page and report render: its owner, and its Item Deposits and their Contents in manifest order.
+  def find_with_item_deposit_actions
+    MultiItemDepositAction.includes(:user, item_deposit_actions: :content)
+                          .order(item_deposit_actions: { manifest_line_number: :asc })
+                          .find(params.expect(:id))
+  end
+
+  def build_object_status_presenters
+    MultiItemDeposit::ObjectStatusPresentersBuilder.call(
+      item_deposit_actions: @multi_item_deposit_action.item_deposit_actions,
+      initiating: @multi_item_deposit_action.initiating_depositing?
+    )
   end
 
   def set_multi_item_deposit_action

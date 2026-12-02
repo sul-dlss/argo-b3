@@ -7,7 +7,9 @@ module MultiItemDeposit
 
     # @param multi_item_deposit_action [MultiItemDepositAction]
     def perform(multi_item_deposit_action:)
-      multi_item_deposit_action.size = size_for(multi_item_deposit_action)
+      binaries = ContentFileBinary.where(content_id: multi_item_deposit_action.item_deposit_actions.select(:content_id))
+      # Stored, since the Contents change (e.g., when deposited) or are removed after Discovery.
+      multi_item_deposit_action.assign_attributes(size: binaries.sum(:size), file_count: binaries.count)
       multi_item_deposit_action.discovery_completed!
 
       notify_finished(multi_item_deposit_action)
@@ -21,10 +23,6 @@ module MultiItemDeposit
                                                                       record: multi_item_deposit_action,
                                                                       name: multi_item_deposit_action.name,
                                                                       error_count:)
-    end
-
-    def size_for(multi_item_deposit_action)
-      ContentFileBinary.where(content_id: multi_item_deposit_action.item_deposit_actions.select(:content_id)).sum(:size)
     end
   end
 end

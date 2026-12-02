@@ -30,7 +30,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesFinishJob do
     job.perform(multi_item_deposit_action:)
 
     expect(multi_item_deposit_action.reload).to have_attributes(
-      discovery_state: 'discovery_not_in_progress', size: 35,
+      discovery_state: 'discovery_not_in_progress', size: 35, file_count: 3,
       discovery_completed_at: be_within(1.second).of(Time.current)
     )
     notification = user.notifications.sole

@@ -55,8 +55,12 @@ class MultiItemDepositAction < ApplicationRecord
 
   # @return [Boolean] whether any Item Deposit has a content type that speech to text can run on
   def speech_to_text_applicable?
-    content_types = Sdr::TextExtraction.speech_to_text_types.map { |type| UriSupport.last(uri: type) }
-    item_deposit_actions.exists?(content_type: content_types)
+    item_deposit_actions.exists?(content_type: self.class.speech_to_text_content_types)
+  end
+
+  # @return [Array<String>] the MID Item Deposit content types that speech to text can run on
+  def self.speech_to_text_content_types
+    Sdr::TextExtraction.speech_to_text_types.map { |type| UriSupport.last(uri: type) }
   end
 
   # @return [Boolean] whether any Item Deposit has a content type that can only be structured from a CSV

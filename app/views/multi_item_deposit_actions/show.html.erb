@@ -13,16 +13,19 @@
     <%= render Elements::BreadcrumbComponent.new(label: 'Dashboard', link: root_path) %>
   <% end %>
 
-  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.label'), classes: 'mb-2') %>
-
-  <% if @multi_item_deposit_action.user != current_user && @multi_item_deposit_action.recipient?(current_user) %>
-    <%# An additional recipient, who can view the deposit but not address its errors. %>
-    <p><%= t('edit.multi_item_deposits.show.recipient_description', name: @multi_item_deposit_action.user.name) %></p>
-  <% else %>
-    <p><%= t('edit.multi_item_deposits.show.description') %></p>
+  <%= render MultiItemDeposit::DepositStatusComponent.new(multi_item_deposit_action: @multi_item_deposit_action, deposit_status: @deposit_status) do |component| %>
+    <% component.with_description do %>
+      <% if @multi_item_deposit_action.user != current_user && @multi_item_deposit_action.recipient?(current_user) %>
+        <%# An additional recipient, who can view the deposit but not address its errors. %>
+        <p><%= t('edit.multi_item_deposits.show.recipient_description', name: @multi_item_deposit_action.user.name) %></p>
+      <% else %>
+        <p><%= t('edit.multi_item_deposits.show.description') %></p>
+      <% end %>
+    <% end %>
   <% end %>
 
-  <%= render MultiItemDeposit::DepositStatusCountsComponent.new(object_status_presenters: @object_status_presenters) %>
+  <%= render MultiItemDeposit::SettingsTableComponent.new(multi_item_deposit_action: @multi_item_deposit_action, item_deposit_actions: @multi_item_deposit_action.item_deposit_actions.to_a) %>
 
-  <%= render MultiItemDeposit::DepositStatusTableComponent.new(object_status_presenters: @object_status_presenters) %>
+  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.items_heading'), classes: 'mb-3') %>
+  <%= render MultiItemDeposit::DepositStatusTableComponent.new(object_status_presenters: @deposit_status.sorted_object_status_presenters) %>
 <% end %>

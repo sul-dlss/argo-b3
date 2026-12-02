@@ -183,6 +183,7 @@ Rails.application.routes.draw do
     get 'discovery_report', on: :member
     get 'structure_report', on: :member
     get 'structural_csv', on: :member
+    get 'deposit_report', on: :member
     resource :globus, only: %i[new create], controller: 'multi_item_deposit_globus'
   end
 

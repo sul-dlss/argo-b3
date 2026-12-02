@@ -492,7 +492,8 @@ CREATE TABLE public.multi_item_deposit_actions (
     manifest_filename character varying,
     structural_metadata_csv_filename character varying,
     settled_at timestamp(6) without time zone,
-    settled_email_sent_at timestamp(6) without time zone
+    settled_email_sent_at timestamp(6) without time zone,
+    file_count integer
 );
 
 
@@ -1675,6 +1676,7 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201204747'),
 ('20261201120000'),
 ('20261130140000'),
 ('20261130130000'),

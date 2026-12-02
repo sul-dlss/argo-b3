@@ -1,0 +1,22 @@
+<div class="d-flex flex-wrap align-items-baseline column-gap-4 mb-2">
+  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('multi_item_deposit.deposit_status.label'), classes: 'mb-0') %>
+  <%= link_to report_path, download: true do %>
+    <%= helpers.download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('multi_item_deposit.deposit_status.download_report') %><span class="visually-hidden"> <%= t('multi_item_deposit.deposit_status.download_report_context', id:) %></span>
+  <% end %>
+</div>
+
+<%= description %>
+
+<%# The boxes are compact, as in the Discovery and File Check Summaries; object-type-multi-item-deposit sets their colors. %>
+<div class="object-type-multi-item-deposit mb-5">
+  <%= render Show::CompactBoxRowComponent.new(id: 'deposit-status-counts') do %>
+    <% boxes.each do |box| %>
+      <%# Each box is its own live region, so a refresh announces only the boxes whose counts changed, heading and count together (e.g., "Number complete 38"). %>
+      <div class="show-box" role="status" aria-atomic="true">
+        <%= render Show::CompactBoxComponent.new(heading: box[:heading], heading_level: :h3, classes: box[:classes]) do %>
+          <p class="mb-0 fs-4"><%= helpers.number_with_delimiter(box[:count]) %></p>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
