@@ -30,6 +30,27 @@ RSpec.describe AggregateReports::ValuesTableComponent, type: :component do
     expect(page).to have_no_link('1,234')
   end
 
+  context 'with a value that has no search' do
+    let(:rows) do
+      [AggregateReports::Row.new(label: 'Atlases', count: 1, search_form: nil)]
+    end
+
+    it 'shows the value without a link, and says why' do
+      render_inline(component)
+
+      expect(page).to have_css('tbody td', text: 'Atlases')
+      expect(page).to have_no_link('Atlases')
+      expect(page).to have_text('Values without a link have no search for exactly their objects, since the last ' \
+                                'search matches any of several of these values.')
+    end
+  end
+
+  it 'says nothing about unlinked values when every value has a search' do
+    render_inline(component)
+
+    expect(page).to have_no_text('Values without a link')
+  end
+
   context 'without rows' do
     let(:rows) { [] }
 

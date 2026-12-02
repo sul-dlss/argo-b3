@@ -7,3 +7,7 @@
     <% table.with_row(values: values_for(row)) %>
   <% end %>
 <% end %>
+<% if unlinked_values? %>
+  <%# Only a last search can select facet values, so only it can lead to this. %>
+  <p>Values without a link have no search for exactly their objects, since the last search matches any of several of these values.</p>
+<% end %>

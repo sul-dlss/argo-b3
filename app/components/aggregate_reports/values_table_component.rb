@@ -15,7 +15,13 @@ module AggregateReports
     attr_reader :section, :rows
 
     def values_for(row)
-      [link_to(row.label, url_for(row.search_form)), helpers.number_with_delimiter(row.count)]
+      label = row.search_form ? link_to(row.label, url_for(row.search_form)) : row.label
+      [label, helpers.number_with_delimiter(row.count)]
+    end
+
+    # Explains values shown without a link (see AggregateReports::ValueSearchForm).
+    def unlinked_values?
+      rows.any? { |row| row.search_form.nil? }
     end
   end
 end

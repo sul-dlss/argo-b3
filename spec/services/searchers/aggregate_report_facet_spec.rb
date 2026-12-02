@@ -38,6 +38,15 @@ RSpec.describe Searchers::AggregateReportFacet, :solr do
     end
   end
 
+  context 'with several collections ORed in the search' do
+    let(:search_form) { ResultsSearchForm.new(collection_druids: %w[druid:cc111cc1111 druid:ff333ff3333]) }
+
+    it 'links the selected collections, but not another collection of their objects' do
+      expect(rows.map { |row| [row.label, row.search_form&.collection_druids] })
+        .to eq([['Maps', %w[druid:cc111cc1111]], ['Atlases', nil], ['Photos', %w[druid:ff333ff3333]]])
+    end
+  end
+
   context 'when the user can read no objects' do
     let(:user_scope) { Permissions::UserScope.new(groups: []) }
 
