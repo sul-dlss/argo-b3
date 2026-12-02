@@ -1,0 +1,64 @@
+/* stylelint-disable selector-class-pattern -- the picker's own BEM class names */
+
+// The Material date picker (date_picker_controller.js), themed with the component library's Bootstrap
+// colors and fonts. Its styles are in a cascade layer, so these and Bootstrap's form classes override them.
+.mtrl-datepicker {
+  --mtrl-ref-typeface-plain: var(--bs-body-font-family);
+  --mtrl-ref-typeface-brand: var(--bs-body-font-family);
+  --mtrl-sys-color-primary: var(--bs-primary);
+  --mtrl-sys-color-on-primary: var(--bs-white);
+  --mtrl-sys-color-secondary: var(--bs-secondary-color);
+  --mtrl-sys-color-secondary-container: var(--bs-secondary-bg);
+  --mtrl-sys-color-on-secondary-container: var(--bs-body-color);
+  --mtrl-sys-color-surface-container-high: var(--bs-body-bg);
+  --mtrl-sys-color-surface-container-highest: var(--bs-tertiary-bg);
+  --mtrl-sys-color-on-surface: var(--bs-body-color);
+  --mtrl-sys-color-on-surface-variant: var(--bs-secondary-color);
+  --mtrl-sys-color-outline: var(--bs-border-color);
+  --mtrl-sys-color-outline-variant: var(--bs-border-color-translucent);
+  --mtrl-sys-color-error: var(--bs-danger);
+  --mtrl-sys-color-on-error-container: var(--bs-danger-text-emphasis);
+  --mtrl-sys-color-scrim: var(--bs-black);
+  --mtrl-sys-shape-corner-extra-small: var(--bs-border-radius-sm);
+  --mtrl-sys-shape-corner-large: var(--bs-border-radius-lg);
+  --mtrl-sys-shape-corner-extra-large: var(--bs-border-radius-xl);
+  --mtrl-sys-shape-corner-full: 50%;
+
+  position: relative;
+
+  // Resets the picker's own type and spacing so Bootstrap's form classes (.form-text, .invalid-feedback) apply.
+  .mtrl-datepicker__label,
+  .mtrl-datepicker__help,
+  .mtrl-datepicker__error {
+    letter-spacing: normal;
+    line-height: inherit;
+    padding: 0;
+  }
+
+  // Design standard deviation: TYPE-2. Bootstrap's .form-label sets no size, so the picker's 12px is reset.
+  .mtrl-datepicker__label {
+    font-size: inherit;
+  }
+
+  // As a Bootstrap .form-control, with room for the calendar button inside it.
+  .mtrl-datepicker__input {
+    height: auto;
+    letter-spacing: normal;
+    padding-right: $spacer * 2.5;
+
+    // Bootstrap's focus ring replaces the picker's outline.
+    &:focus-visible {
+      outline: 0;
+    }
+  }
+
+  .mtrl-datepicker__trigger {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .mtrl-datepicker__calendar {
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    box-shadow: var(--bs-box-shadow);
+  }
+}

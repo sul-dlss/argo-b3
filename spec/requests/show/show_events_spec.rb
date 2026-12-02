@@ -58,14 +58,14 @@ RSpec.describe 'Show events' do
     context 'when filtered' do
       it 'lists the filtered events' do
         get "/objects/#{token}/events", params: {
-          events_filter: { from: '2026-04-01T09:00', to: '2026-04-30T17:00', event_types: ['', 'version_open'] }
+          events_filter: { from: '2026-04-01', to: '2026-04-30', event_types: ['', 'version_open'] }
         }
 
         expect(events_client).to have_received(:list)
-          .with(event_types: ['version_open'], from: Time.utc(2026, 4, 1, 16, 0), to: Time.utc(2026, 5, 1, 0, 0))
+          .with(event_types: ['version_open'], from: Time.utc(2026, 4, 1, 7, 0), to: Time.utc(2026, 5, 1, 7, 0))
         page = Capybara.string(response.body)
-        expect(page).to have_field('Date from', with: '2026-04-01T09:00')
-        expect(page).to have_field('Date to', with: '2026-04-30T17:00')
+        expect(page).to have_field('Date from', with: '2026-04-01')
+        expect(page).to have_field('Date to', with: '2026-04-30')
         expect(page).to have_select('Event types', selected: ['Version open'])
       end
     end

@@ -1890,6 +1890,11 @@ loose-envify@^1.4.0:
   dependencies:
     js-tokens "^3.0.0 || ^4.0.0"
 
+material@3.16.19:
+  version "3.16.19"
+  resolved "https://registry.yarnpkg.com/material/-/material-3.16.19.tgz#65bf66891ad63af15c94933e72d00888f65058ed"
+  integrity sha512-Si/GcbJqy8+InCyMAAxk0j6E8lkJO7cP7zh04uuhRYKXK6fzDsXBDYt8gnvrQK2ht5qr8g0Ermtfo6+J7kG6Dw==
+
 math-intrinsics@^1.1.0:
   version "1.1.0"
   resolved "https://registry.yarnpkg.com/math-intrinsics/-/math-intrinsics-1.1.0.tgz#a0dd74be81e2aa5c2f27e65ce283605ee4e2b7f9"

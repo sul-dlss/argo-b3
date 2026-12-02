@@ -7,10 +7,8 @@
     <%= render Elements::Forms::MultiSelectFilterComponent.new(form:, field_name: :event_types,
                                                                options: @event_types.map { |event_type| [event_type.humanize, event_type] },
                                                                label_text: 'Event types', container_classes: 'col-md-4') %>
-    <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:, field_name: :from, label_text: 'Date from', input_type: 'datetime-local',
-                                                                container_classes: 'col-md-3') %>
-    <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:, field_name: :to, label_text: 'Date to', input_type: 'datetime-local',
-                                                                container_classes: 'col-md-3') %>
+    <%= render Elements::Forms::DateFieldComponent.new(form:, field_name: :from, label_text: 'Date from', container_classes: 'col-md-3') %>
+    <%= render Elements::Forms::DateFieldComponent.new(form:, field_name: :to, label_text: 'Date to', container_classes: 'col-md-3') %>
     <div class="col-md-2 pt-4">
       <%= render SdrViewComponents::Forms::SubmitComponent.new(label: 'Filter') %>
     </div>

@@ -461,14 +461,24 @@ RSpec.describe 'Show item' do
     # The last event type is listed without searching for it.
     find('.ts-dropdown .option', text: 'Version open').click
     expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '1 of 52 selected')
-    fill_in 'Date from', with: Time.zone.local(2021, 3, 31, 13, 0, 0)
+    # A date not in the format fails the browser's check.
+    fill_in 'Date from', with: '3/31/2021'
+    expect(find_field('Date from').evaluate_script('this.validity.patternMismatch')).to be true
+    fill_in 'Date from', with: '2021-03-31'
+    # Date to is chosen from the calendar, which opens on the current month.
+    within('form[id^=events_filter_] .mtrl-datepicker', text: 'Date to') do
+      find('.mtrl-datepicker__trigger').click
+      find('.mtrl-datepicker__days:not([inert]) button.mtrl-datepicker__day--today').click
+    end
+    to_date = Date.iso8601(find_field('Date to').value)
     click_button 'Filter'
 
     expect(page).to have_no_css('#events-table td', text: 'Publishing complete')
     expect(page).to have_css('#events-table td', text: 'Version open')
     # The filtered events frame is also reloaded on each page refresh, so may have been requested more than once.
     expect(events_client).to have_received(:list)
-      .with(event_types: ['version_open'], from: Time.utc(2021, 3, 31, 20, 0, 0), to: nil).at_least(:once)
+      .with(event_types: ['version_open'], from: Time.utc(2021, 3, 31, 7, 0, 0),
+            to: to_date.next_day.in_time_zone(Constants::TIME_ZONE)).at_least(:once)
 
     # Releases tab
     click_button 'Releases'
