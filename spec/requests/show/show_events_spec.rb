@@ -50,7 +50,7 @@ RSpec.describe 'Show events' do
                                                'Version open'])
         # The filter's fields are in this order.
         labels = page.all('form[id^=events_filter_] label').map { |label| label.text.strip }
-        expect(labels).to eq(['Event types', 'Date from', 'Date to'])
+        expect(labels).to eq(['Event types', 'Date from (YYYY-MM-DD)', 'Date to (YYYY-MM-DD)'])
         expect(page).to have_button('Filter')
       end
     end
@@ -64,8 +64,8 @@ RSpec.describe 'Show events' do
         expect(events_client).to have_received(:list)
           .with(event_types: ['version_open'], from: Time.utc(2026, 4, 1, 7, 0), to: Time.utc(2026, 5, 1, 7, 0))
         page = Capybara.string(response.body)
-        expect(page).to have_field('Date from', with: '2026-04-01')
-        expect(page).to have_field('Date to', with: '2026-04-30')
+        expect(page).to have_field('Date from (YYYY-MM-DD)', with: '2026-04-01')
+        expect(page).to have_field('Date to (YYYY-MM-DD)', with: '2026-04-30')
         expect(page).to have_select('Event types', selected: ['Version open'])
       end
     end
