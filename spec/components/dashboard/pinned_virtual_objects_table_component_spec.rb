@@ -43,7 +43,7 @@ RSpec.describe Dashboard::PinnedVirtualObjectsTableComponent, type: :component d
       expect(table).to have_css('th', text: 'Druid')
       expect(table).to have_css('th', text: 'Collection')
       expect(table).to have_css('th', text: 'APO')
-      expect(table).to have_css('th', text: '# of constituents')
+      expect(table).to have_css('th', text: 'Number of constituents')
       expect(table).to have_css('th', text: 'Unpin')
 
       row = table.find('tbody tr')

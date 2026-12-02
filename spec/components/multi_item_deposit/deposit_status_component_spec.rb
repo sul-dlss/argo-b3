@@ -35,14 +35,14 @@ RSpec.describe MultiItemDeposit::DepositStatusComponent, type: :component do
 
     boxes = page.all('#deposit-status-counts [role="status"][aria-atomic="true"]')
     expect(boxes.map { |box| [box.find('h3').text.strip, box.find('p').text.strip] })
-      .to eq([['Number of items', '4'], ['Number in progress', '1'], ['Number with errors', '0'],
-              ['Number not deposited', '1'], ['Number complete', '2']])
+      .to eq([['Total items', '4'], ['Items in progress', '1'], ['Items with errors', '0'],
+              ['Items not deposited', '1'], ['Items complete', '2']])
   end
 
   it 'marks the errors box as successful when there are none' do
     render_inline(component)
 
-    expect(page).to have_css('.card.text-success', text: 'Number with errors')
+    expect(page).to have_css('.card.text-success', text: 'Items with errors')
   end
 
   context 'when an object has errors' do
@@ -55,7 +55,7 @@ RSpec.describe MultiItemDeposit::DepositStatusComponent, type: :component do
     it 'marks the errors box as an error' do
       render_inline(component)
 
-      expect(page).to have_css('.card.text-danger', text: 'Number with errors 1', normalize_ws: true)
+      expect(page).to have_css('.card.text-danger', text: 'Items with errors 1', normalize_ws: true)
     end
   end
 end

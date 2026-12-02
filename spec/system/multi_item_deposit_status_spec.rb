@@ -48,7 +48,7 @@ RSpec.describe 'Multi-item deposit status' do
 
     statuses['druid:bc123df4567'] = closed_status
 
-    expect(page).to have_css('#deposit-status-counts [role="status"]', text: 'Number complete 1', normalize_ws: true)
+    expect(page).to have_css('#deposit-status-counts [role="status"]', text: 'Items complete 1', normalize_ws: true)
     expect(count_values).to eq(%w[2 0 0 1 1])
     # The unchanged counts' elements and text are kept; only the changed counts' text changes.
     unchanged = page.evaluate_script(<<~JS)
