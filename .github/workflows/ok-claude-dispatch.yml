@@ -55,13 +55,15 @@ jobs:
        contains(fromJSON('["ok claude : triage", "ok claude : implement", "ok claude : address review"]'), github.event.label.name)) ||
       (github.event.action == 'unlabeled' && github.event.label.name == 'ok claude : on it')
     runs-on: ubuntu-latest
-    # Every run sweeps all waiting items, so a run replaced while pending loses nothing.
+    # Every run sweeps all waiting items, so a run replaced while pending loses nothing. A sweep also checks the item
+    # whose label change triggered it, which the issues list's label filter may not show yet.
     concurrency: ok-claude-dispatch
     steps:
       - uses: actions/checkout@v4
-      - run: bin/ok-claude-dispatch "${{ github.event.schedule == '47 16 * * 1-5' && 'stale' || 'sweep' }}"
+      - run: bin/ok-claude-dispatch ${{ github.event.schedule == '47 16 * * 1-5' && 'stale' || 'sweep' }} $ITEM
         env:
           GH_TOKEN: ${{ github.token }}
           OK_CLAUDE_GITHUB_TOKEN: ${{ secrets.OK_CLAUDE_GITHUB_TOKEN }}
           OK_CLAUDE_FIRE_URL: ${{ secrets.OK_CLAUDE_FIRE_URL }}
           OK_CLAUDE_FIRE_TOKEN: ${{ secrets.OK_CLAUDE_FIRE_TOKEN }}
+          ITEM: ${{ github.event.issue.number || github.event.pull_request.number }}
