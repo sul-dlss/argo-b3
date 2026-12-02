@@ -1,0 +1,9 @@
+<%# The section's heading precedes the table, so the caption is hidden. %>
+<%= render SdrViewComponents::Tables::TableComponent.new(label: section.label, show_label: false, classes: 'w-auto',
+                                                         empty_message: 'No values.') do |table| %>
+  <% table.with_header(label: 'Value') %>
+  <% table.with_header(label: 'Objects') %>
+  <% rows.each do |row| %>
+    <% table.with_row(values: values_for(row)) %>
+  <% end %>
+<% end %>

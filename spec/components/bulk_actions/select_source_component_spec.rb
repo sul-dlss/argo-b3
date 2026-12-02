@@ -21,6 +21,19 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
       expect(page).to have_field('From druid list', type: 'radio', checked: true)
       expect(page).to have_field('Enter druid list', type: 'textarea')
       expect(page).to have_no_text('including')
+      expect(page).to have_no_field('All objects')
+    end
+  end
+
+  context 'when all objects are offered' do
+    let(:component) { described_class.new(form:, all_objects: true) }
+    let(:bulk_action_form) { AggregateReportForm.new(source: 'all') }
+
+    it 'renders an All objects option after the druid list' do
+      render_inline(component)
+
+      expect(page).to have_field('All objects', type: 'radio', checked: true)
+      expect(page.all('input[type="radio"]').pluck(:value)).to eq(%w[results druids all])
     end
   end
 

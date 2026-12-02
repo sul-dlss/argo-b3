@@ -24,4 +24,10 @@
                                                                input_rows: 5, container_classes: 'my-field',
                                                                input_data: druid_list_data) %>
   <% end %>
+
+  <% if all_objects? %>
+    <% group.with_radio_button(label_text: 'All objects',
+                               container_classes: 'my-field',
+                               input_value: 'all', input_data: radio_data) %>
+  <% end %>
 <% end %>

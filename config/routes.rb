@@ -91,6 +91,11 @@ Rails.application.routes.draw do
     end
   end
 
+  resource :aggregate_report, only: %i[show create] do
+    get 'sections/:section', action: :section, as: :section,
+                             constraints: { section: Regexp.union(AggregateReports::Sections::KEYS) }
+  end
+
   resources :notifications, only: %i[index] do
     collection do
       get 'email_settings'
