@@ -80,6 +80,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
         @admin_policy_count = Searchers::AgreementAdminPolicyCount.call(agreement_druid: @solr_doc.druid,
                                                                         user_scope: current_user_scope)
       end
+      @object_status_presenter = manage_files_object_status_presenter
       render :show_dro_overview, layout: false
     end
   end
@@ -142,17 +143,21 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @content = fetch_content
     @druid_token = params[:druid]
     @downloadable_files = DownloadableFiles.new(content: @content, file_availability:)
+    @solr_doc = SolrDocPresenter.new(solr_doc: fetch_solr_doc(verified_druid))
+    @object_status_presenter = manage_files_object_status_presenter
 
     render layout: false
   end
 
-  def show_structure
+  def show_structure # rubocop:disable Metrics/AbcSize
     @content = fetch_content
     @content_file_sets = @content.content_file_sets.includes(content_files: :content_file_binary).to_a
     @content_type = cocina_hash[:type]
     @content_validation_result = structure_content_validation_result
     @druid_token = params[:druid]
     @file_download_presenter = FileDownloadPresenter.new(druid_token: @druid_token, file_availability:)
+    @solr_doc = SolrDocPresenter.new(solr_doc: fetch_solr_doc(verified_druid))
+    @object_status_presenter = manage_files_object_status_presenter
     @downloadable_files = DownloadableFiles.new(content: @content, file_availability:)
 
     render layout: false
@@ -291,11 +296,22 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     render :show_admin_policy_overview, layout: false
   end
 
-  # Depositing from the status box with unsaved changes opens managing files as the status box button does.
+  # Depositing from the status box with unsaved changes opens managing files on structure files (see
+  # Contents::ManageFilesFlow#open_on!), so that they are deposited from there.
   def redirect_unsaved_content_changes
     manage_files_label = helpers.manage_files_label(version_service: Sdr::VersionService.new(druid: druid_param))
     redirect_to edit_content_path(druid_param, open_on: Contents::ManageFilesFlow::OPEN_ON_STRUCTURE),
                 flash: { danger: t('show.warnings.unsaved_content_changes', manage_files: manage_files_label) }
+  end
+
+  # For the Overview's content type pencil and the manage files button on the Files and Structural metadata tabs.
+  # Agreements show it only in the status box, since they have no item details.
+  # @return [ObjectStatusPresenter, nil] nil unless the object is an item or a virtual object
+  def manage_files_object_status_presenter
+    return unless @solr_doc.object_type?('item', 'virtual object')
+
+    ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service: Sdr::VersionService.new(druid: @solr_doc.druid),
+                              content: Content.latest_staging_activity(druid: @solr_doc.druid))
   end
 
   def permission_types_by_workgroup

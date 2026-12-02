@@ -71,7 +71,7 @@ RSpec.describe Show::StatusComponent, type: :component do
     it 'renders an enabled manage files link' do
       render_inline(component)
 
-      expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=structure")
+      expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
       expect(page).to have_no_css('a.disabled', text: 'Edit files and structure')
     end
   end
@@ -152,7 +152,7 @@ RSpec.describe Show::StatusComponent, type: :component do
 
       expect(page).to have_link('Edit agreement', href: "/agreements/#{druid}/edit")
       expect(page).to have_no_css('a.disabled', text: 'Edit agreement')
-      expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=structure")
+      expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
     end
   end
 
@@ -255,7 +255,7 @@ RSpec.describe Show::StatusComponent, type: :component do
         render_inline(component)
 
         expect(page).to have_link('Edit item', href: "/items/#{druid}/edit")
-        expect(page).to have_link('Add files and deposit', href: "/contents/#{druid}/edit?open_on=structure")
+        expect(page).to have_link('Add files and deposit', href: "/contents/#{druid}/edit?open_on=files")
         expect(page).to have_button('Deposit', class: 'dropdown-toggle', disabled: false)
       end
     end
@@ -398,7 +398,7 @@ RSpec.describe Show::StatusComponent, type: :component do
       expect(page).to have_css('h2', text: 'Error')
       expect(page).to have_text('jp2-create : Invalid image')
       expect(page).to have_link('Edit item', href: "/items/#{druid}/edit")
-      expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=structure")
+      expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
       expect(page).to have_no_button('Deposit')
     end
 
@@ -477,7 +477,7 @@ RSpec.describe Show::StatusComponent, type: :component do
       it 'renders an enabled manage files link' do
         render_inline(component)
 
-        expect(page).to have_link('Add files and deposit', href: "/contents/#{druid}/edit?open_on=structure")
+        expect(page).to have_link('Add files and deposit', href: "/contents/#{druid}/edit?open_on=files")
         expect(page).to have_no_css('a.disabled', text: 'Add files and deposit')
       end
     end

@@ -144,6 +144,8 @@ en:
         download_files_bulk_action: "Start download files bulk action"
       files_too_large: "The files total %{total_size}, more than the %{max_size} that can be downloaded."
       no_files_available: "No files are available to download."
+    overview:
+      edit_content_type: "Edit content type"
     released_to:
       released:
         heading: "Released to"
