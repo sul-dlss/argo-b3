@@ -2,8 +2,8 @@ import { Controller } from '@hotwired/stimulus'
 import createDatePicker from 'material/components/datepicker'
 
 // Replaces a date text field (Elements::Forms::DateFieldComponent) with a Material docked date picker,
-// which keeps typing the date and adds a calendar. The picker gets the field's name, value, label, and
-// help text, and Bootstrap's form classes so it looks like the other fields. The field is restored on
+// which keeps typing the date and adds a calendar. The picker gets the field's name, value, and label
+// (which gives the format), and Bootstrap's form classes so it looks like the other fields. The field is restored on
 // disconnect, so that Turbo caches and re-renders the original markup.
 export default class extends Controller {
   static targets = ['input', 'icon']
@@ -12,20 +12,18 @@ export default class extends Controller {
   connect () {
     const input = this.inputTarget
     const label = this.element.querySelector(`label[for="${input.id}"]`)
-    const helpText = document.getElementById(`${input.id}_help`)
 
     this.originalNodes = [...this.element.children]
     this.picker = createDatePicker({
       name: input.name,
       value: input.value || undefined,
       label: label?.textContent.trim(),
-      supportingText: helpText?.textContent.trim(),
       variant: 'docked',
       closeOnSelect: true,
       dateFormat: this.formatValue,
       prefix: 'mtrl'
     })
-    this.applyBootstrapClasses()
+    this.applyBootstrapClasses(label)
     this.element.replaceChildren(this.picker.element)
   }
 
@@ -35,17 +33,21 @@ export default class extends Controller {
     this.element.replaceChildren(...this.originalNodes)
   }
 
-  applyBootstrapClasses () {
+  applyBootstrapClasses (label) {
     const element = this.picker.element
-    element.querySelector('.mtrl-datepicker__label')?.classList.add('form-label', 'fw-bold')
+    // The label is styled as the gem's label for the field.
+    element.querySelector('.mtrl-datepicker__label')?.classList.add(...(label?.classList || ['form-label']))
     const pickerInput = element.querySelector('.mtrl-datepicker__input')
     pickerInput?.classList.add('form-control')
     pickerInput?.removeAttribute('placeholder')
     if (pickerInput && this.inputTarget.pattern) pickerInput.pattern = this.inputTarget.pattern
-    // As the gem's fields do, the help text is above the field.
+    // The picker's help text repeats the format, which the label gives.
     const help = element.querySelector('.mtrl-datepicker__help')
-    help?.classList.add('form-text', 'mt-0', 'mb-1')
-    if (help) element.querySelector('.mtrl-datepicker__anchor')?.before(help)
+    if (pickerInput && help) {
+      const describedBy = pickerInput.getAttribute('aria-describedby')?.split(' ').filter((id) => id !== help.id)
+      pickerInput.setAttribute('aria-describedby', describedBy.join(' '))
+    }
+    help?.remove()
     element.querySelector('.mtrl-datepicker__error')?.classList.add('invalid-feedback', 'd-block')
 
     const trigger = element.querySelector('.mtrl-datepicker__trigger')

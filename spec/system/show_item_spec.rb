@@ -461,15 +461,16 @@ RSpec.describe 'Show item' do
     find('.ts-dropdown .option', text: 'Version open').click
     expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '1 selected')
     # A date not in the format fails the browser's check.
-    fill_in 'Date from', with: '3/31/2021'
-    expect(find_field('Date from').evaluate_script('this.validity.patternMismatch')).to be true
-    fill_in 'Date from', with: '2021-03-31'
+    fill_in 'Date from (YYYY-MM-DD)', with: '3/31/2021'
+    expect(find_field('Date from (YYYY-MM-DD)').evaluate_script('this.validity.patternMismatch')).to be true
+    fill_in 'Date from (YYYY-MM-DD)', with: '2021-03-31'
     # Date to is chosen from the calendar, which opens on the current month.
     within('form[id^=events_filter_] .mtrl-datepicker', text: 'Date to') do
       find('.mtrl-datepicker__trigger').click
       find('.mtrl-datepicker__days:not([inert]) button.mtrl-datepicker__day--today').click
     end
-    to_date = Date.iso8601(find_field('Date to').value)
+    expect(find_field('Date to (YYYY-MM-DD)')[:'aria-describedby']).not_to include('help')
+    to_date = Date.iso8601(find_field('Date to (YYYY-MM-DD)').value)
     click_button 'Filter'
 
     expect(page).to have_no_css('#events-table td', text: 'Publishing complete')
