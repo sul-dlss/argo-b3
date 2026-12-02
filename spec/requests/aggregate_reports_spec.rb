@@ -81,15 +81,14 @@ RSpec.describe 'Aggregate reports' do
       expect(response).to have_http_status(:see_other)
       expect(response).to redirect_to(
         aggregate_report_path(aggregate_report: { source: 'druids', sections: %w[apo totals] },
-                              search: { druid_list_ids: [druid_list.id.to_s] }, anchor: 'report')
+                              search: { druid_list_ids: [druid_list.id.to_s] })
       )
     end
 
     it 'redirects to a report of all objects' do
       post aggregate_report_path, params: { aggregate_report: { source: 'all', sections: %w[apo] } }
 
-      expect(response).to redirect_to(aggregate_report_path(aggregate_report: { source: 'all', sections: %w[apo] },
-                                                            anchor: 'report'))
+      expect(response).to redirect_to(aggregate_report_path(aggregate_report: { source: 'all', sections: %w[apo] }))
     end
 
     context 'with a last search' do
@@ -101,8 +100,7 @@ RSpec.describe 'Aggregate reports' do
         post aggregate_report_path, params: { aggregate_report: { source: 'results', sections: %w[apo] } }
 
         expect(response).to redirect_to(
-          aggregate_report_path(aggregate_report: { source: 'results', sections: %w[apo] }, search: { query: 'cats' },
-                                anchor: 'report')
+          aggregate_report_path(aggregate_report: { source: 'results', sections: %w[apo] }, search: { query: 'cats' })
         )
       end
     end

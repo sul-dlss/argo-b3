@@ -28,7 +28,7 @@ class AggregateReportsController < ApplicationController
 
     search_form = @aggregate_report_form.report_search_form(last_search_form: @last_search_form)
     redirect_to aggregate_report_path(aggregate_report: @aggregate_report_form.attributes.slice('source', 'sections'),
-                                      search: search_form.attributes, anchor: 'report'),
+                                      search: search_form.attributes),
                 status: :see_other
   end
 
