@@ -8,16 +8,15 @@ RSpec.describe Elements::Forms::DateFieldComponent, type: :component do
   let(:filter_form) { EventsFilterForm.new(from: '2026-04-01') }
   let(:form) { ActionView::Helpers::FormBuilder.new(:events_filter_form, filter_form, vc_test_view_context, {}) }
 
-  it 'renders a labeled text field with the format as help text and a pattern' do
+  it 'renders a text field with the format in its label and a pattern' do
     render_inline(described_class.new(form:, field_name: :from, label_text: 'Date from', container_classes: 'col-md-3'))
 
-    expect(page).to have_css('div.col-md-3 label[for="events_filter_form_from"]', text: 'Date from')
+    expect(page).to have_css('div.col-md-3 label[for="events_filter_form_from"]', text: 'Date from (YYYY-MM-DD)')
     input = page.find('input#events_filter_form_from')
     expect(input[:type]).to eq('text')
     expect(input[:value]).to eq('2026-04-01')
     expect(input[:pattern]).to eq(described_class::PATTERN)
-    expect(input[:'aria-describedby']).to eq('events_filter_form_from_help')
-    expect(page).to have_css('#events_filter_form_from_help', text: 'Format: YYYY-MM-DD')
+    expect(page).to have_no_css('.form-text')
   end
 
   describe 'PATTERN' do
