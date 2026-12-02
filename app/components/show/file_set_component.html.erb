@@ -64,7 +64,7 @@
         <% component.with_header(label: 'Language') %>
         <% content_file_set.content_files.each do |content_file| %>
           <% component.with_row do |row_component| %>
-            <%= row_component.with_cell(classes: 'file-set-filename') do %>
+            <%= row_component.with_cell(classes: 'file-set-filename text-break') do %>
               <%= content_file.filepath %>
               <% if (download_link = download_link(content_file)) %>
                 <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :download,

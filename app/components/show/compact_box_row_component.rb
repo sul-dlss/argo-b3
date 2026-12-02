@@ -13,8 +13,8 @@ module Show
     end
 
     def call
-      tag.div(content, class: merge_classes('box-row-compact d-flex flex-wrap column-gap-5 row-gap-3 text-center',
-                                            *Array(@classes)), **@options)
+      tag.div(content, class: merge_classes('box-row-compact d-flex flex-wrap column-gap-5 row-gap-3',
+                                            'text-center text-break', *Array(@classes)), **@options)
     end
   end
 end

@@ -1,6 +1,6 @@
 <%# Design standard deviation: FORM-3. Publish, Shelve, and Preserve are not in a fieldset, since the column headers group them. %>
 <%= tag.tr data: { content_files_target: 'row', controller: 'access-rights' } do %>
-  <td class="file-set-filename">
+  <td class="file-set-filename text-break">
     <%= filepath %>
     <%= form.hidden_field :id %>
     <%= form.hidden_field :_destroy, data: { content_files_target: 'destroy' } %>

@@ -145,6 +145,7 @@ All pages, including staff-only and form pages, MUST conform to WCAG 2.2 level A
 - **TABLE-5 SHOULD** Column headers are words, not symbols (e.g., "Items", not "# of items").
 - **TABLE-6 MUST** Column widths come from a CSS class, not inline styles (see LAY-3).
 - **TABLE-7 MUST** A row that expands to show details has a `<button>` in a cell that toggles it, with `aria-expanded` and `aria-controls` (see A11Y-1). *Use* `Show::ToggleRowButtonComponent`.
+- **TABLE-8 SHOULD** A cell that can hold long unbroken text (messages, URLs, filepaths, JSON) has Bootstrap's `text-break` (or inherits it from its table or row), so the table fits its container; widths still come from a CSS class (TABLE-6).
 
 ## Links
 
