@@ -20,6 +20,9 @@ RSpec.describe 'Report by druids', :solr do
   it 'returns a report' do
     visit report_path
 
+    expect(page).to have_css('legend label.form-label.fw-bold', text: 'Select source of items for report')
+    expect(page).to have_css('legend label.form-label.fw-bold', exact_text: 'Select fields to include in report')
+
     # Report by last search is disabled
     expect(page).to have_field('From last search', type: 'radio', disabled: true)
 
