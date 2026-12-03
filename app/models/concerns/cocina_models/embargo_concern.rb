@@ -6,7 +6,7 @@ module CocinaModels
     extend ActiveSupport::Concern
 
     included do
-      attribute :embargo_release_date, :datetime
+      attribute :embargo_release_date, :pacific_datetime
       attribute :embargo_view, :string
       attribute :embargo_download, :string
       attribute :embargo_location, :string

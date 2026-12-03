@@ -347,7 +347,7 @@ RSpec.describe 'Create an item' do
         access = args[:request_cocina_object].access
         expect(access.view).to eq('dark')
         expect(access.download).to eq('none')
-        expect(access.embargo.releaseDate).to eq(DateTime.parse('2040-06-01'))
+        expect(access.embargo.releaseDate).to eq(DateTime.parse('2040-06-01T07:00:00Z'))
         expect(access.embargo.view).to eq('stanford')
         expect(access.embargo.download).to eq('stanford')
       end

@@ -194,7 +194,7 @@ RSpec.describe 'Manage files' do
     expect(Sdr::Repository).to have_received(:update)
       .with(cocina_object: having_attributes(
         access: having_attributes(view: 'dark',
-                                  embargo: having_attributes(releaseDate: Time.zone.parse('2040-06-01'),
+                                  embargo: having_attributes(releaseDate: DateTime.parse('2040-06-01T00:00:00-07:00'),
                                                              view: 'stanford'))
       ),
             user_name: user.sunetid, description: nil)

@@ -48,7 +48,7 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     expect(job_item).to have_received(:check_update_ability?)
     expect(Sdr::Repository).to have_received(:update) do |args|
       embargo = args[:cocina_object].access.embargo
-      expect(embargo.releaseDate).to eq DateTime.parse(release_date)
+      expect(embargo.releaseDate).to eq DateTime.parse("#{release_date}T00:00:00-07:00")
       expect(embargo.view).to eq view
       expect(embargo.download).to eq download
       expect(args[:user_name]).to eq bulk_action.user.sunetid

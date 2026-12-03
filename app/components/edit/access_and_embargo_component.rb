@@ -41,12 +41,12 @@ module Edit
       group if @apo_defaults
     end
 
-    # A date input only accepts a date (YYYY-MM-DD), so it would otherwise discard the release date, which is a
-    # datetime. The date is in the application time zone (UTC), in which a submitted date is cast to a datetime,
-    # so that saving the form does not change the date.
+    # A date input only accepts a date (YYYY-MM-DD). The UTC date is the date entered, whether it was saved as
+    # midnight Pacific or (by older tools) midnight UTC.
     # @return [String, nil]
     def embargo_release_date_value
-      form.object.embargo_release_date&.to_date&.iso8601
+      release_date = form.object.embargo_release_date
+      release_date.utc.to_date.iso8601 if release_date
     end
   end
 end
