@@ -8,6 +8,8 @@
 #   bin/ok-claude-dispatch stale                  comment on items that have been "on it" for over a day
 #   bin/ok-claude-dispatch review-status <issue>  move an issue to In review on the project board
 #   bin/ok-claude-dispatch attach-media <pr>      upload a PR's claude/pr-media/<head branch> files into its body
+#   bin/ok-claude-dispatch attach-pending         attach-media for each open PR ready for dev review that still has a
+#                                                 media branch (a backstop for a labelled run that failed or never ran)
 #
 # Environment:
 #   GH_TOKEN                labels and comments; in Actions, GITHUB_TOKEN, whose changes don't retrigger workflows
@@ -30,8 +32,10 @@ implement_label='ok claude : implement'
 address_review_label='ok claude : address review'
 on_it_label='ok claude : on it'
 human_label='ok claude : human please'
+ready_label='ok claude : ready for dev review'
 dispatcher_note='> *Posted by the ok claude dispatcher (README "Agent workflow").*'
 stale_marker='<!-- ok-claude-stale -->'
+attach_failed_marker='<!-- ok-claude-attach-failed -->'
 
 # Runs a command that changes something, or prints it when DRY_RUN is set.
 write() {
@@ -240,7 +244,7 @@ This has been \`$on_it_label\` for over $stale_hours hours, so its agent session
 
 # Uploads the files on the PR's media branch, which replace the body's ./<file> references, then deletes the branch.
 attach_media() {
-  local pr="$1" head media dir name files=() attach=()
+  local pr="$1" head media dir name referenced files=() attach=()
   head="$(gh api "repos/$repo/pulls/$pr" --jq .head.ref)"
   media="claude/pr-media/$head"
   if ! gh api --silent "repos/$repo/branches/$media" 2>/dev/null; then
@@ -262,6 +266,15 @@ attach_media() {
     return 0
   fi
   gh api "repos/$repo/pulls/$pr" --jq .body >"$dir/body.md"
+  # Without a ./<file> reference there is nothing to replace, e.g. another run attached the files first.
+  referenced=false
+  for name in "${files[@]}"; do
+    if grep -qF "](./$name)" "$dir/body.md"; then referenced=true; fi
+  done
+  if [[ "$referenced" == false ]]; then
+    echo "#$pr: the body references none of ${files[*]}; leaving $media"
+    return 0
+  fi
   # A plain link to a media file would become a link, not an inline image or video.
   for name in "${files[@]}"; do
     MEDIA_NAME="$name" perl -pi -e 's/(?<!!)(\[[^\]]*\]\(\.\/\Q$ENV{MEDIA_NAME}\E\))/!$1/g' "$dir/body.md"
@@ -273,11 +286,26 @@ attach_media() {
     { [[ -n "${DRY_RUN:-}" ]] || gh api "repos/$repo/pulls/$pr" --jq .body | grep -q user-attachments; }; then
     write gh api --silent -X DELETE "repos/$repo/git/refs/heads/$media"
   else
-    comment "$pr" "$dispatcher_note
+    # The hourly attach-pending retries, so comment only on the first failure.
+    if ! gh api --paginate "repos/$repo/issues/$pr/comments?per_page=100" --jq '.[].body' |
+      grep -qF "$attach_failed_marker"; then
+      comment "$pr" "$dispatcher_note
+$attach_failed_marker
 
-Couldn't attach the screencast files from \`$media\` to this PR; they're still on that branch. See the dispatcher's run in the Actions tab."
+Couldn't attach the screencast files from \`$media\` to this PR; they're still on that branch, and the hourly sweep will try again. See the dispatcher's run in the Actions tab."
+    fi
     return 1
   fi
+}
+
+# Attaches media for open PRs ready for dev review whose labelled run failed (e.g., a startup failure) or never ran.
+attach_pending() {
+  local failed=0 number is_pr
+  while IFS=$'\t' read -r number is_pr _; do
+    [[ -n "$number" && "$is_pr" == true ]] || continue
+    attach_media "$number" || failed=1
+  done < <(items_labelled "$ready_label")
+  return "$failed"
 }
 
 case "${1:-}" in
@@ -286,13 +314,14 @@ case "${1:-}" in
     [[ -n "${2:-}" ]] || { echo "Usage: $0 attach-media <pr number>" >&2; exit 2; }
     attach_media "$2"
     ;;
+  attach-pending) attach_pending ;;
   stale) stale ;; # ignores an item number, which the workflow passes on every run
   review-status)
     [[ -n "${2:-}" ]] || { echo "Usage: $0 review-status <issue number>" >&2; exit 2; }
     set_status "$2" 'In review'
     ;;
   *)
-    echo "Usage: $0 sweep [<number>] | stale | review-status <issue number> | attach-media <pr number>" >&2
+    echo "Usage: $0 sweep [<number>] | stale | review-status <issue number> | attach-media <pr number> | attach-pending" >&2
     exit 2
     ;;
 esac
