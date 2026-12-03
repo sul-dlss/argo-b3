@@ -1,0 +1,11 @@
+<%# The error appears without a page load, so it is an alert (A11Y-7). %>
+<%= render SdrViewComponents::Forms::TextFieldComponent.new(form:, field_name: :jira_ticket,
+                                                            container_classes: 'mb-4',
+                                                            container_id: ID,
+                                                            container_data:,
+                                                            label_text: t('decommission.jira_ticket.label'),
+                                                            label_classes: 'fw-bold',
+                                                            label_mark_required: true,
+                                                            input_required: true,
+                                                            error_role: 'alert',
+                                                            help_text: t('decommission.jira_ticket.help_text')) %>

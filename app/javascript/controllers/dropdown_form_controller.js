@@ -6,8 +6,10 @@ import { Dropdown } from 'bootstrap'
 // While the dropdown is open, a page refresh (e.g., the object page's periodic morph) leaves it alone, so that it
 // stays open and keeps what the user has typed. Submitting closes it, so that the page the submission returns to
 // is rendered in full.
+// When the submission is invalid, the response replaces a field with one showing its error (an invalid field
+// target), so the dropdown reopens with focus on that field.
 export default class extends Controller {
-  static targets = ['toggle', 'form']
+  static targets = ['toggle', 'form', 'invalidField']
 
   connect () {
     this.element.addEventListener('turbo:before-morph-element', this.preserveWhileOpen)
@@ -24,6 +26,11 @@ export default class extends Controller {
     this.formTarget.querySelectorAll('select').forEach((select) => select.tomselect?.clear())
     this.close()
     this.toggleTarget.focus()
+  }
+
+  invalidFieldTargetConnected (element) {
+    Dropdown.getOrCreateInstance(this.toggleTarget).show()
+    element.querySelector('[aria-invalid="true"]')?.focus()
   }
 
   close () {

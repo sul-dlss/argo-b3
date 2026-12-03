@@ -15,7 +15,9 @@ module JiraTicketFormConcern
     }
     validates :jira_ticket, presence: true
     # A plain string rather than a proc, since a proc option cannot be serialized by FormErrorsSerializer.
-    validates :jira_ticket, format: { with: JIRA_TICKET_FORMAT, message: 'must be an SDRO ticket (e.g., SDRO-123)' },
+    # Shown as is under the field, so it is a sentence rather than the end of a full message.
+    validates :jira_ticket, format: { with: JIRA_TICKET_FORMAT,
+                                      message: 'Must be "SDRO-" followed by a number, e.g., "SDRO-123"' },
                             allow_blank: true
   end
 end

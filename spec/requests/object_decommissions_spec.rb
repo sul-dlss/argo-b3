@@ -43,11 +43,19 @@ RSpec.describe 'Decommission an item' do
     end
 
     context 'with an invalid ticket' do
-      it 'does not decommission the item and redirects with an error' do
+      it 'does not decommission the item and replaces the field with one showing the error' do
         post object_decommission_path(druid), params: { decommission: { jira_ticket: 'ABC-1' } }
 
-        expect(response).to redirect_to(object_path(druid))
-        expect(flash[:danger]).to eq('Enter the JIRA ticket as SDRO- followed by a number (e.g., SDRO-123).')
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.media_type).to eq('text/vnd.turbo-stream.html')
+        expect(flash).to be_empty
+        expect(response.body).to include('<turbo-stream action="replace" target="decommission-jira-ticket">')
+        # The HTML5 parser keeps a template's content out of the document, so it is parsed on its own.
+        field = Capybara.string(response.body[%r{<template>(.*)</template>}m, 1])
+        expect(field).to have_invalid_feedback('JIRA ticket',
+                                               'Must be "SDRO-" followed by a number, e.g., "SDRO-123"')
+        expect(field).to have_field('JIRA ticket', with: 'ABC-1')
+        expect(field).to have_css('.invalid-feedback[role="alert"]')
         expect(Sdr::DecommissionService).not_to have_received(:call)
       end
     end

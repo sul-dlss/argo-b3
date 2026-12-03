@@ -40,7 +40,8 @@ RSpec.describe 'Decommission bulk action' do
              params: { bulk_actions_decommission: form_params.merge(jira_ticket: 'ABC-1') }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(rendered_page).to have_invalid_feedback('JIRA ticket', 'must be an SDRO ticket (e.g., SDRO-123)')
+        expect(rendered_page).to have_invalid_feedback('JIRA ticket',
+                                                       'Must be "SDRO-" followed by a number, e.g., "SDRO-123"')
         expect(BulkAction.count).to eq(0)
       end
     end

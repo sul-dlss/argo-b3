@@ -28,7 +28,7 @@ RSpec.describe DecommissionForm do
 
     it 'is invalid' do
       expect(form).not_to be_valid
-      expect(form.errors[:jira_ticket]).to eq(['must be an SDRO ticket (e.g., SDRO-123)'])
+      expect(form.errors[:jira_ticket]).to eq(['Must be "SDRO-" followed by a number, e.g., "SDRO-123"'])
     end
   end
 

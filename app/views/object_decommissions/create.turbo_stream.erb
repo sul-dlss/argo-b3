@@ -1,0 +1,6 @@
+<%# Replaces the Decommission dropdown's JIRA ticket field with one showing the error. %>
+<%= turbo_stream.replace Show::DecommissionJiraTicketFieldComponent::ID do %>
+  <%= fields model: @decommission_form do |form| %>
+    <%= render Show::DecommissionJiraTicketFieldComponent.new(form:) %>
+  <% end %>
+<% end %>

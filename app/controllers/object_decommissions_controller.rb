@@ -9,7 +9,7 @@ class ObjectDecommissionsController < ApplicationController
 
     druid = params[:druid]
     decommission_form = DecommissionForm.new(DecommissionForm.params_from(params))
-    return redirect_invalid_jira_ticket(druid) unless decommission_form.valid?
+    return render_invalid_jira_ticket(decommission_form) unless decommission_form.valid?
 
     version = decommission_form.decommission!(druid:, user_name: current_user.sunetid)
     # Decommissioning asks for no version description, so it offers no additional recipients.
@@ -25,9 +25,10 @@ class ObjectDecommissionsController < ApplicationController
 
   private
 
-  def redirect_invalid_jira_ticket(druid)
-    redirect_to object_path(druid), flash: { danger: t('decommission.errors.invalid_jira_ticket') },
-                                    status: :see_other
+  # Shows the error under the dropdown's field, rather than as an alert at the top of the page.
+  def render_invalid_jira_ticket(decommission_form)
+    @decommission_form = decommission_form
+    render :create, formats: :turbo_stream, status: :unprocessable_content
   end
 
   def redirect_decommissioned(druid, decommissioned:)
