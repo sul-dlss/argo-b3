@@ -103,4 +103,24 @@ RSpec.describe Searchers::Facet do
       end
     end
   end
+
+  context 'when ANDed collections have no objects in common', :solr do
+    let(:facet_config) { Search::Facets::COLLECTIONS }
+    let(:search_form) do
+      ResultsSearchForm.new(collection_druids: ['druid:bc123df4567', 'druid:gh456jk7890'],
+                            collection_druids_operator: 'and')
+    end
+
+    before do
+      allow(Search::SolrService).to receive(:post).and_call_original
+      create(:solr_item, collection_druids: ['druid:bc123df4567'], collection_titles: ['David Rumsey Map Collection'])
+      create(:solr_item, collection_druids: ['druid:gh456jk7890'], collection_titles: ['University Archives'])
+    end
+
+    it 'labels the selected collections with their titles' do
+      expect(results.map { |facet_count| [facet_count.value, facet_count.label, facet_count.count] })
+        .to eq([['druid:bc123df4567', 'David Rumsey Map Collection', 0],
+                ['druid:gh456jk7890', 'University Archives', 0]])
+    end
+  end
 end

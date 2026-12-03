@@ -24,7 +24,7 @@ module Searchers
 
     # @return [SearchResults::FacetCounts] search results
     def call
-      SearchResults::FacetCounts.new(solr_response:, facet_config:)
+      SearchResults::FacetCounts.new(solr_response:, facet_config:, labels:)
     end
 
     private
@@ -55,8 +55,19 @@ module Searchers
     end
 
     # Selected values are listed on the first page only.
+    def first_page?
+      page.blank? || page == 1
+    end
+
+    # Labels for selected values that none of the search's objects has (see SearchResults::FacetCounts).
+    def labels
+      return {} unless first_page? && facet_config.composite_facet_field
+
+      Search::CompositeFacetLabels.call(search_form:, facet_configs: [facet_config])
+    end
+
     def selected_facet_json
-      return {} if page.present? && page > 1
+      return {} unless first_page?
 
       Search::SelectedFacetValuesBuilder.call(facet_config:, search_form:)
     end

@@ -5,9 +5,12 @@ module SearchResults
   class FacetCounts
     include Enumerable
 
-    def initialize(solr_response:, facet_config:)
+    # @param labels [Hash<String, String>] id => label for selected composite values (see Search::CompositeFacetLabels),
+    #   used when the search's objects can't supply a selected value's label (e.g., none of them has the value)
+    def initialize(solr_response:, facet_config:, labels: {})
       @solr_response = solr_response
       @facet_config = facet_config
+      @labels = labels
     end
 
     # @yield [SearchResults::FacetCount] each facet count
@@ -59,6 +62,8 @@ module SearchResults
     end
 
     private
+
+    attr_reader :labels
 
     def field
       facet_config.facet_field
@@ -119,7 +124,7 @@ module SearchResults
 
       buckets = value_result.dig('labels', 'buckets') || []
       composite = buckets.map { |bucket| Search::CompositeFacetValue.parse(bucket['val']) }.find { |id, _| id == value }
-      composite&.last || value
+      composite&.last || labels.fetch(value, value)
     end
 
     def bucket_value_and_label(val)

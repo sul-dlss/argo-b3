@@ -274,6 +274,32 @@ RSpec.describe SearchResults::FacetCounts do
     end
   end
 
+  context 'when the search has no objects with a selected composite value' do
+    let(:facet_counts) { described_class.new(solr_response:, facet_config:, labels:) }
+    let(:facet_config) { Search::Facets::COLLECTIONS }
+    let(:field) { Search::Fields::COLLECTION_TITLE_DRUIDS }
+    let(:search_form) { ResultsSearchForm.new(collection_druids: ['druid:bc123df4567', 'druid:gh456jk7890']) }
+    let(:labels) { { 'druid:bc123df4567' => 'David Rumsey Map Collection' } }
+    let(:facet_json) do
+      { field => { type: 'terms', field:, limit: 25 } }
+        .merge(Search::SelectedFacetValuesBuilder.call(facet_config:, search_form:))
+    end
+    let(:solr_response) do
+      {
+        'responseHeader' => { 'params' => { 'json.facet' => facet_json.to_json } },
+        'facets' => {
+          field => { 'buckets' => [], 'numBuckets' => 0 },
+          "#{field}-selected" => { 'count' => 0, '0' => { 'count' => 0 }, '1' => { 'count' => 0 } }
+        }
+      }
+    end
+
+    it 'yields it with the given label, or else its id' do
+      expect(facet_counts.map { |facet_count| [facet_count.value, facet_count.label, facet_count.count] })
+        .to eq([['druid:bc123df4567', 'David Rumsey Map Collection', 0], ['druid:gh456jk7890', 'druid:gh456jk7890', 0]])
+    end
+  end
+
   context 'when the facet field is numeric' do
     let(:facet_config) { Search::Facets::VERSIONS }
     let(:field) { Search::Fields::VERSION }

@@ -24,7 +24,8 @@ module Searchers
 
     # @return [SearchResults::Items] search results
     def call
-      SearchResults::Items.new(solr_response:, per_page: 0)
+      SearchResults::Items.new(solr_response:, per_page: 0,
+                               facet_labels: Search::CompositeFacetLabels.call(search_form:))
     end
 
     private
