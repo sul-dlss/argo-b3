@@ -122,6 +122,54 @@ RSpec.describe EditItemForm do
     end
   end
 
+  describe 'existing text validation' do
+    let(:cocina_object) { unembargoed_cocina_object.new(access: { view: 'world', download: 'world' }) }
+
+    before do
+      content = create(:content, druid: cocina_object.externalIdentifier, lock: cocina_object.lock)
+      page = create(:content_file_set, content:, file_set_type: 'page')
+      create(:content_file, content_file_set: page,
+                            content_file_binary: create(:content_file_binary, content:, filepath: 'page1.tif',
+                                                                              mime_type: 'image/tiff'))
+      create(:content_file, content_file_set: page, position: 2,
+                            content_file_binary: create(:content_file_binary, content:, filepath: 'page1.xml',
+                                                                              mime_type: 'application/xml'))
+      edit_item_form.content = Contents::Builder.call(cocina_object:, immutable: false)
+      edit_item_form.version_description = 'Redeposit'
+    end
+
+    it 'is not valid when depositing with OCR requested' do
+      edit_item_form.content.update!(perform_ocr: true, ocr_languages: ['English'])
+
+      expect(edit_item_form.valid?(:deposit)).to be false
+      expect(edit_item_form.errors[:content])
+        .to eq(["Text can't be extracted because the files already have text files designated as generated outside " \
+                'SDR and/or corrected for accessibility. To extract text, remove those files or change their ' \
+                'designations in the structural metadata.'])
+    end
+
+    it 'is valid when depositing without OCR requested' do
+      expect(edit_item_form.valid?(:deposit)).to be true
+    end
+
+    it 'shows the existing text error alongside other content errors' do
+      edit_item_form.content.update!(perform_ocr: true, ocr_languages: ['English'])
+      # Published files in a file resource are an error for a book.
+      immutable_content = Content.find_by(druid: cocina_object.externalIdentifier, immutable: true)
+      create(:content_file, content_file_set: create(:content_file_set, content: immutable_content,
+                                                                        file_set_type: 'file', position: 2),
+                            publish: true)
+
+      expect(edit_item_form.valid?(:deposit)).to be false
+      expect(edit_item_form.errors[:content])
+        .to eq(['The files are not valid for the content type. "Save draft and edit files" to fix them before ' \
+                'depositing.',
+                "Text can't be extracted because the files already have text files designated as generated outside " \
+                'SDR and/or corrected for accessibility. To extract text, remove those files or change their ' \
+                'designations in the structural metadata.'])
+    end
+  end
+
   describe 'unsaved changes validation' do
     before do
       content = create(:content, :mutable, druid: cocina_object.externalIdentifier, lock: cocina_object.lock)

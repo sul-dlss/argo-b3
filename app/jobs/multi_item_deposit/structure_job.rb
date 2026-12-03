@@ -95,7 +95,7 @@ module MultiItemDeposit
 
     def validate_and_record_changes
       content.reload
-      result = Contents::Validator.call(content:, cocina_object:, content_type:)
+      result = Contents::Validator.call(content:, cocina_object:, content_type:, workflow_context:)
       item_deposit_action.assign_attributes(content_type_structure_errors: result.errors,
                                             content_type_structure_warnings: result.warnings,
                                             file_changes: filepaths_by_change_type.transform_values(&:size))
@@ -185,6 +185,14 @@ module MultiItemDeposit
     # The stored content type is the short name (e.g., book), whereas a cocina type URI is expected.
     def content_type
       Cocina::Models::ObjectType[item_deposit_action.content_type]
+    end
+
+    # The text extraction File Check configured, which depositing requests for the content type.
+    def workflow_context
+      Content.workflow_context(
+        content_type:,
+        **multi_item_deposit_action.slice(:perform_ocr, :ocr_languages, :perform_speech_to_text).symbolize_keys
+      )
     end
 
     def add_error(key, **)

@@ -41,16 +41,29 @@ module ContentDepositFormConcern
   end
 
   # Depositing deposits the cocina structure, not the mutable Content, so the immutable Content is validated
-  # against the object as edited (since the form may change its content type and access).
+  # against the object as edited (since the form may change its content type and access), and with the text
+  # extraction the deposit requests.
   # Skipped when the edited object cannot be built, since the invalid fields have their own errors.
   def structure_valid_for_content_type
     immutable_content = Contents::Builder.find_or_create(cocina_object: previous_cocina_object)
-    return if Contents::Validator.call(content: immutable_content, cocina_object: mutated_cocina_object,
-                                       saved_access: previous_cocina_object.access).valid?
+    result = Contents::Validator.call(content: immutable_content, cocina_object: mutated_cocina_object,
+                                      saved_access: previous_cocina_object.access, workflow_context:)
+    return if result.valid?
 
-    errors.add(:content, I18n.t('edit.items.fields.content.validations.invalid'))
+    invalid_content_messages(result).each { |message| errors.add(:content, message) }
   rescue Cocina::Models::ValidationError
     nil
+  end
+
+  # The existing text error is shown itself, since manage files shows it only when its saved text extraction
+  # settings request text extraction; the other errors are shown in manage files.
+  def invalid_content_messages(result)
+    existing_text_message = I18n.t('errors.existing_text')
+    other_errors = result.errors - [existing_text_message]
+    [].tap do |messages|
+      messages << I18n.t('edit.items.fields.content.validations.invalid') if other_errors.any?
+      messages << existing_text_message if result.errors.include?(existing_text_message)
+    end
   end
 
   def content_is_saved
