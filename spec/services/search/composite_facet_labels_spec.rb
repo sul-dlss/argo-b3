@@ -41,6 +41,44 @@ RSpec.describe Search::CompositeFacetLabels do
     end
   end
 
+  context 'when the filtered objects have unselected values that outrank the selected ones' do
+    let(:other_collection_druid) { 'druid:xq878dw4249' }
+    let(:unselected_collection_druid) { 'druid:mn123pq4567' }
+    let(:search_form) do
+      ResultsSearchForm.new(collection_druids: [collection_druid],
+                            collection_druids_exclude: [other_collection_druid])
+    end
+
+    before do
+      allow(Search::SolrService).to receive(:post).and_return(
+        'facets' => {
+          Search::Fields::COLLECTION_TITLE_DRUIDS => {
+            'buckets' => [
+              { 'val' => "Pimento Berries:#{unselected_collection_druid}", 'count' => 5760 },
+              { 'val' => "David Rumsey Map Collection:#{collection_druid}", 'count' => 5760 },
+              { 'val' => "Arcadia's test collection:#{other_collection_druid}", 'count' => 112 }
+            ]
+          }
+        }
+      )
+    end
+
+    it 'returns the labels of only the selected and excluded values' do
+      expect(described_class.call(search_form:)).to eq(
+        collection_druid => 'David Rumsey Map Collection',
+        other_collection_druid => "Arcadia's test collection"
+      )
+    end
+
+    it 'requests every bucket' do
+      described_class.call(search_form:)
+      expect(Search::SolrService).to have_received(:post) do |request:|
+        facet = JSON.parse(request[:'json.facet'])[Search::Fields::COLLECTION_TITLE_DRUIDS]
+        expect(facet['limit']).to eq(-1)
+      end
+    end
+  end
+
   context 'when no composite facets are selected' do
     let(:search_form) { ResultsSearchForm.new }
 
