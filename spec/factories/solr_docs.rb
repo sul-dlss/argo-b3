@@ -1,9 +1,5 @@
 # frozen_string_literal: true
 
-# These are search-only fields so are not in Search::Fields.
-FULL_TITLE_UNSTEMMED = 'full_title_unstemmed_im'
-FULL_TITLE = 'full_title_tenim'
-
 FactoryBot.define do
   # Note that these factories are independent because they each
   # may have different fields.
@@ -103,8 +99,8 @@ FactoryBot.define do
         Search::Fields::STATUS => status,
         Search::Fields::WORKFLOW_ERRORS => workflow_errors,
         Search::Fields::LAST_WORKFLOW_ERROR_DATE => last_workflow_error_date&.utc&.iso8601,
-        FULL_TITLE_UNSTEMMED => title,
-        FULL_TITLE => title
+        SolrTestFields::FULL_TITLE_UNSTEMMED => title,
+        SolrTestFields::FULL_TITLE => title
       }
     end
 
@@ -153,8 +149,8 @@ FactoryBot.define do
         Search::Fields::WPS_HIERARCHICAL_WORKFLOWS => explode_hierarchy(values: workflows, as_hierarchical: true,
                                                                         delimiter: ':'),
         Search::Fields::ACCESS_RIGHTS => [access_rights],
-        FULL_TITLE_UNSTEMMED => title,
-        FULL_TITLE => title
+        SolrTestFields::FULL_TITLE_UNSTEMMED => title,
+        SolrTestFields::FULL_TITLE => title
       }
     end
 
@@ -178,8 +174,8 @@ FactoryBot.define do
         Search::Fields::TITLE => title,
         Search::Fields::OBJECT_TYPES => ['APO'],
         Search::Fields::APO_DRUID => [apo_druid],
-        FULL_TITLE_UNSTEMMED => title,
-        FULL_TITLE => title
+        SolrTestFields::FULL_TITLE_UNSTEMMED => title,
+        SolrTestFields::FULL_TITLE => title
       }
     end
 
