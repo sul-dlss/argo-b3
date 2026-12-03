@@ -35,22 +35,27 @@ RSpec.describe EventsFilterForm do
   end
 
   describe '#from_time' do
-    it 'parses the datetime-local value as Pacific time' do
-      expect(described_class.new(from: '2026-01-15T10:30').from_time).to eq(Time.utc(2026, 1, 15, 18, 30))
+    it 'is the start of the day in Pacific time' do
+      expect(described_class.new(from: '2026-01-15').from_time).to eq(Time.utc(2026, 1, 15, 8, 0))
     end
 
     it 'returns nil when blank' do
       expect(described_class.new(from: '').from_time).to be_nil
     end
 
-    it 'returns nil when invalid' do
+    it 'returns nil when not a date in the format' do
       expect(described_class.new(from: 'not-a-date').from_time).to be_nil
+      expect(described_class.new(from: '01/15/2026').from_time).to be_nil
+    end
+
+    it 'returns nil when an impossible date' do
+      expect(described_class.new(from: '2026-02-30').from_time).to be_nil
     end
   end
 
   describe '#to_time' do
-    it 'parses the datetime-local value as Pacific time' do
-      expect(described_class.new(to: '2026-07-04T08:00').to_time).to eq(Time.utc(2026, 7, 4, 15, 0))
+    it 'is the start of the next day in Pacific time, so the day is included' do
+      expect(described_class.new(to: '2026-07-04').to_time).to eq(Time.utc(2026, 7, 5, 7, 0))
     end
 
     it 'returns nil when blank' do

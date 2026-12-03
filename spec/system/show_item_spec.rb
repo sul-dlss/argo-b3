@@ -461,14 +461,17 @@ RSpec.describe 'Show item' do
     # The last event type is listed without searching for it.
     find('.ts-dropdown .option', text: 'Version open').click
     expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '1 of 52 selected')
-    fill_in 'Date from', with: Time.zone.local(2021, 3, 31, 13, 0, 0)
+    # A date not in the format fails the browser's check.
+    fill_in 'Date from (YYYY-MM-DD)', with: '3/31/2021'
+    expect(find_field('Date from (YYYY-MM-DD)').evaluate_script('this.validity.patternMismatch')).to be true
+    fill_in 'Date from (YYYY-MM-DD)', with: '2021-03-31'
     click_button 'Filter'
 
     expect(page).to have_no_css('#events-table td', text: 'Publishing complete')
     expect(page).to have_css('#events-table td', text: 'Version open')
     # The filtered events frame is also reloaded on each page refresh, so may have been requested more than once.
     expect(events_client).to have_received(:list)
-      .with(event_types: ['version_open'], from: Time.utc(2021, 3, 31, 20, 0, 0), to: nil).at_least(:once)
+      .with(event_types: ['version_open'], from: Time.utc(2021, 3, 31, 7, 0, 0), to: nil).at_least(:once)
 
     # Releases tab
     click_button 'Releases'
