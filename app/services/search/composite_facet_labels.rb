@@ -39,7 +39,7 @@ module Search
 
       facet_buckets(facet_config:, ids:).each_with_object({}) do |bucket, labels|
         id, label = Search::CompositeFacetValue.parse(bucket['val'])
-        labels[id] = label
+        labels[id] = label if ids.include?(id)
       end
     end
 
@@ -55,6 +55,8 @@ module Search
                          .dig('facets', facet_config.composite_facet_field, 'buckets') || []
     end
 
+    # Requests every bucket, since an object can have several values (e.g., be in several collections),
+    # so unselected values can outrank the selected ones by count.
     def solr_request(facet_config:, ids:)
       values = ids.map { |id| "\"#{id}\"" }.join(' OR ')
       {
@@ -62,7 +64,7 @@ module Search
         fq: "#{facet_config.field}:(#{values})",
         'json.facet': {
           facet_config.composite_facet_field => Search::FacetBuilder.call(field: facet_config.composite_facet_field,
-                                                                          limit: ids.size)
+                                                                          limit: -1)
         }.to_json,
         rows: 0
       }
