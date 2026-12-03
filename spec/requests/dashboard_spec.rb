@@ -33,6 +33,12 @@ RSpec.describe 'Dashboard' do
       expect(rendered_page).to have_css('.dashboard-header h1 + [role="alert"]', text: 'Welcome to the new Argo')
     end
 
+    it 'styles the heading in light brown' do
+      get root_path
+
+      expect(rendered_page).to have_css('.dashboard-header h1.dashboard-heading', text: 'Argo dashboard')
+    end
+
     it 'labels each navigation landmark distinctly' do
       get root_path
 

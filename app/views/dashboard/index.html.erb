@@ -10,7 +10,7 @@
     <%= render Layout::ContainerComponent.new(classes: 'pt-4 pb-2') do %>
       <%# The banner sits beside the heading, wrapping below it when the line is too narrow for both. %>
       <div class="d-flex flex-wrap align-items-center column-gap-4">
-        <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h1, text: t('dashboard.heading'), classes: 'mb-3') %>
+        <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h1, text: t('dashboard.heading'), classes: 'mb-3 dashboard-heading') %>
         <%= render Dashboard::BannerComponent.new(text: t('banner.dashboard_html')) %>
       </div>
     <% end %>

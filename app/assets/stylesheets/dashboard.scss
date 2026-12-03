@@ -22,6 +22,11 @@
   }
 }
 
+// Only the dashboard's h1 is light brown.
+.dashboard-heading {
+  color: rgb(var(--stanford-archway-light-rgb));
+}
+
 // The alert's background is translucent, so layer it over the page background to keep the banner legible on the
 // header image and looking as it does on white.
 .alert.dashboard-banner {
