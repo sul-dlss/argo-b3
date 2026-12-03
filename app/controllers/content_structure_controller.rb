@@ -46,11 +46,13 @@ class ContentStructureController < ContentsApplicationController
   def validation
     saved_cocina_object = fetch_cocina_object(druid: @content.druid, lock: @content.lock)
     item_details = Contents::ItemDetails.new(content: @content)
+    content_type = item_details.selected_content_type(saved_cocina_object)
     @content_validation_result = Contents::Validator.call(
       content: @content,
       cocina_object: item_details.apply_selected_access(saved_cocina_object),
-      content_type: item_details.selected_content_type(saved_cocina_object),
-      saved_access: saved_cocina_object.access
+      content_type:,
+      saved_access: saved_cocina_object.access,
+      workflow_context: @content.workflow_context(content_type:)
     )
 
     render layout: false

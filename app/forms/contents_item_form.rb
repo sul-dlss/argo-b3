@@ -123,11 +123,13 @@ class ContentsItemForm < CocinaModels::Dro
     self.perform_speech_to_text = false
   end
 
-  # Validated against the object as edited, since the form may change its access.
+  # Validated against the object as edited, since the form may change its access, and with the text extraction
+  # settings being deposited.
   # Skipped when the edited object cannot be built, since the invalid fields have their own errors.
   def content_valid_for_content_type
+    workflow_context = Content.workflow_context(content_type:, **text_extraction_settings_attributes)
     return if Contents::Validator.call(content:, cocina_object: mutated_cocina_object, content_type:,
-                                       saved_access: previous_cocina_object.access).valid?
+                                       saved_access: previous_cocina_object.access, workflow_context:).valid?
 
     errors.add(:content, I18n.t('edit.contents.fields.content.validations.invalid'))
   rescue Cocina::Models::ValidationError

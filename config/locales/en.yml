@@ -39,6 +39,8 @@ en:
     not_authorized: 'You are not authorized to perform the requested action.'
     not_authorized_notified: "You were notified about %{subject}, but you don't have permission to view it. Ask SDR support for access."
     content_busy: 'Files are being staged, discovered, or structured'
+    # Accessioning won't replace text that SDR didn't generate, so it would find nothing to extract.
+    existing_text: "Text can't be extracted because the files already have text files designated as generated outside SDR and/or corrected for accessibility. To extract text, remove those files or change their designations in the structural metadata."
     language_tag:
       invalid: 'is not a valid RFC 4646 language tag (e.g., en or en-US)'
     object_permission:

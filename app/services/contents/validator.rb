@@ -37,24 +37,33 @@ module Contents
     #   when blank, the content type of the cocina object is used
     # @param [Cocina::Models::DROAccess, nil] saved_access the object's saved access, when cocina_object has
     #   access that has not been saved yet; when nil, the access of the cocina object is used
-    def initialize(content:, cocina_object:, content_type: nil, saved_access: nil)
+    # @param [Hash] workflow_context the context the content is deposited with (see Content.workflow_context), which
+    #   says whether OCR or speech to text is requested
+    def initialize(content:, cocina_object:, content_type: nil, saved_access: nil, workflow_context: {})
       @content = content
       @cocina_object = cocina_object
       @content_type = content_type.presence || cocina_object.type
       @saved_access = saved_access || cocina_object.access
+      @workflow_context = workflow_context
     end
 
     # @return [Contents::Validators::Result]
     def call
       validator.call(content:, dark: dark?).tap do |result|
-        result.errors.concat(*shared_validators.map { |shared| shared.call(content:, dark: dark?).errors })
+        result.errors.concat(*shared_errors)
         result.warnings.concat(dark_published_files_warnings)
       end
     end
 
     private
 
-    attr_reader :content, :cocina_object, :content_type, :saved_access
+    attr_reader :content, :cocina_object, :content_type, :saved_access, :workflow_context
+
+    # @return [Array<Array<String>>] the errors of each validator that applies regardless of the content type
+    def shared_errors
+      shared_validators.map { |shared| shared.call(content:, dark: dark?).errors } <<
+        Contents::Validators::ExistingText.call(content:, content_type:, workflow_context:).errors
+    end
 
     # The agreement and dark files validators already report published files as errors.
     # A citation-only object's files are expected to be dark, since a file cannot be citation-only.
