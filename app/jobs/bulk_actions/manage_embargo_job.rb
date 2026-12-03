@@ -35,7 +35,7 @@ module BulkActions
       end
 
       def release_date
-        @release_date ||= DateTime.parse(row['release_date'])
+        @release_date ||= Date.parse(row['release_date'])
       end
     end
   end

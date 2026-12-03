@@ -30,6 +30,16 @@ RSpec.describe Edit::AccessAndEmbargoComponent, type: :component do
     end
   end
 
+  context 'with an embargo release date saved as midnight UTC' do
+    let(:new_item_form) { NewItemForm.new(with_embargo: true, embargo_release_date: '2027-03-15T00:00:00Z') }
+
+    it 'renders the date that was entered' do
+      render_inline(component)
+
+      expect(page).to have_field('When will this embargo end?', type: 'date', with: '2027-03-15')
+    end
+  end
+
   it 'renders the access rights for each embargo state' do
     render_inline(component)
 
