@@ -127,16 +127,26 @@ class TrackedDeposit < ApplicationRecord
     went_in_error!(cause: 'staging', title:, error_summary:)
   end
 
-  # Records the Processes in error found while polling. Notifies the depositing user and recipients when the Deposit
-  # goes from no Process in error to some, including after a failed retry; does nothing while the errors persist.
-  # @param workflow_errors [Array<String>] the Processes in error, as workflow:process:message; empty if none
+  # Records the tracked version's Processes in error found while polling. Notifies the depositing user and recipients
+  # when the Deposit goes from no Process in error to some, including after a failed retry; does nothing while the
+  # errors persist.
+  # @param process_errors [Array<Dor::Services::Client::Objects::WorkflowError>] the object's Processes in error
   # @param title [String] the object's title
-  def process_errors_found!(workflow_errors:, title:)
-    if workflow_errors.empty?
+  def process_errors_found!(process_errors:, title:)
+    own_errors = own_process_errors(process_errors)
+    if own_errors.empty?
       update!(process_errored_at: nil) if process_errored_at
     elsif process_errored_at.nil?
-      went_in_error!(cause: 'process', title:, error_summary: workflow_errors.join('; '))
+      error_summary = own_errors.map { |process_error| Sdr::WorkflowService.process_error_summary(process_error) }
+      went_in_error!(cause: 'process', title:, error_summary: error_summary.join('; '))
     end
+  end
+
+  # Earlier versions' Processes in error don't count toward the Deposit.
+  # @param process_errors [Array<Dor::Services::Client::Objects::WorkflowError>] the object's Processes in error
+  # @return [Array<Dor::Services::Client::Objects::WorkflowError>] those for the tracked version
+  def own_process_errors(process_errors)
+    process_errors.select { |process_error| process_error.version == version }
   end
 
   # @param cause [String] one of CAUSES

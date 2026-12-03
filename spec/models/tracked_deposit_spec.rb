@@ -112,7 +112,7 @@ RSpec.describe TrackedDeposit do
     after { bulk_action.remove_output_directory! }
 
     it 'records the error without notifying' do
-      tracked_deposit.process_errors_found!(workflow_errors: ['accessionWF:shelve:failed'], title: 'Maps')
+      tracked_deposit.process_errors_found!(process_errors: [build(:workflow_error, version: 2)], title: 'Maps')
 
       expect(tracked_deposit.process_errored_at).to be_present
       expect(Noticed::Event.count).to eq(0)
@@ -161,7 +161,7 @@ RSpec.describe TrackedDeposit do
     end
 
     it 'records Processes in error without notifying' do
-      tracked_deposit.process_errors_found!(workflow_errors: ['accessionWF:shelve:failed'], title: 'Maps')
+      tracked_deposit.process_errors_found!(process_errors: [build(:workflow_error, version: 2)], title: 'Maps')
 
       expect(tracked_deposit.process_errored_at).to be_present
       expect(DepositFailedNotifier).not_to have_received(:with)
@@ -249,13 +249,17 @@ RSpec.describe TrackedDeposit do
   describe '#process_errors_found!' do
     let(:tracked_deposit) { create(:tracked_deposit, process_errored_at:) }
     let(:process_errored_at) { nil }
-    let(:workflow_errors) { ['accessionWF:shelve:Error: shelving failed', 'ocrWF:ocr-create:Error: timed out'] }
+    let(:process_errors) do
+      [build(:workflow_error, version: 2),
+       build(:workflow_error, workflowName: 'ocrWF', process: 'ocr-create', version: 2,
+                              errorMessage: 'Error: timed out')]
+    end
 
     before { allow(Turbo::StreamsChannel).to receive(:broadcast_append_to) }
 
     context 'when going from no Process in error to some' do
       it 'records the error and notifies the depositing user of every Process in error' do
-        tracked_deposit.process_errors_found!(workflow_errors:, title: 'A title')
+        tracked_deposit.process_errors_found!(process_errors:, title: 'A title')
 
         expect(tracked_deposit.reload.process_errored_at).to be_present
         expect(Noticed::Event.sole.params)
@@ -268,7 +272,7 @@ RSpec.describe TrackedDeposit do
       let(:process_errored_at) { 1.hour.ago }
 
       it 'does not notify again' do
-        tracked_deposit.process_errors_found!(workflow_errors:, title: 'A title')
+        tracked_deposit.process_errors_found!(process_errors:, title: 'A title')
 
         expect(tracked_deposit.reload.process_errored_at).to be_within(1.second).of(process_errored_at)
         expect(Noticed::Event.count).to eq(0)
@@ -276,12 +280,21 @@ RSpec.describe TrackedDeposit do
 
       context 'when no Process is in error any longer (e.g., retried)' do
         it 'clears the error, so that the next error notifies' do
-          tracked_deposit.process_errors_found!(workflow_errors: [], title: 'A title')
+          tracked_deposit.process_errors_found!(process_errors: [], title: 'A title')
 
           expect(tracked_deposit.reload.process_errored_at).to be_nil
           expect(Noticed::Event.count).to eq(0)
         end
       end
+    end
+  end
+
+  describe '#own_process_errors' do
+    let(:tracked_deposit) { build(:tracked_deposit, version: 2) }
+    let(:own_error) { build(:workflow_error, version: 2) }
+
+    it "keeps only the tracked version's Processes in error" do
+      expect(tracked_deposit.own_process_errors([build(:workflow_error, version: 1), own_error])).to eq([own_error])
     end
   end
 

@@ -8,7 +8,9 @@ RSpec.describe Show::ExtractTextButtonComponent, type: :component do
   let(:druid) { 'druid:bc123df4567' }
   let(:content_type) { Cocina::Models::ObjectType.book }
   let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, druid:)) }
-  let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content: nil) }
+  let(:object_status_presenter) do
+    ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
+  end
   # A closed version: Deposited.
   let(:version_service) { version_service_double(open?: false, closed?: true, openable?: true, closeable?: false) }
   let(:user) { create(:user) }

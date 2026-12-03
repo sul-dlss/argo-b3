@@ -94,10 +94,12 @@ class DashboardController < ApplicationController
     return {} if druids.empty?
 
     version_statuses = Sdr::VersionService.statuses(druids:)
+    process_errors = Sdr::WorkflowService.process_errors(druids:)
     contents = Content.latest_staging_activities(druids:)
-    docs.to_h do |doc|
-      version_service = Sdr::VersionService.new(druid: doc.druid, status: version_statuses[doc.druid])
-      [doc.druid, ObjectStatusPresenter.new(solr_doc: doc, version_service:, content: contents[doc.druid]).status]
+    druids.index_with do |druid|
+      version_service = Sdr::VersionService.new(druid:, status: version_statuses[druid])
+      ObjectStatusPresenter.new(druid:, process_errors: process_errors.fetch(druid, []), version_service:,
+                                content: contents[druid]).status
     end
   end
 

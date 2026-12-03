@@ -33,9 +33,7 @@ RSpec.describe 'Multi-item deposit' do
     allow(Sdr::VersionService).to receive(:new).and_return(version_service)
     allow(version_service).to receive(:open) { build(:dro_with_metadata).new(lock: 'opened-lock') }
     allow(Sdr::VersionService).to receive(:statuses) { |druids:| druids.index_with { status } }
-    allow(Searchers::ItemByDruid).to receive(:call) do |druids:, **|
-      druids.map { |druid| SearchResults::Item.new(solr_doc: build(:solr_item, druid:)) }
-    end
+    allow(Sdr::WorkflowService).to receive(:process_errors).and_return({})
     stub_const('SolidQueue::Batch', batch_class)
     allow(batch_class).to receive(:enqueue).and_yield
     allow(Turbo::StreamsChannel).to receive(:broadcast_append_to)

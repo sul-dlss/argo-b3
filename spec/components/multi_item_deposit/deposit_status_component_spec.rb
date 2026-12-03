@@ -6,19 +6,20 @@ RSpec.describe MultiItemDeposit::DepositStatusComponent, type: :component do
   let(:component) { described_class.new(multi_item_deposit_action:, deposit_status:) }
   let(:multi_item_deposit_action) { create(:multi_item_deposit_action, step: 'submitted', description: 'My deposit') }
   let(:deposit_status) do
-    # The last MID Item Deposit's object is not yet in Solr.
-    item_deposit_actions = %w[druid:bc123df4567 druid:cd234fg5678 druid:df345gh6789 druid:fg456hj7890]
-                           .map { |druid| build(:item_deposit_action, druid:) }
+    item_deposit_actions = version_services.keys.map { |druid| build(:item_deposit_action, druid:) }
     MultiItemDeposit::DepositStatus.new(item_deposit_actions:, object_status_presenters:)
   end
-  let(:object_status_presenters) do
+  let(:version_services) do
     { 'druid:bc123df4567' => version_service_double(closed?: true),
       'druid:cd234fg5678' => version_service_double(closed?: true),
-      'druid:df345gh6789' => version_service_double }
-      .map do |druid, version_service|
-        ObjectStatusPresenter.new(solr_doc: SolrDocPresenter.new(solr_doc: build(:solr_item, druid:)),
-                                  version_service:, content: nil)
-      end
+      'druid:df345gh6789' => version_service_double,
+      'druid:fg456hj7890' => version_service_double(assembling?: true) }
+  end
+  let(:process_errors) { {} }
+  let(:object_status_presenters) do
+    version_services.map do |druid, version_service|
+      ObjectStatusPresenter.new(druid:, process_errors: process_errors.fetch(druid, []), version_service:, content: nil)
+    end
   end
 
   it 'renders the heading, the description, and a link to download the report' do
@@ -46,11 +47,7 @@ RSpec.describe MultiItemDeposit::DepositStatusComponent, type: :component do
   end
 
   context 'when an object has errors' do
-    let(:object_status_presenters) do
-      [ObjectStatusPresenter.new(solr_doc: SolrDocPresenter.new(
-        solr_doc: build(:solr_item, druid: 'druid:bc123df4567', workflow_errors: ['accessionWF:shelve:Failed'])
-      ), version_service: version_service_double, content: nil)]
-    end
+    let(:process_errors) { { 'druid:bc123df4567' => [build(:workflow_error)] } }
 
     it 'marks the errors box as an error' do
       render_inline(component)

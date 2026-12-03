@@ -14,15 +14,22 @@ class ObjectStatusPresenter
     complete: %i[deposited]
   }.freeze
 
+  # @param process_errors [Array<Dor::Services::Client::Objects::WorkflowError>] the object's Processes in error
+  #   (see Sdr::WorkflowService.process_errors)
   # @param initiating [Boolean] true if the object's deposit is being initiated but has not yet started staging
-  def initialize(solr_doc:, version_service:, content:, initiating: false)
-    @solr_doc = solr_doc
+  def initialize(druid:, process_errors:, version_service:, content:, initiating: false)
+    @druid = druid
+    @process_errors = process_errors
     @version_service = version_service
     @content = content
     @initiating = initiating
   end
 
-  delegate :workflow_errors, :druid, :bare_druid, to: :solr_doc
+  attr_reader :druid
+
+  def bare_druid
+    DruidSupport.bare_druid_from(druid)
+  end
 
   def status
     # For the purposes of the status, treating these states as mutually exclusive.
@@ -32,7 +39,7 @@ class ObjectStatusPresenter
     return :staging if content&.staging?
     return :staging_failed if content&.staging_failed?
     return :initiating if initiating
-    return :error if workflow_errors.present?
+    return :error if process_errors.present?
 
     version_status
   end
@@ -59,12 +66,12 @@ class ObjectStatusPresenter
   end
 
   def workflow_error_messages
-    workflow_errors.map { |workflow_error| format_workflow_error(workflow_error) }
+    process_errors.map { |process_error| "#{process_error.process} : #{process_error.errorMessage}" }
   end
 
   private
 
-  attr_reader :solr_doc, :version_service, :content, :initiating
+  attr_reader :process_errors, :version_service, :content, :initiating
 
   def version_status
     return :assembling if version_service.assembling?
@@ -74,11 +81,5 @@ class ObjectStatusPresenter
     return :registered if version_service.version == 1
 
     :draft
-  end
-
-  # See https://github.com/sul-dlss/argo/blob/main/app/helpers/value_helper.rb#L6-L9
-  def format_workflow_error(workflow_error)
-    _workflow, step, message = workflow_error.split(':', 3)
-    "#{step} : #{message}"
   end
 end

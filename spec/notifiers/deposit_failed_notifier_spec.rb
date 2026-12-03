@@ -16,13 +16,15 @@ RSpec.describe DepositFailedNotifier do
     create(:tracked_deposit, druid:, version: 3, user:, process_errored_at: 1.second.ago)
   end
 
-  let(:process_errors) { [error_summary] }
+  let(:process_errors) { [build(:workflow_error, version: 3)] }
+  let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
   let(:remedy) do
     "Retry the process from the item page, or contact SDR support at #{Settings.support_email} for assistance."
   end
 
   before do
-    allow(Sdr::WorkflowService).to receive(:process_errors).with(druid:, version: 3) { process_errors }
+    allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
+    allow(objects_client).to receive(:workflow_errors).with(object_ids: [druid]) { { druid => process_errors } }
     allow(Turbo::StreamsChannel).to receive(:broadcast_append_to) do |*_args, html:, **|
       toast_html << Capybara.string(html)
     end
@@ -140,6 +142,17 @@ RSpec.describe DepositFailedNotifier do
 
   context 'when the Process was retried but polling has not yet seen it' do
     let(:process_errors) { [] }
+
+    it 'cancels the email, keeping the notification' do
+      send_due_email
+
+      expect(ActionMailer::Base.deliveries).to be_empty
+      expect(user.notifications.count).to eq(1)
+    end
+  end
+
+  context 'when the only Process in error is for another version' do
+    let(:process_errors) { [build(:workflow_error, version: 2)] }
 
     it 'cancels the email, keeping the notification' do
       send_due_email

@@ -3,6 +3,11 @@
 module Sdr
   # Service for interacting with the workflows.
   class WorkflowService
+    # A subclass of Sdr::Repository::Error, so callers can handle any SDR failure together.
+    class Error < Sdr::Repository::Error; end
+
+    PROCESS_ERRORS_SLICE_SIZE = 25
+
     # @return [Array<Dor::Services::Response::Workflow>] the summary of the workflows sorted by workflow name
     def self.workflows_for(druid:)
       Dor::Services::Client.object(druid).workflows.workflows.sort_by(&:workflow_name)
@@ -21,13 +26,29 @@ module Sdr
         processes.none? { |process| process.status.in?(%w[queued started]) }
     end
 
-    # @return [Array<String>] the Processes in error for the version, as workflow:process:message
-    #   (workflow:process if there is no message); empty if none
-    def self.process_errors(druid:, version:)
-      Dor::Services::Client.object(druid).workflows.workflows.flat_map do |workflow|
-        workflow.processes.select { |process| process.version == version && process.status == 'error' }
-                .map { |process| [workflow.workflow_name, process.name, process.error_message].compact.join(':') }
+    # @param druids [Array<String>]
+    # @param slice_size [Integer] the number of druids per request
+    # @return [Hash<String, Array<Dor::Services::Client::Objects::WorkflowError>>] each druid's Processes in error as
+    #   of each workflow's most recent version; empty if none
+    # @raise [Error] if retrieving the Processes in error fails
+    def self.process_errors(druids:, slice_size: PROCESS_ERRORS_SLICE_SIZE)
+      druids.each_slice(slice_size).with_object({}) do |slice_druids, process_errors|
+        process_errors.merge!(Dor::Services::Client.objects.workflow_errors(object_ids: slice_druids))
       end
+    rescue Dor::Services::Client::Error => e
+      raise Error, "Retrieving Processes in error failed: #{e.message}"
+    end
+
+    # @return [Array<Dor::Services::Client::Objects::WorkflowError>] the Processes in error (see .process_errors)
+    # @raise [Error] if retrieving the Processes in error fails
+    def self.process_errors_for(druid:)
+      process_errors(druids: [druid]).fetch(druid, [])
+    end
+
+    # @param process_error [Dor::Services::Client::Objects::WorkflowError]
+    # @return [String] the Process in error as workflow:process:message (workflow:process if there is no message)
+    def self.process_error_summary(process_error)
+      [process_error.workflowName, process_error.process, process_error.errorMessage].compact.join(':')
     end
 
     # @return [Boolean] true if a workflow has a Process for the version that is neither completed nor skipped

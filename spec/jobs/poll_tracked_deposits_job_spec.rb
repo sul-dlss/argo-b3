@@ -15,7 +15,9 @@ RSpec.describe PollTrackedDepositsJob do
 
   before do
     allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
-    allow(Sdr::WorkflowService).to receive(:process_errors) { |druid:, **| process_errors.fetch(druid, []) }
+    allow(objects_client).to receive(:workflow_errors) do |object_ids:|
+      object_ids.index_with { |druid| process_errors.fetch(druid, []) }
+    end
     allow(Sdr::WorkflowService).to receive(:unfinished?) { |druid:, **| unfinished_druids.include?(druid) }
     allow(Search::SolrService).to receive(:post) do
       { 'response' => { 'numFound' => solr_docs.size, 'start' => 0, 'docs' => solr_docs } }
@@ -157,7 +159,7 @@ RSpec.describe PollTrackedDepositsJob do
 
   context 'when a Process of the tracked version goes into error' do
     let(:statuses) { { 'druid:bc123df4567' => version_status(version: 2, accessioning: true) } }
-    let(:process_errors) { { 'druid:bc123df4567' => ['accessionWF:shelve:Error: shelving failed'] } }
+    let(:process_errors) { { 'druid:bc123df4567' => [build(:workflow_error, version: 2)] } }
     let!(:tracked_deposit) { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, user:) }
 
     it 'notifies the depositing user that the Deposit failed, and keeps tracking' do
@@ -184,7 +186,8 @@ RSpec.describe PollTrackedDepositsJob do
         perform
         process_errors['druid:bc123df4567'] = []
         perform
-        process_errors['druid:bc123df4567'] = ['accessionWF:shelve:Error: shelving failed again']
+        process_errors['druid:bc123df4567'] = [build(:workflow_error, version: 2,
+                                                                      errorMessage: 'Error: shelving failed again')]
         perform
 
         expect(user.notifications.count).to eq(2)
@@ -194,9 +197,22 @@ RSpec.describe PollTrackedDepositsJob do
     end
   end
 
+  context "when only an earlier version's Process is in error" do
+    let(:statuses) { { 'druid:bc123df4567' => version_status(version: 2, accessioning: true) } }
+    let(:process_errors) { { 'druid:bc123df4567' => [build(:workflow_error, workflowName: 'releaseWF', version: 1)] } }
+    let!(:tracked_deposit) { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, user:) }
+
+    it 'does not notify' do
+      perform
+
+      expect(user.notifications).to be_empty
+      expect(tracked_deposit.reload.process_errored_at).to be_nil
+    end
+  end
+
   context 'when notifying of a Process in error fails' do
     let(:statuses) { { 'druid:bc123df4567' => version_status(version: 2, accessioning: true) } }
-    let(:process_errors) { { 'druid:bc123df4567' => ['accessionWF:shelve:Error: shelving failed'] } }
+    let(:process_errors) { { 'druid:bc123df4567' => [build(:workflow_error, version: 2)] } }
     let!(:tracked_deposit) { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, user:) }
 
     before do
@@ -223,7 +239,7 @@ RSpec.describe PollTrackedDepositsJob do
       perform
 
       expect(tracked_deposit.reload.process_errored_at).to be_nil
-      expect(Sdr::WorkflowService).to have_received(:process_errors).with(druid: 'druid:bc123df4567', version: 2)
+      expect(objects_client).to have_received(:workflow_errors).with(object_ids: ['druid:bc123df4567'])
     end
   end
 
@@ -235,7 +251,7 @@ RSpec.describe PollTrackedDepositsJob do
 
     before do
       allow(Honeybadger).to receive(:notify)
-      allow(Sdr::WorkflowService).to receive(:process_errors).and_raise(Dor::Services::Client::Error, 'DSA failed')
+      allow(objects_client).to receive(:workflow_errors).and_raise(Dor::Services::Client::Error, 'DSA failed')
     end
 
     it 'reports the failure and leaves its errors as they were' do
@@ -244,7 +260,7 @@ RSpec.describe PollTrackedDepositsJob do
       expect(tracked_deposit.reload.process_errored_at).to be_present
       expect(user.notifications).to be_empty
       expect(Honeybadger).to have_received(:notify)
-        .with(an_instance_of(Dor::Services::Client::Error), context: { druid: 'druid:bc123df4567' })
+        .with(an_instance_of(Sdr::WorkflowService::Error))
     end
   end
 
@@ -270,7 +286,10 @@ RSpec.describe PollTrackedDepositsJob do
     # A text extraction Bulk Action started ocrWF for version 2 of a closed object, which opens version 2 itself.
     let(:statuses) { { 'druid:bc123df4567' => version_status(version: 1) } }
     let(:unfinished_druids) { ['druid:bc123df4567'] }
-    let(:process_errors) { { 'druid:bc123df4567' => ['ocrWF:start-ocr:Unable to open version'] } }
+    let(:process_errors) do
+      { 'druid:bc123df4567' => [build(:workflow_error, workflowName: 'ocrWF', process: 'start-ocr', version: 2,
+                                                       errorMessage: 'Unable to open version')] }
+    end
     let(:bulk_action) { create(:bulk_action, user:) }
 
     before { create(:tracked_deposit, druid: 'druid:bc123df4567', version: 2, user:, bulk_action:) }
@@ -279,7 +298,7 @@ RSpec.describe PollTrackedDepositsJob do
       perform
 
       expect(TrackedDeposit.sole).to have_attributes(version: 2, process_errored_at: be_present)
-      expect(Sdr::WorkflowService).to have_received(:process_errors).with(druid: 'druid:bc123df4567', version: 2)
+      expect(objects_client).to have_received(:workflow_errors).with(object_ids: ['druid:bc123df4567'])
     end
   end
 
@@ -366,7 +385,7 @@ RSpec.describe PollTrackedDepositsJob do
     end
 
     def fail_process(druid)
-      process_errors[druid] = ['accessionWF:shelve:failed']
+      process_errors[druid] = [build(:workflow_error, version: 2)]
     end
 
     def retry_process(druid)
@@ -739,7 +758,7 @@ RSpec.describe PollTrackedDepositsJob do
     end
 
     def fail_process(druid)
-      process_errors[druid] = ['accessionWF:shelve:failed']
+      process_errors[druid] = [build(:workflow_error, version: 2)]
     end
 
     def retry_process(druid)

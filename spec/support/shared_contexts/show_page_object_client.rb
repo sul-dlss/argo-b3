@@ -5,7 +5,7 @@
 # lands on the show page picks it up.
 #
 # Requires `druid`. Override the value lets (e.g., `version_inventory`, `milestones`, `release_tags`, `events`,
-# `event_types`, `workflows_xml`) or the `version_status` double for the data a spec cares about.
+# `event_types`, `workflows_xml`, `process_errors`) or the `version_status` double for the data a spec cares about.
 #
 # Usage:
 #   include_context 'with show page object client'
@@ -19,6 +19,7 @@ RSpec.shared_context 'with show page object client' do
   let(:events) { [] }
   let(:event_types) { %w[version_open] }
   let(:workflows_xml) { '<workflows/>' }
+  let(:process_errors) { [] }
 
   let(:object_client) do
     instance_double(Dor::Services::Client::Object, version: version_client, milestones: milestones_client,
@@ -44,10 +45,12 @@ RSpec.shared_context 'with show page object client' do
   let(:release_tags_client) { instance_double(Dor::Services::Client::ReleaseTags, list: release_tags) }
   let(:events_client) { instance_double(Dor::Services::Client::Events) }
   let(:event_types_client) { instance_double(Dor::Services::Client::EventTypes, list: event_types) }
+  let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
 
   before do
     allow(Dor::Services::Client).to receive(:object).with(druid).and_return(object_client)
-    allow(Dor::Services::Client).to receive(:event_types).and_return(event_types_client)
+    allow(Dor::Services::Client).to receive_messages(event_types: event_types_client, objects: objects_client)
+    allow(objects_client).to receive(:workflow_errors).with(object_ids: [druid]).and_return(druid => process_errors)
     # The Description tab loads a PURL preview.
     allow(PurlPreviewService).to receive(:call).and_return('<html><body><main></main></body></html>')
     # Filters by event type when given, as DSA does.

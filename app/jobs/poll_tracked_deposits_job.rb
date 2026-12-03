@@ -41,8 +41,8 @@ class PollTrackedDepositsJob < ApplicationJob
       outcome(tracked_deposit, status: statuses[tracked_deposit.druid])
     end
     tracked_deposits_by_outcome.delete(:abandoned)&.each { |tracked_deposit| abandon(tracked_deposit) }
-    report(complete: end_complete_group_deposits(tracked_deposits_by_outcome.fetch(:complete, [])),
-           in_flight: tracked_deposits_by_outcome.fetch(:in_flight, []))
+    complete_tracked_deposits = end_complete_group_deposits(tracked_deposits_by_outcome.fetch(:complete, []))
+    report(complete_tracked_deposits:, in_flight_tracked_deposits: tracked_deposits_by_outcome.fetch(:in_flight, []))
   end
 
   # A Complete MID Item Deposit or Bulk Action Object Deposit counts toward its Multi-Item Deposit's or Bulk Action's
@@ -67,12 +67,27 @@ class PollTrackedDepositsJob < ApplicationJob
   end
 
   # Notifies of Complete Deposits and of Deposits whose Processes went into error.
-  def report(complete:, in_flight:)
-    return if complete.empty? && in_flight.empty?
+  def report(complete_tracked_deposits:, in_flight_tracked_deposits:)
+    return if complete_tracked_deposits.empty? && in_flight_tracked_deposits.empty?
 
-    titles = Searchers::TitlesByDruid.call(druids: (complete + in_flight).map(&:druid))
-    complete.each { |tracked_deposit| notify_complete(tracked_deposit, title: titles[tracked_deposit.druid]) }
-    in_flight.each { |tracked_deposit| check_process_errors(tracked_deposit, title: titles[tracked_deposit.druid]) }
+    druids = (complete_tracked_deposits + in_flight_tracked_deposits).map(&:druid)
+    titles = Searchers::TitlesByDruid.call(druids:)
+    complete_tracked_deposits.each do |tracked_deposit|
+      notify_complete(tracked_deposit, title: titles[tracked_deposit.druid])
+    end
+    check_in_flight_process_errors(in_flight_tracked_deposits, titles:) if in_flight_tracked_deposits.any?
+  end
+
+  # A failure to get the Processes in error is retried by the next run.
+  def check_in_flight_process_errors(in_flight_tracked_deposits, titles:)
+    process_errors = Sdr::WorkflowService.process_errors(druids: in_flight_tracked_deposits.map(&:druid).uniq)
+    in_flight_tracked_deposits.each do |tracked_deposit|
+      check_process_errors(tracked_deposit, process_errors: process_errors.fetch(tracked_deposit.druid, []),
+                                            title: titles[tracked_deposit.druid])
+    end
+  rescue Sdr::WorkflowService::Error => e
+    Rails.logger.error(e.full_message)
+    Honeybadger.notify(e)
   end
 
   # @return [Symbol] :complete, :abandoned (no longer in flight), or :in_flight
@@ -106,11 +121,9 @@ class PollTrackedDepositsJob < ApplicationJob
     Honeybadger.notify(e, context: { druid: tracked_deposit.druid })
   end
 
-  # A failure to get the Processes or to notify is retried by the next run (see TrackedDeposit#process_errors_found!).
-  def check_process_errors(tracked_deposit, title:)
-    workflow_errors = Sdr::WorkflowService.process_errors(druid: tracked_deposit.druid,
-                                                          version: tracked_deposit.version)
-    tracked_deposit.process_errors_found!(workflow_errors:, title:)
+  # A failure to notify is retried by the next run (see TrackedDeposit#process_errors_found!).
+  def check_process_errors(tracked_deposit, process_errors:, title:)
+    tracked_deposit.process_errors_found!(process_errors:, title:)
   rescue StandardError => e
     Rails.logger.error(e.full_message)
     Honeybadger.notify(e, context: { druid: tracked_deposit.druid })
