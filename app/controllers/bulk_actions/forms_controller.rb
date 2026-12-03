@@ -4,7 +4,7 @@ module BulkActions
   # New and create for the bulk action named by the route's bulk_action_type (see BulkActions).
   class FormsController < ApplicationController
     skip_verify_authorized
-    before_action :set_from_last_search_cookie
+    before_action :set_from_last_search
     before_action :set_example_druids
     before_action :set_bulk_action_config
     before_action :set_form_options

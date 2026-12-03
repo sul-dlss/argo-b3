@@ -7,6 +7,7 @@ class User < ApplicationRecord
   has_many :pinned_objects, dependent: :destroy
   has_many :pinned_searches, dependent: :destroy
   has_many :pinned_tags, dependent: :destroy
+  has_one :last_search, dependent: :delete
   has_many :tracked_deposits, dependent: :destroy
   has_many :tracked_deposit_recipients, dependent: :delete_all
   has_many :multi_item_deposit_recipients, dependent: :delete_all

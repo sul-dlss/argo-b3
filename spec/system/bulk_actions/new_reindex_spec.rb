@@ -47,7 +47,7 @@ RSpec.describe 'Create a new reindex bulk action' do
     let(:search_form) { ResultsSearchForm.new(query: 'test') }
 
     before do
-      set_last_search_cookie(search_form:)
+      create(:last_search, user:, search_form_attributes: search_form.attributes)
       allow(Searchers::DruidList).to receive(:call).and_return(druids)
     end
 

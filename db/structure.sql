@@ -488,6 +488,41 @@ ALTER SEQUENCE public.item_deposit_file_changes_id_seq OWNED BY public.item_depo
 
 
 --
+-- Name: last_searches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.last_searches (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    search_form_attributes jsonb NOT NULL,
+    total_results integer NOT NULL,
+    search_position integer,
+    search_position_druid character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: last_searches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.last_searches_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: last_searches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.last_searches_id_seq OWNED BY public.last_searches.id;
+
+
+--
 -- Name: multi_item_deposit_actions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -976,6 +1011,13 @@ ALTER TABLE ONLY public.item_deposit_file_changes ALTER COLUMN id SET DEFAULT ne
 
 
 --
+-- Name: last_searches id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.last_searches ALTER COLUMN id SET DEFAULT nextval('public.last_searches_id_seq'::regclass);
+
+
+--
 -- Name: multi_item_deposit_actions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1154,6 +1196,14 @@ ALTER TABLE ONLY public.item_deposit_actions
 
 ALTER TABLE ONLY public.item_deposit_file_changes
     ADD CONSTRAINT item_deposit_file_changes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: last_searches last_searches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.last_searches
+    ADD CONSTRAINT last_searches_pkey PRIMARY KEY (id);
 
 
 --
@@ -1421,6 +1471,13 @@ CREATE UNIQUE INDEX index_item_deposit_file_changes_on_action_id_and_filepath ON
 
 
 --
+-- Name: index_last_searches_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_last_searches_on_user_id ON public.last_searches USING btree (user_id);
+
+
+--
 -- Name: index_multi_item_deposit_actions_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1552,6 +1609,14 @@ CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (em
 
 ALTER TABLE ONLY public.content_file_binaries
     ADD CONSTRAINT fk_rails_08676b556d FOREIGN KEY (content_id) REFERENCES public.contents(id);
+
+
+--
+-- Name: last_searches fk_rails_1acf144b5a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.last_searches
+    ADD CONSTRAINT fk_rails_1acf144b5a FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -1737,6 +1802,7 @@ ALTER TABLE ONLY public.content_file_sets
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203120000'),
 ('20261202120000'),
 ('20261201204747'),
 ('20261201120000'),

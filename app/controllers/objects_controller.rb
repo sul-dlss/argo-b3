@@ -43,7 +43,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @solr_doc = SolrDocPresenter.new(solr_doc: refresh_solr_doc(druid, lock))
     authorize! @solr_doc, with: ObjectPolicy
 
-    set_from_last_search_cookie # This provides @last_search_form and @total_results
+    set_from_last_search # This provides @last_search, @last_search_form and @total_results
     set_search_navigation
     @druid_token = generate_token(druid)
     version_service = Sdr::VersionService.new(druid:)
@@ -192,10 +192,11 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
   end
 
   # Records the search_position (used for previous/next navigation between search results) for this
-  # druid in the last_search cookie, then redirects to the object's show page.
+  # druid in the user's last search, then redirects to the object's show page.
   def track
     position = Integer(params[:search_position], exception: false)
-    remember_search_position(druid_param, position) if position && !turbo_prefetch?
+    last_search = current_user.last_search
+    last_search.remember_position(druid: druid_param, position:) if last_search && position && !turbo_prefetch?
 
     redirect_to object_path(druid: druid_param), status: :see_other
   end
@@ -262,7 +263,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @solr_doc = SolrDocPresenter.new(solr_doc: indexed_solr_doc(druid))
     authorize! @solr_doc, with: ObjectPolicy
 
-    set_from_last_search_cookie # This provides @last_search_form and @total_results
+    set_from_last_search # This provides @last_search, @last_search_form and @total_results
     set_search_navigation
     @pinned = PinnedObject.exists?(druid:, user: current_user)
     render :show_invalid_cocina
@@ -388,12 +389,10 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
 
   # Determines the previous/next druids within the current search results, based on the
   # "search_position" (1-based position within the search result set) recorded for this druid in
-  # the last_search cookie by #track.
+  # the user's last search by #track.
   def set_search_navigation
-    position = search_position(druid_param)
-    total_results = Integer(@total_results, exception: false)
-    return if @last_search_form.blank? || position.nil? || total_results.nil?
-    return unless position.positive?
+    position = @last_search&.position_for(druid_param)
+    return unless position&.positive?
 
     navigation = Searchers::ItemNavigation.call(druid: druid_param, search_form: @last_search_form, position:,
                                                 user_scope: current_user_scope)
@@ -401,19 +400,6 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
 
     @search_position = position
     @navigation = navigation
-  end
-
-  def search_position(druid)
-    last_search = cookies.signed[:last_search]
-    return nil if last_search.blank? || last_search['search_position_druid'] != druid
-
-    Integer(last_search['search_position'], exception: false)
-  end
-
-  def remember_search_position(druid, position)
-    last_search = cookies.signed[:last_search] || {}
-    cookies.signed[:last_search] =
-      { value: last_search.merge('search_position' => position, 'search_position_druid' => druid) }
   end
 
   def track_recent_object(druid)

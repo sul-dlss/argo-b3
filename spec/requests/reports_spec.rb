@@ -3,8 +3,10 @@
 require 'rails_helper'
 
 RSpec.describe 'Reports' do
+  let(:user) { create(:user, :reader) }
+
   before do
-    sign_in(create(:user, :reader))
+    sign_in(user)
   end
 
   describe 'show' do
@@ -51,7 +53,7 @@ RSpec.describe 'Reports' do
       end
 
       before do
-        cookies[:last_search] = signed_last_search_cookie(search_form:, total_results:)
+        create(:last_search, user:, search_form_attributes: search_form.attributes, total_results:)
         allow(Search::SolrService).to receive(:post).and_return(
           'response' => { 'docs' => druids.map { |druid| { 'id' => druid } } }
         )
@@ -107,12 +109,10 @@ RSpec.describe 'Reports' do
       expect(Search::SolrService).to have_received(:post).with(request: hash_including(rows: 5))
     end
 
-    context 'when the last search cookie has an attribute the search form no longer has' do
+    context 'when the last search has an attribute the search form no longer has' do
       before do
-        cookies[:last_search] = Rails.application
-                                     .message_verifier(Rails.application.config.action_dispatch.signed_cookie_salt)
-                                     .generate({ form: { 'query' => 'cats', 'removed_attribute' => 'x' },
-                                                 total_results: 1 })
+        create(:last_search, user:, search_form_attributes: { 'query' => 'cats', 'removed_attribute' => 'x' },
+                             total_results: 1)
       end
 
       it 'generates the report from the remaining attributes' do
