@@ -52,6 +52,17 @@ RSpec.describe 'Decommission an item from its page' do
     expect(page).to have_no_css('.alert-danger')
     expect(Sdr::DecommissionService).not_to have_received(:call)
 
+    # Cancel clears the error, so the dropdown reopens as the page loaded it.
+    menu.click_button('Cancel')
+    expect(toggle).to match_selector('[aria-expanded="false"]')
+    expect(page).to have_no_css('.invalid-feedback', visible: :all)
+    toggle.click
+    expect(page).to have_field('JIRA ticket', with: '')
+
+    fill_in 'JIRA ticket', with: 'ABC-1'
+    click_and_accept_confirm(/\ADecommission Old maps\?/, menu.find_button('Decommission'))
+    expect(page).to have_invalid_feedback('JIRA ticket', 'Must be "SDRO-" followed by a number, e.g., "SDRO-123"')
+
     fill_in 'JIRA ticket', with: '123'
     click_and_accept_confirm(/\ADecommission Old maps\?/, menu.find_button('Decommission'))
 

@@ -25,7 +25,8 @@ class ObjectDecommissionsController < ApplicationController
 
   private
 
-  # Shows the error under the dropdown's field, rather than as an alert at the top of the page.
+  # Shows the error under the dropdown's field, rather than as an alert at the top of the page. A turbo stream
+  # replaces just the field, since re-rendering the object page for a morph is costly (many DSA requests).
   def render_invalid_jira_ticket(decommission_form)
     @decommission_form = decommission_form
     render :create, formats: :turbo_stream, status: :unprocessable_content
