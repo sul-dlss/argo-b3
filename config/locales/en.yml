@@ -197,6 +197,8 @@ en:
       waiting: "Retrying process."
   edit:
     cancel_confirm: 'Are you sure you want to leave this page? Your changes will not be saved.'
+    sticky_footer:
+      label: 'Document actions'
     deposit_recipients:
       label: 'Additional recipients'
       help_text: 'Other Argo users to notify when this deposit completes or fails. Being notified does not give them access to the object.'

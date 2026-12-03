@@ -63,9 +63,7 @@
       <% end %>
     <% end %>
 
-    <div class="mt-5">
-      <%= render Item::ManageFilesStepFooterComponent.new(manage_files_flow: @manage_files_flow, form_id: 'item_form', druid: @contents_item_form.druid,
-                                                          content_token: @content_token, draft_actions_presenter: @draft_actions_presenter) %>
-    </div>
+    <%= render Item::ManageFilesStepFooterComponent.new(manage_files_flow: @manage_files_flow, form_id: 'item_form', druid: @contents_item_form.druid,
+                                                        content_token: @content_token, draft_actions_presenter: @draft_actions_presenter, sticky: true) %>
   </div>
 <% end %>

@@ -1,4 +1,11 @@
-<%= tag.div class: classes do %>
+<% actions = capture do %>
   <%= render SdrViewComponents::Elements::ButtonLinkComponent.new(label: 'Cancel', link: cancel_path, variant: :link, data: cancel_data) if cancel_path %>
   <%= content %>
+<% end %>
+<% if sticky? %>
+  <%= render Elements::StickyFooterComponent.new(classes: merge_classes('mt-5', @classes)) do %>
+    <%= actions %>
+  <% end %>
+<% else %>
+  <%= tag.div(actions, class: classes) %>
 <% end %>
