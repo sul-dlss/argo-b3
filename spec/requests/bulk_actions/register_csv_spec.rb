@@ -10,9 +10,9 @@ RSpec.describe 'Register CSV bulk action' do
   end
 
   describe 'GET new' do
-    context 'when a last search cookie is present' do
+    context 'when a last search is present' do
       before do
-        cookies[:last_search] = signed_last_search_cookie
+        create(:last_search, user:)
       end
 
       it 'renders successfully without error' do

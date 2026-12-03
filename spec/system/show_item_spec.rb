@@ -8,6 +8,7 @@ RSpec.describe 'Show item' do
   let(:druid) { 'druid:bb123cd4567' }
   let(:apo_druid) { 'druid:cc123cd4578' }
   let(:collection_druid) { 'druid:dd123cd4589' }
+  let(:user) { create(:user) }
 
   let(:original_title)  { 'My title' }
   let(:updated_title)   { 'My updated title' }
@@ -195,8 +196,8 @@ RSpec.describe 'Show item' do
     allow(Sdr::TechnicalMetadata).to receive(:find)
       .and_return({ 'druid' => druid, 'filename' => 'rr624wq8610_00_0001.jp2', 'mimetype' => 'image/jp2' })
 
-    sign_in(create(:user))
-    set_last_search_cookie
+    sign_in(user)
+    create(:last_search, user:)
   end
 
   it 'displays the object' do
@@ -641,10 +642,6 @@ RSpec.describe 'Show item' do
       allow(Sdr::Repository).to receive_messages(find_solr: build_solr_doc(title: original_title),
                                                  find: build_cocina_object(title: original_title))
       allow(Sdr::WorkflowService).to receive(:workflows_for).and_return([])
-      # The dashboard, visited to set the last search cookie, searches for recent drafts and deposits.
-      allow(Searchers::Item).to receive(:call).and_return([])
-      # It also looks up recent objects, which a session left from an earlier example may hold.
-      allow(Searchers::ItemByDruid).to receive(:call).and_return([])
       allow(Search::SolrService).to receive(:post)
         .with(request: hash_including(start: 1, rows: 3))
         .and_return('response' => { 'numFound' => 10,
@@ -692,7 +689,7 @@ RSpec.describe 'Show item' do
     end
 
     it 'does not use a position remembered for a different object' do
-      set_last_search_cookie(search_position: 3, search_position_druid: 'druid:zz999zz9999')
+      user.last_search.remember_position(druid: 'druid:zz999zz9999', position: 3)
 
       visit "/objects/#{druid}"
 
@@ -703,7 +700,7 @@ RSpec.describe 'Show item' do
 
     context 'without a saved search' do
       before do
-        page.driver.browser.manage.delete_cookie(:last_search)
+        user.last_search.destroy
       end
 
       it 'does not render search navigation' do
