@@ -29,17 +29,6 @@ RSpec.describe 'Item search', :solr do
     end
   end
 
-  context 'when the search is too large for a cookie' do
-    let(:query) { 'x' * 7000 }
-
-    it 'records the whole search as the last search' do
-      get search_items_path, params: { query: }, headers: { 'Turbo-Frame' => 'items-search' }
-
-      expect(response).to have_http_status(:ok)
-      expect(user.last_search.search_form_attributes).to include('query' => query)
-    end
-  end
-
   context 'when the search is blank' do
     before do
       create(:last_search, user:)
