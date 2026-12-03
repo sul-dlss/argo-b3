@@ -13,13 +13,12 @@
 
 // A box in a Show::CompactBoxRowComponent (e.g., the Multi-Item Deposit summaries).
 // Design standard deviation: LAY-6. The designer's 170px x 75px has no Bootstrap utility; 82px fits a heading and value.
-// As in other boxes, a longer value scrolls.
+// With text-break, as in other boxes, a longer value wraps and scrolls.
 .box-row-compact > .show-box {
   width: 170px;
 
   > .border {
     height: 82px;
-    overflow-wrap: anywhere;
   }
 }
 
@@ -83,11 +82,15 @@
   }
 }
 
-// Long filenames and MIME types wrap (at about 25 characters) so the file table fits within its card.
+// Filename column; with text-break, long filenames wrap at about 25 characters.
 .file-set-filename {
   min-width: 25ch;
-  overflow-wrap: anywhere;
   width: 30%;
+}
+
+// Workflow process Note column; with text-break, long messages wrap at about 25 characters.
+.workflow-process-note {
+  min-width: 25ch;
 }
 
 @mixin object-type-colors($color, $color-rgb) {
