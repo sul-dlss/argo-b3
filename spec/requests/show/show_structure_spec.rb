@@ -76,11 +76,16 @@ RSpec.describe 'Show structure' do
     }
   end
 
+  let(:user) { create(:user) }
+  let(:version_service) { version_service_double(open?: false, closeable?: false, closed?: true, openable?: true) }
+
   before do
-    sign_in(create(:user))
+    sign_in(user)
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: true)
                                             .and_return(cocina_object_without_contains)
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: false).and_return(cocina_object)
+    allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return(build(:solr_item, druid:))
+    allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
     allow(Sdr::WorkflowService).to receive(:accessioned?).and_return(true)
   end
 
@@ -134,13 +139,10 @@ RSpec.describe 'Show structure' do
       end
 
       let(:version_service) do
-        instance_double(Sdr::VersionService, open?: true, version: 1)
+        version_service_double(open?: true, version: 1)
       end
 
-      before do
-        # Registered: the content is validated since the item has files.
-        allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
-      end
+      # Registered: the content is validated since the item has files.
 
       it 'renders the content errors after the heading' do
         get "/objects/#{token}/structure"
@@ -153,11 +155,7 @@ RSpec.describe 'Show structure' do
     context 'when the item has no files' do
       let(:cocina_hash) { super().merge(structural: {}) }
       let(:version_service) do
-        instance_double(Sdr::VersionService, open?: true, version: 1)
-      end
-
-      before do
-        allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
+        version_service_double(open?: true, version: 1)
       end
 
       context 'when the item is registered' do
@@ -172,7 +170,7 @@ RSpec.describe 'Show structure' do
 
       context 'when the item is a draft' do
         let(:version_service) do
-          instance_double(Sdr::VersionService, open?: true, version: 2)
+          version_service_double(open?: true, version: 2)
         end
 
         it 'renders the content warnings' do
@@ -184,7 +182,7 @@ RSpec.describe 'Show structure' do
 
       context 'when the item is deposited' do
         let(:version_service) do
-          instance_double(Sdr::VersionService, open?: false, version: 1)
+          version_service_double(open?: false, version: 1)
         end
 
         it 'renders the content warnings' do
@@ -192,6 +190,30 @@ RSpec.describe 'Show structure' do
 
           expect(response.body).to include('Content warnings')
         end
+      end
+    end
+
+    context 'when the user can edit the item' do
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders an enabled manage files button beside the heading that opens on add and edit files' do
+        get "/objects/#{token}/structure"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('h2', text: 'Resources (1)')
+        expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
+      end
+    end
+
+    context 'when the user cannot edit the item' do
+      it 'renders a disabled manage files button' do
+        get "/objects/#{token}/structure"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit files and structure')
+        expect(page).to have_no_link('Edit files and structure')
       end
     end
 

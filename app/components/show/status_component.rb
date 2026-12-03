@@ -15,7 +15,7 @@ module Show
 
     attr_reader :object_status_presenter, :solr_doc, :deposit_form, :unsaved_content_changes
 
-    delegate :status, :workflow_error_messages, :druid, :version_editable?, :manage_files_label,
+    delegate :status, :workflow_error_messages, :druid, :manage_files_label,
              to: :object_status_presenter
     delegate :agreement?, :collection?, :admin_policy?, :object_type_with_content?,
              to: :solr_doc
@@ -49,7 +49,7 @@ module Show
     end
 
     def editable?
-      (version_editable? || assembly_stopped_with_error?) && allowed_to_edit?
+      object_status_presenter.editable? && allowed_to_edit?
     end
 
     # @return [String] the path of the object's edit form
@@ -63,8 +63,7 @@ module Show
     end
 
     def manage_files_button
-      Show::ManageFilesButtonComponent.new(druid:, label: manage_files_label,
-                                           enabled: object_type_with_content? && editable?)
+      Show::ManageFilesButtonComponent.new(object_status_presenter:, solr_doc:)
     end
 
     # Depositing would discard unsaved content changes, so they must be deposited from managing files.
@@ -91,7 +90,9 @@ module Show
     end
 
     def allowed_to_edit?
-      helpers.allowed_to?(:edit?, solr_doc, with: ObjectPolicy)
+      return @allowed_to_edit if defined?(@allowed_to_edit)
+
+      @allowed_to_edit = helpers.allowed_to?(:edit?, solr_doc, with: ObjectPolicy)
     end
 
     def edit_action

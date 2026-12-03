@@ -1,1 +1,5 @@
-<%= render SdrViewComponents::Elements::ButtonLinkComponent.new(link: path, label:, variant: :'outline-primary', size: :sm, disabled: !enabled?) %>
+<% if pencil? %>
+  <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label:, link: path, classes:, disabled: !enabled?) %>
+<% else %>
+  <%= render SdrViewComponents::Elements::ButtonLinkComponent.new(link: path, label:, variant: :'outline-primary', size: :sm, classes:, disabled: !enabled?) %>
+<% end %>

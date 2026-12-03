@@ -47,6 +47,13 @@ class ObjectStatusPresenter
     version_service.editable?
   end
 
+  # Whether a user who may edit the object can edit it now: open or close its version, or, when assembly stopped with
+  # a process in error, save its Draft.
+  # @return [Boolean]
+  def editable?
+    version_editable? || assembly_stopped_with_error?
+  end
+
   # Only checked in error, since checking calls DSA.
   # @return [Boolean] true if assembly stopped with a process in error (see Sdr::VersionService#assembly_stopped_with_error?)
   def assembly_stopped_with_error?

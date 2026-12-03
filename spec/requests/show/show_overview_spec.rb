@@ -11,7 +11,7 @@ RSpec.describe 'Show overview' do
   let(:solr_doc) do
     {
       Search::Fields::ID => druid,
-      Search::Fields::OBJECT_TYPES => ['item'],
+      Search::Fields::OBJECT_TYPES => [object_type],
       Search::Fields::CONTENT_TYPES => ['image'],
       Search::Fields::APO_DRUID => ['druid:mx456pq7890'],
       Search::Fields::APO_TITLE => ['My APO'],
@@ -19,9 +19,17 @@ RSpec.describe 'Show overview' do
     }
   end
 
+  let(:user) { create(:user) }
+  let(:object_type) { 'item' }
+  let(:constituent_of) { [] }
+  let(:version_service) do
+    version_service_double(druid:, open?: false, closeable?: false, closed?: true, openable?: true)
+  end
+
   before do
-    sign_in(create(:user))
+    sign_in(user)
     allow(Sdr::Repository).to receive_messages(find: cocina_object, find_solr: solr_doc)
+    allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
   end
 
   describe 'GET /objects/:druid/overview' do
@@ -61,6 +69,61 @@ RSpec.describe 'Show overview' do
         expect(rendered_page).to have_table('identification-table')
         expect(rendered_page).to have_no_table('virtual-objects-table')
         expect(rendered_page).to have_no_text('Virtual objects')
+      end
+    end
+
+    context 'when the user can edit the item' do
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders an enabled content type pencil that opens managing files on item details' do
+        get "/objects/#{token}/overview"
+
+        row = Capybara.string(response.body).find('table#overview-table tr', text: 'Content type')
+        expect(row).to have_text('Image')
+        expect(row).to have_link('Edit content type', href: "/contents/#{druid}/edit?open_on=first")
+      end
+    end
+
+    context 'when the user can edit the item but its version is not editable' do
+      let(:version_service) { version_service_double(druid:, editable?: false) }
+
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders a disabled content type pencil' do
+        get "/objects/#{token}/overview"
+
+        row = Capybara.string(response.body).find('table#overview-table tr', text: 'Content type')
+        expect(row).to have_css('a.disabled[aria-disabled="true"][tabindex="-1"]', text: 'Edit content type')
+        expect(row).to have_no_link('Edit content type')
+      end
+    end
+
+    context 'when the user cannot edit the item' do
+      it 'renders a disabled content type pencil' do
+        get "/objects/#{token}/overview"
+
+        row = Capybara.string(response.body).find('table#overview-table tr', text: 'Content type')
+        expect(row).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit content type')
+      end
+    end
+
+    context 'when the object is an agreement' do
+      let(:object_type) { 'agreement' }
+      let(:cocina_object) { build(:agreement_with_metadata, id: druid) }
+
+      before do
+        allow(Search::SolrService).to receive(:post).and_return({ 'response' => { 'numFound' => 0 } })
+      end
+
+      it 'does not render a content type pencil' do
+        get "/objects/#{token}/overview"
+
+        row = Capybara.string(response.body).find('table#overview-table tr', text: 'Content type')
+        expect(row).to have_no_text('Edit content type')
       end
     end
   end

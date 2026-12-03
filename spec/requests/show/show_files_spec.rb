@@ -76,11 +76,17 @@ RSpec.describe 'Show files' do
     }
   end
 
+  let(:user) { create(:user) }
+  let(:object_type) { 'item' }
+  let(:version_service) { version_service_double(open?: false, closeable?: false, closed?: true, openable?: true) }
+
   before do
-    sign_in(create(:user))
+    sign_in(user)
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: true)
                                             .and_return(cocina_object_without_contains)
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: false).and_return(cocina_object)
+    allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return(build(:solr_item, druid:, object_type:))
+    allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
   end
 
   describe 'GET /objects/:druid/files' do
@@ -114,6 +120,57 @@ RSpec.describe 'Show files' do
         expect(response.body).to include('bc123df4567_0001.tiff')
         expect(Contents::Builder).not_to have_received(:find_or_create)
         expect(Sdr::Repository).not_to have_received(:find).with(druid:, without_structural_contains: false)
+      end
+    end
+
+    context 'when the user can edit the item' do
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders an enabled manage files button beside the heading that opens on add and edit files' do
+        get "/objects/#{token}/files"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('h2', text: 'Files (1)')
+        expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
+      end
+    end
+
+    context 'when the user can edit the item but its version is not editable' do
+      let(:version_service) { version_service_double(editable?: false, version: 2) }
+
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders a disabled manage files button' do
+        get "/objects/#{token}/files"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit files and structure')
+        expect(page).to have_no_link('Edit files and structure')
+      end
+    end
+
+    context 'when the user cannot edit the item' do
+      it 'renders a disabled manage files button' do
+        get "/objects/#{token}/files"
+
+        expect(Capybara.string(response.body)).to have_css('a.disabled[aria-disabled="true"]',
+                                                           text: 'Edit files and structure')
+      end
+    end
+
+    context 'when the object is an agreement' do
+      let(:object_type) { 'agreement' }
+
+      it 'does not render a manage files button' do
+        get "/objects/#{token}/files"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('h2', text: 'Files (1)')
+        expect(page).to have_no_text('Edit files and structure')
       end
     end
 

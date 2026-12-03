@@ -8,9 +8,9 @@ module Contents
   class ManageFilesFlow
     STEPS = Content.steps.keys.freeze
 
-    # Where managing files can be entered from, as the step to open on: the first step (e.g., from registering, or
-    # from "Save draft and edit files"), or structure files (from the status box).
+    # Where managing files can be entered from.
     OPEN_ON_FIRST = 'first'
+    OPEN_ON_FILES = 'files'
     OPEN_ON_STRUCTURE = 'structure'
 
     # The steps with the fields of attributes that are not item details.
@@ -90,12 +90,13 @@ module Contents
     # when there are no files, or when there are resources and files that are not in one, so that the user chooses
     # how to structure the new files; otherwise it structures the files when there are no resources. The step is kept
     # while the content is busy, since discovering or structuring needs the step it started on.
-    # @param open_on [String] OPEN_ON_FIRST or OPEN_ON_STRUCTURE
+    # @param open_on [String] OPEN_ON_FIRST, OPEN_ON_FILES, or OPEN_ON_STRUCTURE
     def open_on!(open_on)
       return if content.busy?
 
       case open_on
       when OPEN_ON_FIRST then content.update!(step: steps.first)
+      when OPEN_ON_FILES then content.update!(step: 'files')
       when OPEN_ON_STRUCTURE then open_on_structure!
       end
     end

@@ -95,6 +95,31 @@ RSpec.describe Contents::ManageFilesFlow do
       end
     end
 
+    context 'when opening on add and edit files with structured files' do
+      before do
+        create(:content_file, content_file_set: create(:content_file_set, content:))
+      end
+
+      it 'opens on add and edit files without structuring' do
+        manage_files_flow.open_on!('files')
+
+        expect(content.reload.step).to eq('files')
+        expect(StructureFilesJob).not_to have_received(:perform_later)
+      end
+    end
+
+    context 'when opening on add and edit files while structuring' do
+      let(:content) do
+        create(:content, :mutable, druid: 'druid:bc123df4567', step: 'structure', structuring_state: 'structuring')
+      end
+
+      it 'keeps the saved step' do
+        manage_files_flow.open_on!('files')
+
+        expect(content.reload.step).to eq('structure')
+      end
+    end
+
     context 'when opening on structure files with structured files' do
       before do
         create(:content_file, content_file_set: create(:content_file_set, content:))
