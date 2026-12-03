@@ -151,6 +151,23 @@ RSpec.describe EditItemForm do
     it 'is valid when depositing without OCR requested' do
       expect(edit_item_form.valid?(:deposit)).to be true
     end
+
+    it 'shows the existing text error alongside other content errors' do
+      edit_item_form.content.update!(perform_ocr: true, ocr_languages: ['English'])
+      # Published files in a file resource are an error for a book.
+      immutable_content = Content.find_by(druid: cocina_object.externalIdentifier, immutable: true)
+      create(:content_file, content_file_set: create(:content_file_set, content: immutable_content,
+                                                                        file_set_type: 'file', position: 2),
+                            publish: true)
+
+      expect(edit_item_form.valid?(:deposit)).to be false
+      expect(edit_item_form.errors[:content])
+        .to eq(['The files are not valid for the content type. "Save draft and edit files" to fix them before ' \
+                'depositing.',
+                "Text can't be extracted because the files already have text files designated as generated outside " \
+                'SDR and/or corrected for accessibility. To extract text, remove those files or change their ' \
+                'designations in the structural metadata.'])
+    end
   end
 
   describe 'unsaved changes validation' do

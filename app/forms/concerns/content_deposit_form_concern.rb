@@ -50,17 +50,20 @@ module ContentDepositFormConcern
                                       saved_access: previous_cocina_object.access, workflow_context:)
     return if result.valid?
 
-    errors.add(:content, invalid_content_message(result))
+    invalid_content_messages(result).each { |message| errors.add(:content, message) }
   rescue Cocina::Models::ValidationError
     nil
   end
 
-  # Only the text extraction error is shown on its own, since the page has no other way to show it.
-  def invalid_content_message(result)
+  # The existing text error is shown itself, since manage files shows it only when its saved text extraction
+  # settings request text extraction; the other errors are shown in manage files.
+  def invalid_content_messages(result)
     existing_text_message = I18n.t('errors.existing_text')
-    return existing_text_message if result.errors == [existing_text_message]
-
-    I18n.t('edit.items.fields.content.validations.invalid')
+    other_errors = result.errors - [existing_text_message]
+    [].tap do |messages|
+      messages << I18n.t('edit.items.fields.content.validations.invalid') if other_errors.any?
+      messages << existing_text_message if result.errors.include?(existing_text_message)
+    end
   end
 
   def content_is_saved
