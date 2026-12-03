@@ -5,9 +5,12 @@ module SearchResults
   class Items
     include Enumerable
 
-    def initialize(solr_response:, per_page:)
+    # @param facet_labels [Hash<String, String>] id => label for selected composite facet values,
+    #   passed to SearchResults::FacetCounts
+    def initialize(solr_response:, per_page:, facet_labels: {})
       @solr_response = solr_response
       @per_page = per_page
+      @facet_labels = facet_labels
     end
 
     # @yield [SearchResult::Item] each item
@@ -40,11 +43,14 @@ module SearchResults
     # @param facet_config [Search::Facets::Config]
     # @return [FacetCounts, DynamicFacetCounts] the counts for the facet from this response
     def facet_counts_for(facet_config)
-      clazz = facet_config.dynamic_facet.present? ? DynamicFacetCounts : FacetCounts
-      clazz.new(solr_response:, facet_config:)
+      return DynamicFacetCounts.new(solr_response:, facet_config:) if facet_config.dynamic_facet.present?
+
+      FacetCounts.new(solr_response:, facet_config:, labels: facet_labels)
     end
 
     private
+
+    attr_reader :facet_labels
 
     def start_result
       @solr_response['response']['start']

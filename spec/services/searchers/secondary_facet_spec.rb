@@ -51,6 +51,26 @@ RSpec.describe Searchers::SecondaryFacet do
     end
   end
 
+  context 'when ANDed collections have no objects in common', :solr do
+    let(:search_form) do
+      ResultsSearchForm.new(collection_druids: ['druid:bc123df4567', 'druid:gh456jk7890'],
+                            collection_druids_operator: 'and')
+    end
+
+    before do
+      allow(Search::SolrService).to receive(:post).and_call_original
+      create(:solr_item, collection_druids: ['druid:bc123df4567'], collection_titles: ['David Rumsey Map Collection'])
+      create(:solr_item, collection_druids: ['druid:gh456jk7890'], collection_titles: ['University Archives'])
+    end
+
+    it 'labels the selected collections with their titles' do
+      facet_counts = results.facet_counts_for(Search::Facets::COLLECTIONS)
+      expect(facet_counts.map { |facet_count| [facet_count.value, facet_count.label, facet_count.count] })
+        .to eq([['druid:bc123df4567', 'David Rumsey Map Collection', 0],
+                ['druid:gh456jk7890', 'University Archives', 0]])
+    end
+  end
+
   context 'with specific permission targets', :solr do
     let(:user) { create(:user, :reader) }
     let(:restricted_apo_druid) { 'druid:bc123df4567' }

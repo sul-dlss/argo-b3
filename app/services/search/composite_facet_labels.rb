@@ -2,7 +2,8 @@
 
 module Search
   # Resolves the display labels (e.g., titles) for the ids (e.g., druids) currently selected on composite facets
-  # (APOs, Collections, Licenses), for use in the current-filter pills. Composite facets carry both
+  # (APOs, Collections, Licenses), for use in the current-filter pills and for selected facet values whose
+  # labels the search's own objects can't supply (see SearchResults::FacetCounts). Composite facets carry both
   # the id and the label together, but a *selected* filter value is just a bare id (from the
   # URL/SearchForm), so there's nowhere to get the human label from -- this looks the label back up.
   class CompositeFacetLabels
@@ -11,8 +12,10 @@ module Search
     end
 
     # @param search_form [SearchForm]
-    def initialize(search_form:)
+    # @param facet_configs [Array<Search::Facets::Config>, nil] the composite facets to look up; all of them if nil
+    def initialize(search_form:, facet_configs: nil)
       @search_form = search_form
+      @facet_configs = facet_configs
     end
 
     # @return [Hash<String, String>] id => label, for every currently selected composite facet value
@@ -27,6 +30,8 @@ module Search
     attr_reader :search_form
 
     def composite_facet_configs
+      return @facet_configs if @facet_configs
+
       Search::Facets.constants.filter_map do |const_name|
         config = Search::Facets.const_get(const_name)
         config if config.is_a?(Search::Facets::Config) && config.composite_facet_field.present?
