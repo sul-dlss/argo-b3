@@ -52,6 +52,18 @@ RSpec.describe Search::FormComponent, type: :component do
     expect(page).to have_field('Search for', with: 'octopus')
   end
 
+  it 'uses only the keyword query of the last search when there is no current search' do
+    last_search_form = ResultsSearchForm.new(query: 'octopus', admin_policy_druids: ['druid:sq797nc3050'],
+                                             content_types: ['foo'], sort: 'druid asc')
+    render_inline(described_class.new(last_search_form:))
+
+    expect(URI.parse(page.find('form')[:action]).path).to eq('/search')
+    expect(page).to have_field('Search for', with: 'octopus')
+    expect(page).to have_no_field('admin_policy_druids[]', type: :hidden)
+    expect(page).to have_no_field('content_types[]', type: :hidden)
+    expect(page).to have_no_field('sort', type: :hidden)
+  end
+
   it 'starts a fresh keyword search when the current query is advanced' do
     advanced_search_form = ResultsSearchForm.new(advanced: true, query: 'Miller OR octopus')
     render_inline(described_class.new(current_search_form: advanced_search_form,
