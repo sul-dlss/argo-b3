@@ -37,7 +37,7 @@ module Contents
         name = resource_name_for(content_file_set:, index:)
         case content_file_set.file_set_type
         when file_set_type
-          # An image Resource has one published JP2 (or a TIFF, PNG, or JPEG) and at most one TIFF, PNG, or JPEG.
+          # An image Resource has one published JP2 (or a TIFF, PNG, or JPEG).
           validate_image_resource(content_file_set:, name:)
         when FileSetTypes::OBJECT
           # Object resources are not validated.

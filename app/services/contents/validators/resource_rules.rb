@@ -40,16 +40,17 @@ module Contents
           content_files.none? { |content_file| source_mime_types.include?(content_file.mime_type) }
       end
 
-      # An image Resource has one published JP2 (or a TIFF, PNG, or JPEG) and at most one TIFF, PNG, or JPEG.
+      # An image Resource has one published JP2 (or a TIFF, PNG, or JPEG). More than one TIFF, PNG, or JPEG
+      # (published or not) is only a warning, so a Resource can keep a preservation master alongside other
+      # versions of the same image.
       # @param [ContentFileSet] content_file_set
       # @param [String] name the name of the Resource for messages
       def validate_image_resource(content_file_set:, name:)
         validate_one_published(content_file_set:, name:, mime_types: [MimeTypes::JP2], description: 'JP2',
                                source_mime_types: IMAGE_MIME_TYPES, source_description: 'TIFF, PNG, or JPEG')
-        # A resource may have at most one TIFF, PNG, or JPEG (published or not).
         return unless content_file_set.content_files.many? { |content_file| image?(content_file) }
 
-        add_warning_or_error("#{name} has more than one TIFF, PNG, or JPEG file.")
+        warnings << "#{name} has more than one TIFF, PNG, or JPEG file."
       end
 
       # A document Resource has one published PDF.

@@ -39,7 +39,7 @@ module Contents
                                  source_mime_types: SOURCE_MIME_TYPES + MP4_MIME_TYPES,
                                  source_description: 'MP3, MOV, MKV, WAV, or unpublished MP4/M4A')
         when FileSetTypes::IMAGE
-          # An image Resource has one published JP2 (or a TIFF, PNG, or JPEG) and at most one TIFF, PNG, or JPEG.
+          # An image Resource has one published JP2 (or a TIFF, PNG, or JPEG).
           validate_image_resource(content_file_set:, name:)
         when FileSetTypes::DOCUMENT
           # A document Resource has one published PDF.
