@@ -16,16 +16,37 @@ RSpec.describe Search::FacetSearchResultComponent, type: :component do
     expect(item).to have_no_css('del')
     expect(item).to have_no_css('strong')
     expect(item['aria-disabled']).to be_nil
-    expect(item['aria-label']).to be_nil
+    expect(item['aria-label']).to eq('Maps of Africa, 120 results')
   end
 
   context 'when the count is in the thousands' do
-    let(:facet_count) { SearchResults::FacetCount.new(value: 'collection', count: 1234) }
+    let(:facet_count) { SearchResults::FacetCount.new(value: 'Maps of Europe', count: 1234) }
 
     it 'formats the count as the facet list does' do
       render_inline(component)
 
       expect(page).to have_css('.facet-count', text: '1,234')
+      expect(page).to have_css('[role="option"][aria-label="Maps of Europe, 1,234 results"]')
+    end
+  end
+
+  context 'when the count is 1' do
+    let(:facet_count) { SearchResults::FacetCount.new(value: 'druid:bc123df4567', label: 'Maps of Africa', count: 1) }
+
+    it 'names the suggestion with a singular result' do
+      render_inline(component)
+
+      expect(page).to have_css('[role="option"][aria-label="Maps of Africa, 1 result"]')
+    end
+
+    context 'when the value is checked in the facet' do
+      let(:search_form) { ResultsSearchForm.new(query: 'test', collection_druids: ['druid:bc123df4567']) }
+
+      it 'keeps the marker after the count' do
+        render_inline(component)
+
+        expect(page).to have_css('[role="option"][aria-label="Maps of Africa, 1 result, selected"]')
+      end
     end
   end
 

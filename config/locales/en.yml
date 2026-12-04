@@ -100,6 +100,14 @@ en:
     facet_search_labels:
       admin_policy_druids: "Search APO"
       mimetypes: "Search MIME type"
+    facet_search:
+      description: "Choosing a suggestion updates the results."
+      result_count:
+        one: "%{formatted_count} result"
+        other: "%{formatted_count} results"
+      # For the facet-autocomplete controller, which puts the count in %{count}.
+      one_suggestion: "1 suggestion"
+      suggestions: "%{count} suggestions"
     facet_values:
       ever: "Currently released"
       never: "Not released"

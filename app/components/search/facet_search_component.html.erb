@@ -1,17 +1,19 @@
-<%= tag.div data:, role: 'combobox', class: classes do %>
+<%= tag.div data:, class: classes do %>
   <div class="input-group">
     <%= tag.label for: id, class: 'input-group-text bg-body border-end-0 pe-0' do %>
       <%= helpers.search_icon(aria: { hidden: true }) %>
       <span class="visually-hidden"><%= label %></span>
     <% end %>
 
-    <%= tag.input id:, type: 'text', autocomplete: 'off', data: { facet_autocomplete_target: 'input' }, class: 'form-control border-start-0', placeholder: label, aria: { autocomplete: 'list' } %>
+    <%= tag.input id:, type: 'text', autocomplete: 'off', role: 'combobox', data: { facet_autocomplete_target: 'input' }, class: 'form-control border-start-0', placeholder: label, aria: { autocomplete: 'list', expanded: false, controls: results_id, describedby: description_id } %>
   </div>
+  <%= tag.span t('search.facet_search.description'), id: description_id, class: 'visually-hidden' %>
 
   <%= helpers.form_with model: search_form, scope: '', url: url_for(search_form.cleared), method: :get do |form| %>
     <%= render Search::FormHiddenFieldsComponent.new(form_builder: form, search_form:) %>
     <%= form.hidden_field form_field, multiple: true, data: { facet_autocomplete_target: 'hidden', action: 'change->form-submit#submit' } %>
   <% end %>
 
-  <ul class="list-group facet-values" data-facet-autocomplete-target="results"></ul>
+  <%= tag.ul id: results_id, role: 'listbox', aria: { label: }, class: 'list-group facet-values', data: { facet_autocomplete_target: 'results' } %>
+  <%= tag.div id: status_id, role: 'status', class: 'visually-hidden', data: { facet_autocomplete_target: 'status' } %>
 <% end %>

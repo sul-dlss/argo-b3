@@ -20,6 +20,22 @@ RSpec.describe Search::FacetSearchComponent, type: :component do
     expect(page).to have_field('tags[]', with: 'test : tag', type: 'hidden')
   end
 
+  it 'describes the input and associates it with the suggestions and their count' do
+    render_inline(component)
+
+    input = page.find_field('Search tag')
+    expect(input['role']).to eq('combobox')
+    expect(input['aria-expanded']).to eq('false')
+    expect(input['aria-controls']).to eq('tags-facet-search-results')
+    expect(page).to have_css("##{input['aria-describedby']}.visually-hidden",
+                             exact_text: 'Choosing a suggestion updates the results.')
+    expect(page).to have_css('ul#tags-facet-search-results[role="listbox"][aria-label="Search tag"]')
+    expect(page).to have_css('[role="status"][data-facet-autocomplete-target="status"]', exact_text: '')
+    controller_element = page.find('[data-controller~="facet-autocomplete"]')
+    expect(controller_element['data-facet-autocomplete-one-suggestion-value']).to eq('1 suggestion')
+    expect(controller_element['data-facet-autocomplete-suggestions-value']).to end_with('{count} suggestions')
+  end
+
   context 'when the search is advanced' do
     let(:search_form) { ResultsSearchForm.new(advanced: true, query: 'Miller OR octopus', tags: ['test : tag']) }
 
