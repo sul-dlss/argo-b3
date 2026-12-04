@@ -42,7 +42,9 @@ RSpec.describe 'Edit an item' do
     click_link 'Edit item'
 
     expect(page).to have_current_path(edit_item_path(druid))
-    expect(page).to have_css('#details-tab.active')
+    expect(page).to have_css('#description-tab.active')
+    expect(page).to have_no_css('#details-tab')
+    expect(page).to have_no_button('Previous')
     expect(page).to have_button('Save as draft')
     expect(page).to have_css('#deposit-tab', text: 'Deposit')
     expect(page).to have_no_button('Deposit', type: 'submit')
@@ -84,6 +86,19 @@ RSpec.describe 'Edit an item' do
             user_name: user.sunetid, description: nil)
     expect(Sdr::Repository).to have_received(:accession)
       .with(cocina_object: having_attributes(lock: 'updated-lock'), user_name: user.sunetid, context: {})
+  end
+
+  it 'flags a blank Source ID on the Description tab' do
+    visit edit_item_path(druid)
+
+    fill_in 'Source ID', with: ''
+    find_by_id('deposit-tab').click
+    fill_in 'Version description', with: 'Removed the source ID'
+    click_button 'Deposit', type: 'submit'
+
+    expect(page).to have_css('#description-tab.active.is-invalid')
+    expect(page).to have_css('#item_source_id.is-invalid')
+    expect(Sdr::Repository).not_to have_received(:update)
   end
 
   it 'edits the item and redirects to edit files' do

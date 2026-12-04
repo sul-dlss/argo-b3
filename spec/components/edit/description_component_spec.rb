@@ -48,6 +48,23 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
                              text: 'Serials metadata')
   end
 
+  it 'renders the FOLIO information fieldset first, without a top margin' do
+    render_inline(component)
+
+    expect(page.find(:fieldset, 'FOLIO information')[:class]).to include('mt-0')
+  end
+
+  context 'with a leading field' do
+    it 'renders the leading field before the FOLIO information fieldset, which keeps its top margin' do
+      render_inline(component) do |description|
+        description.with_leading_field { '<input name="item[source_id]">'.html_safe }
+      end
+
+      expect(page).to have_css('input[name="item[source_id]"] + [data-controller="disable-when-checked"] > fieldset')
+      expect(page.find(:fieldset, 'FOLIO information')[:class]).not_to include('mt-0')
+    end
+  end
+
   context 'without the item fields' do
     let(:component) { described_class.new(form:, druid_token: 'abc123', item_fields: false) }
     let(:form) { ActionView::Helpers::FormBuilder.new(:collection, edit_collection_form, vc_test_view_context, {}) }
