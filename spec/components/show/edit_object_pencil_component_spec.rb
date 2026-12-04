@@ -3,7 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe Show::EditObjectPencilComponent, type: :component do
-  subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit agreement') }
+  subject(:component) do
+    described_class.new(object_status_presenter:, solr_doc:, label: 'Edit agreement', link: "/apos/#{druid}/edit")
+  end
 
   let(:object_status_presenter) do
     ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
@@ -21,7 +23,7 @@ RSpec.describe Show::EditObjectPencilComponent, type: :component do
   context 'when the APO is editable and the user may edit it' do
     before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
 
-    it 'renders an enabled pencil linking to the Edit APO page' do
+    it 'renders an enabled pencil with the link' do
       render_inline(component)
 
       expect(page).to have_link('Edit agreement', href: "/apos/#{druid}/edit")
@@ -46,36 +48,6 @@ RSpec.describe Show::EditObjectPencilComponent, type: :component do
 
       expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
       expect(page).to have_no_link('Edit agreement')
-    end
-  end
-
-  context 'when the object is an agreement the user may edit' do
-    subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit source ID') }
-
-    let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, :agreement, druid:)) }
-
-    before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
-
-    it 'renders an enabled pencil linking to the Edit agreement page' do
-      render_inline(component)
-
-      expect(page).to have_link('Edit source ID', href: "/agreements/#{druid}/edit")
-    end
-  end
-
-  context 'when the object is a collection the user may edit' do
-    subject(:component) do
-      described_class.new(object_status_presenter:, solr_doc:, label: 'Edit APO and rights', tab: :rights)
-    end
-
-    let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_collection, druid:)) }
-
-    before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
-
-    it 'renders an enabled pencil linking to the edit collection form on the tab' do
-      render_inline(component)
-
-      expect(page).to have_link('Edit APO and rights', href: "/collections/#{druid}/edit?tab=rights")
     end
   end
 end

@@ -124,7 +124,8 @@
             <%= render Show::BoxComponent.new(heading: 'Agreement') do |box| %>
               <% box.with_heading_action do %>
                 <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                               label: t('show.overview.edit_agreement')) %>
+                                                               label: t('show.overview.edit_agreement'),
+                                                               link: edit_apo_path(@solr_doc.druid)) %>
               <% end %>
               <%= link_to_object @solr_doc.agreement_title, @solr_doc.agreement_druid %>
             <% end %>
