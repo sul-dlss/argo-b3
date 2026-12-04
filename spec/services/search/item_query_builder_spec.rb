@@ -257,6 +257,19 @@ RSpec.describe Search::ItemQueryBuilder do
     end
   end
 
+  context 'with selected and excluded identifiers (dynamic facet)' do
+    let(:search_form) do
+      ResultsSearchForm.new(identifiers: ['has_orcids'], identifiers_exclude: %w[has_doi has_barcode])
+    end
+
+    it 'filters on the selected identifiers and removes objects with any excluded identifier' do
+      result = described_class.call(search_form:, user_scope:)
+      expect(Array(result[:fq])).to include('(+contributor_orcids_ssimdv:*)')
+      expect(Array(result[:fq]))
+        .to include('{!tag=identifiers}-((+doi_ssimdv:*) OR (+barcode_id_ssimdv:*))')
+    end
+  end
+
   context 'with embargo release date (dynamic facet)' do
     let(:search_form) { ResultsSearchForm.new(embargo_release_date: %w[next_7_days]) }
 

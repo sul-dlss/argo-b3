@@ -127,6 +127,7 @@ class SearchForm < ApplicationForm
   attribute :genres_operator, :string, default: nil
   normalizes_operator :genres_operator
   attribute :identifiers, array: true, default: -> { [] }
+  attribute :identifiers_exclude, array: true, default: -> { [] }
   attribute :languages, array: true, default: -> { [] }
   attribute :languages_exclude, array: true, default: -> { [] }
   attribute :languages_operator, :string, default: nil
