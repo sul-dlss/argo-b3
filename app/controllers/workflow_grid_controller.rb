@@ -25,6 +25,13 @@ class WorkflowGridController < SearchApplicationController
                                                         user_scope: current_user_scope)
   end
 
+  # The "Bulk actions" menu beside the view toggle, in its own turbo frame so that the grid's periodic reload
+  # doesn't replace it (closing it while open). It is shown only when the search has results.
+  def bulk_actions_menu
+    @total_results = Searchers::ItemCount.call(search_form: @search_form, user_scope: current_user_scope)
+    render layout: false
+  end
+
   # Resets workflow errors to waiting
   # Note that effectively a user can reset workflow steps for any object for which they have read permissions.
   def reset

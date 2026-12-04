@@ -97,8 +97,9 @@ module BulkActions # rubocop:disable Metrics/ModuleLength
       form.present?
     end
 
-    def new_path
-      Rails.application.routes.url_helpers.public_send(:"new_bulk_actions_#{key}_path")
+    # @param params [Hash] query parameters for the path (e.g., a search for the form to use)
+    def new_path(**params)
+      Rails.application.routes.url_helpers.public_send(:"new_bulk_actions_#{key}_path", **params)
     end
 
     def create_path

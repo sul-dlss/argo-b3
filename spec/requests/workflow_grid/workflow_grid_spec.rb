@@ -35,6 +35,32 @@ RSpec.describe 'Workflow grid', :solr do
     end
   end
 
+  describe 'the bulk actions menu' do
+    let(:rendered_page) { Capybara.string(response.body) }
+
+    it 'loads the menu beside the view toggle in its own frame, apart from the grid' do
+      get workflow_grid_path, params: { query: 'twain' }
+
+      expect(rendered_page)
+        .to have_css('turbo-frame#workflow-grid-bulk-actions[src="/workflow_grid/bulk_actions_menu?query=twain"]')
+      expect(rendered_page).to have_no_css('turbo-frame#workflow-grid turbo-frame#workflow-grid-bulk-actions')
+    end
+
+    it 'renders the menu with the search' do
+      get bulk_actions_menu_workflow_grid_path, params: { query: 'twain' }
+
+      expect(rendered_page).to have_css('turbo-frame#workflow-grid-bulk-actions button', exact_text: 'Bulk actions')
+      expect(rendered_page).to have_link('Reindex', href: '/bulk_actions/reindex/new?search%5Bquery%5D=twain')
+    end
+
+    it 'renders an empty frame when the search has no results' do
+      get bulk_actions_menu_workflow_grid_path, params: { query: 'nothing matches' }
+
+      expect(rendered_page).to have_css('turbo-frame#workflow-grid-bulk-actions')
+      expect(rendered_page).to have_no_button('Bulk actions')
+    end
+  end
+
   describe 'the facet sidebar' do
     it 'points the facet endpoints at the workflow grid so refining stays on the grid' do
       get workflow_grid_path, params: { query: 'twain' }
