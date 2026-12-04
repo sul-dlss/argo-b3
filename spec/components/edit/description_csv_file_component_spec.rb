@@ -9,7 +9,8 @@ RSpec.describe Edit::DescriptionCsvFileComponent, type: :component do
   it 'renders the file field with a link to download the description spreadsheet' do
     render_inline(component)
 
-    expect(page).to have_field('edit_item[description_csv_file]', type: 'file')
+    expect(page).to have_field('Upload description spreadsheet', type: 'file')
+    expect(page).to have_css('label.fw-bold', text: 'Upload description spreadsheet')
     expect(page).to have_link('Download description spreadsheet', href: '/objects/abc123/descriptive_csv')
   end
 end

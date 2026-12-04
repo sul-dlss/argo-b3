@@ -654,9 +654,13 @@ en:
           label: "Barcode"
         catalog_link_refresh:
           label: "Refresh on deposit"
-          help_text: >-
-            If checked, this object will be refreshed every time a new version is saved or deposited.
-            If unchecked, it will not be refreshed.
+          help_text:
+            item: >-
+              If checked, this item will be refreshed every time a new version is saved or deposited.
+              If unchecked, it will not be refreshed.
+            collection: >-
+              If checked, this collection will be refreshed every time a new version is saved or deposited.
+              If unchecked, it will not be refreshed.
         catalog_record_id:
           label: "FOLIO Instance HRID"
           retrieve_title: "Preview FOLIO record"
@@ -693,6 +697,7 @@ en:
             label: 'Enter title myself'
         description_csv_file:
           label: "Upload a CSV file"
+          edit_label: "Upload description spreadsheet"
           download: "Download description spreadsheet"
           validations:
             extra_rows: "Only one row of description is allowed."
@@ -712,6 +717,8 @@ en:
             label: 'Select files from mount'
           globus:
             label: 'Globus'
+        folio_information:
+          label: "FOLIO information"
         goobi:
           deposit: 'Deposit with Goobi'
         individual_tags:

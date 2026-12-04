@@ -250,7 +250,7 @@ RSpec.describe 'Collections' do
       expect(page).to have_css('h1 + p', text: 'My collection')
       expect(page).to have_field('FOLIO Instance HRID', with: 'a12345')
       expect(page).to have_field('Refresh on deposit', checked: true)
-      expect(page).to have_css('.alert-info', text: 'If checked, this object will be refreshed every time')
+      expect(page).to have_css('.alert-info', text: 'If checked, this collection will be refreshed every time')
       expect(page).to have_field('collection[description_csv_file]', type: 'file')
       expect(page).to have_no_field('Barcode')
       expect(page).to have_no_text('Save as draft')

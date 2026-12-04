@@ -19,5 +19,14 @@ module Edit
     attr_reader :form, :druid_token
 
     def item_fields? = @item_fields
+
+    # @return [String] the Refresh on deposit help text, naming the kind of object being edited
+    def refresh_help_text
+      if item_fields?
+        t('edit.items.fields.catalog_link_refresh.help_text.item')
+      else
+        t('edit.items.fields.catalog_link_refresh.help_text.collection')
+      end
+    end
   end
 end
