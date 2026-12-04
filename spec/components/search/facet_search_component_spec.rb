@@ -37,6 +37,14 @@ RSpec.describe Search::FacetSearchComponent, type: :component do
       .to eq('%{count} suggestions') # rubocop:disable Style/FormatStringToken
   end
 
+  it 'gives the controller the announcement for a pick and lets search-morph refocus the input once replaced' do
+    render_inline(component)
+
+    expect(page.find('[data-controller~="facet-autocomplete"]')['data-facet-autocomplete-picked-value'])
+      .to eq('%{label} selected') # rubocop:disable Style/FormatStringToken
+    expect(page).to have_css('input#tags-facet-search[data-search-morph-refocus]')
+  end
+
   context 'when the search is advanced' do
     let(:search_form) { ResultsSearchForm.new(advanced: true, query: 'Miller OR octopus', tags: ['test : tag']) }
 

@@ -7,10 +7,11 @@ RSpec.describe Search::FacetSearchResultComponent, type: :component do
   let(:facet_count) { SearchResults::FacetCount.new(value: 'druid:bc123df4567', label: 'Maps of Africa', count: 120) }
   let(:search_form) { ResultsSearchForm.new(query: 'test') }
 
-  it 'renders the label but keys the autocomplete value on the druid' do
+  it 'renders the label, also as the autocomplete label, but keys the autocomplete value on the druid' do
     render_inline(component)
 
     item = page.find('li.list-group-item[role="option"][data-autocomplete-value="druid:bc123df4567"]')
+    expect(item['data-autocomplete-label']).to eq('Maps of Africa')
     expect(item).to have_css('.facet-label', exact_text: 'Maps of Africa')
     expect(item).to have_css('.facet-count', text: '120')
     expect(item).to have_no_css('del')

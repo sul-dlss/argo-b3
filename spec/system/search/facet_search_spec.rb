@@ -32,6 +32,53 @@ RSpec.describe 'Facet search', :solr do
     expect(page).to have_current_filter('Tag', 'Tag 2 : Tag 2a')
   end
 
+  it 'closes the suggestions without picking one when tabbing out of the box' do
+    visit search_path(query: 'test')
+    expect(page).to have_result_count(2)
+
+    find_facet_section('Tag').click
+    fill_in('Search tag', with: 'Tag 2')
+    expect(page).to have_css('.list-group-item[role="option"]', count: 2)
+
+    find_field('Search tag').send_keys(:down)
+    expect(page).to have_css('.list-group-item[aria-selected="true"]', text: 'Tag 2')
+    find_field('Search tag').send_keys(:tab)
+
+    expect(page).to have_no_css('.list-group-item[role="option"]')
+    expect(page).to have_field('Search tag', with: 'Tag 2')
+    expect(page).to have_no_field('Search tag', focused: true)
+    expect(page).to have_result_count(2)
+    expect(page).not_to have_current_filter('Tag')
+    expect(page).to have_current_path(search_path(query: 'test'))
+  end
+
+  it 'clears the box, returns focus to it, and announces the value after picking a suggestion by click' do
+    visit search_path(query: 'test')
+    expect(page).to have_result_count(2)
+
+    find_facet_section('Tag').click
+    fill_in('Search tag', with: 'Tag 2 :')
+    find('.list-group-item', text: 'Tag 2 : Tag 2a').click
+
+    expect(page).to have_current_filter('Tag', 'Tag 2 : Tag 2a')
+    expect(page).to have_field('Search tag', with: '', focused: true)
+    expect(page).to have_css('#page-status[role="status"]', visible: :all, exact_text: 'Tag 2 : Tag 2a selected')
+  end
+
+  it 'clears the box, returns focus to it, and announces the value after picking a suggestion with Enter' do
+    visit search_path(query: 'test')
+    expect(page).to have_result_count(2)
+
+    find_facet_section('Tag').click
+    fill_in('Search tag', with: 'Tag 2 :')
+    expect(page).to have_css('.list-group-item[role="option"]', count: 1)
+    find_field('Search tag').send_keys(:down, :enter)
+
+    expect(page).to have_current_filter('Tag', 'Tag 2 : Tag 2a')
+    expect(page).to have_field('Search tag', with: '', focused: true)
+    expect(page).to have_css('#page-status[role="status"]', visible: :all, exact_text: 'Tag 2 : Tag 2a selected')
+  end
+
   it 'tells screen readers what the box does, how many suggestions there are, and each one\'s count' do
     visit search_path(query: 'test')
     expect(page).to have_result_count(2)
@@ -60,6 +107,19 @@ RSpec.describe 'Facet search', :solr do
     expect(page).to have_no_css('.list-group-item[role="option"]')
     expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '')
     expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: false))
+  end
+
+  it 'returns focus to the box and announces the label, not the value, after picking in a flat facet' do
+    visit search_path(query: 'test')
+    expect(page).to have_result_count(2)
+
+    find_facet_section('Collection').click
+    fill_in('Search collection', with: 'David')
+    find('.list-group-item', text: 'David Rumsey Map Collection').click
+
+    expect(page).to have_current_filter('Collection', 'David Rumsey Map Collection')
+    expect(page).to have_field('Search collection', with: '', focused: true)
+    expect(page).to have_css('#page-status', visible: :all, exact_text: 'David Rumsey Map Collection selected')
   end
 
   context 'when a suggested value is already checked in the facet' do

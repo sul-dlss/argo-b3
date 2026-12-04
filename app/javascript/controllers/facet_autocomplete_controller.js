@@ -3,17 +3,59 @@ import { Autocomplete } from 'stimulus-autocomplete'
 // Every suggestion, including those marked aria-disabled (a value already checked or excluded in the facet).
 const OPTION_SELECTOR = "[role='option']"
 
-// Long enough after clearing the status for screen readers to hear the same count again as a change.
+// Long enough after clearing a status for screen readers to hear the same text again as a change.
 const ANNOUNCE_DELAY = 100
+
+// The pick waiting to be announced, and the page status's pending text. Kept here, outside any controller, since
+// the results update replaces the search box and its controller.
+let pendingPick = null
+let pickTimeout = null
+
+// Announces a pick only when focus next goes to its box (search-morph returning focus once the results update).
+// Focus going anywhere else (e.g., the facet's toggle, or wherever the user moved it) drops the pick.
+document.addEventListener('focusin', (event) => {
+  if (!pendingPick) return
+
+  const { inputId, message } = pendingPick
+  pendingPick = null
+  if (event.target.id !== inputId) return
+
+  const pageStatus = document.getElementById('page-status')
+  if (!pageStatus) return
+
+  clearTimeout(pickTimeout)
+  pageStatus.textContent = ''
+  pickTimeout = setTimeout(() => { pageStatus.textContent = message }, ANNOUNCE_DELAY)
+})
+// A failed search drops the pick. Capturing, so this runs before search-morph returns focus to the box.
+document.addEventListener('turbo:fetch-request-error', () => { pendingPick = null }, true)
 
 // stimulus-autocomplete for a facet's search box.
 // The base controller skips aria-disabled suggestions when navigating; here the arrow keys still move onto them,
-// so screen readers hear them as unavailable. The base controller still refuses to pick them (click, Enter, Tab).
+// so screen readers hear them as unavailable. The base controller still refuses to pick them (click, Enter).
 // The input is the combobox, so it (not the controller's element) carries aria-expanded.
 // Each time the suggestions are replaced, the status (a polite live region) says how many there are.
+// Tab closes the suggestions without picking one. Picking a suggestion clears the box; once the results update,
+// search-morph returns focus to the box, and the page status (a polite live region that the update doesn't
+// replace) says which value was picked.
 export default class extends Autocomplete {
   static targets = [...Autocomplete.targets, 'status']
-  static values = { ...Autocomplete.values, oneSuggestion: String, suggestions: String }
+  static values = { ...Autocomplete.values, oneSuggestion: String, picked: String, suggestions: String }
+
+  // Replaces the base controller's, which picks the highlighted suggestion.
+  onTabKeydown = () => {
+    if (this.resultsShown) this.hideAndRemoveOptions()
+  }
+
+  commit (option) {
+    if (option.getAttribute('aria-disabled') === 'true') return
+
+    const label = option.getAttribute('data-autocomplete-label') || option.textContent.trim()
+    super.commit(option)
+    this.inputTarget.value = ''
+    // Set after the base controller focuses the box, so only focus after the results update announces the pick.
+    pendingPick = { inputId: this.inputTarget.id, message: this.pickedValue.replace('%{label}', () => label) }
+  }
 
   disconnect () {
     clearTimeout(this.announceTimeout)
