@@ -190,7 +190,9 @@ RSpec.describe ObjectStatusPresenter do
 
     context 'when the version is not editable but assembly stopped with a process in error' do
       let(:version_service) { version_service_double(closeable?: false, assembly_stopped_with_error?: true) }
-      let(:workflow_errors) { ['assemblyWF:jp2-create:Invalid image'] }
+      let(:process_errors) do
+        [build(:workflow_error, workflowName: 'assemblyWF', process: 'jp2-create', errorMessage: 'Invalid image')]
+      end
 
       it 'returns true' do
         expect(presenter.editable?).to be true
