@@ -39,6 +39,15 @@ module Searchers
       facet_config.facet_field
     end
 
+    # Counts suggestions against the same filters as the facet's list (see Searchers::Facet),
+    # so the facet's own Or and exclusion filters don't narrow them.
+    # The response is still keyed by the field.
+    def facet_field_param
+      return field unless Search::FacetsBuilder.exclude?(facet_config:, search_form:)
+
+      "{!ex=#{facet_config.field}}#{field}"
+    end
+
     def solr_response
       Search::SolrService.post(request: solr_request)
     end
@@ -47,7 +56,7 @@ module Searchers
       Search::ItemQueryBuilder.call(search_form:, user_scope:).merge(
         {
           facet: true,
-          'facet.field': [field],
+          'facet.field': [facet_field_param],
           rows: 0,
           'facet.contains': facet_query,
           'facet.contains.ignoreCase': true
