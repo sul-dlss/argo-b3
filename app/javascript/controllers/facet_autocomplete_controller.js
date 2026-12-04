@@ -81,6 +81,8 @@ export default class extends Autocomplete {
   // The base controller opens the list even when nothing came back; a message row alone keeps it open.
   replaceResults (html) {
     super.replaceResults(html)
+    // The base controller doesn't reopen a list that is already open, so update aria-expanded for the new results.
+    this.moveExpandedToInput()
     const message = this.resultsTarget.querySelector(MESSAGE_SELECTOR)?.textContent?.trim()
     if (this.options.length === 0 && !message) {
       this.close()
@@ -101,8 +103,11 @@ export default class extends Autocomplete {
     this.announceCount(0)
   }
 
+  // A list showing only a message row is collapsed to screen readers, which hear the message through the status
+  // rather than as an open, empty list.
   moveExpandedToInput () {
-    this.inputTarget.setAttribute('aria-expanded', this.resultsShown ? 'true' : 'false')
+    const expanded = this.resultsShown && this.options.length > 0
+    this.inputTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false')
     this.element.removeAttribute('aria-expanded')
   }
 

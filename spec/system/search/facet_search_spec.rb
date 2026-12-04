@@ -107,12 +107,15 @@ RSpec.describe 'Facet search', :solr do
     expect(page).to have_css('.list-group-item', exact_text: 'No matching tags')
     expect(page).to have_no_css('.list-group-item[role="option"]')
     expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: 'No matching tags')
-    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: true))
-    expect(accessibility_node('#tags-facet-search-results')).to include(role: 'listbox', child_roles: [])
+    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: false))
 
     find_field('Search tag').send_keys(:down)
     expect(page).to have_no_css('[aria-selected="true"]')
     expect(find_field('Search tag')['aria-activedescendant']).to be_nil
+
+    fill_in('Search tag', with: 'Tag')
+    expect(page).to have_css('.list-group-item[role="option"]', count: 3)
+    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: true))
   end
 
   context 'when there are more matches than the suggestions show' do
