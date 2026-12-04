@@ -31,6 +31,7 @@ RSpec.describe 'Show overview' do
     sign_in(user)
     allow(Sdr::Repository).to receive_messages(find: cocina_object, find_solr: solr_doc)
     allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
+    allow(Sdr::WorkflowService).to receive(:process_errors_for).with(druid:).and_return([])
   end
 
   describe 'GET /objects/:druid/overview' do
