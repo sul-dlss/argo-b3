@@ -120,9 +120,9 @@ RSpec.describe Contents::Validators::Media do
                               ['cover.tif', 'image/tiff', false], ['cover.png', 'image/png', false]])
     end
 
-    it 'has errors' do
-      expect(result.errors).to eq(['Resource 1 (Image 1) has more than one published JP2 file.',
-                                   'Resource 1 (Image 1) has more than one TIFF, PNG, or JPEG file.'])
+    it 'has an error for the JP2s and a warning for the TIFF, PNG, or JPEG files' do
+      expect(result.errors).to eq(['Resource 1 (Image 1) has more than one published JP2 file.'])
+      expect(result.warnings).to include('Resource 1 (Image 1) has more than one TIFF, PNG, or JPEG file.')
     end
   end
 

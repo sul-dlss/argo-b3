@@ -66,8 +66,9 @@ RSpec.describe Contents::Validators::Image do
                       files: [['image1.tif', 'image/tiff', false], ['image1.png', 'image/png', false]])
     end
 
-    it 'has an error' do
-      expect(result.errors).to eq(['Resource 1 (Image 1) has more than one TIFF, PNG, or JPEG file.'])
+    it 'has a warning but no errors' do
+      expect(result.errors).to eq([])
+      expect(result.warnings).to eq(['Resource 1 (Image 1) has more than one TIFF, PNG, or JPEG file.'])
     end
   end
 

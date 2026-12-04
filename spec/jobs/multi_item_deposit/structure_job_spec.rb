@@ -106,7 +106,7 @@ RSpec.describe MultiItemDeposit::StructureJob do
       <<~CSV
         druid,sequence,resource_type,filename,publish,preserve,rights_view,rights_download,rights_location
         #{druid},1,page,page1.tif,no,yes,world,world,
-        #{druid},1,page,page2.tif,no,yes,world,world,
+        #{druid},2,file,page2.tif,yes,yes,world,world,
       CSV
     end
 
@@ -114,10 +114,29 @@ RSpec.describe MultiItemDeposit::StructureJob do
       perform
 
       expect(item_deposit_action).to have_attributes(
-        content_type_structure_errors: ['Resource 1 has more than one TIFF, PNG, or JPEG file.'],
+        content_type_structure_errors: ['Resource 2 has published files but is not a page or object resource.'],
         file_changes: { 'added' => 2, 'deleted' => 0, 'updated' => 0 }
       )
       expect(recorded_file_changes).to eq([%w[page1.tif added], %w[page2.tif added]])
+    end
+  end
+
+  context 'when a resource has more than one TIFF, PNG, or JPEG file' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,resource_type,filename,publish,preserve,rights_view,rights_download,rights_location
+        #{druid},1,page,page1.tif,no,yes,world,world,
+        #{druid},1,page,page2.tif,no,yes,world,world,
+      CSV
+    end
+
+    it 'records a content type structure warning instead of an error' do
+      perform
+
+      expect(item_deposit_action).to have_attributes(
+        content_type_structure_errors: [],
+        content_type_structure_warnings: ['Resource 1 has more than one TIFF, PNG, or JPEG file.']
+      )
     end
   end
 
