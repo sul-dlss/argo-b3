@@ -36,7 +36,8 @@ module Search
         facet_query: facet_query_param,
         user_scope: current_user_scope
       )
-      render(Search::FacetSearchResultComponent.with_collection(facet_counts), content_type: 'text/html')
+      render(Search::FacetSearchResultComponent.with_collection(facet_counts, search_form:, facet_config:),
+             content_type: 'text/html')
     end
 
     private
