@@ -17,7 +17,8 @@ RSpec.describe 'Show APO' do
 
   let(:version_status) do
     instance_double(Dor::Services::Client::ObjectVersion::VersionStatus, assembling?: false, accessioning?: true,
-                                                                         closed?: true,
+                                                                         closed?: true, openable?: false,
+                                                                         closeable?: false,
                                                                          version_description: 'Initial version')
   end
   let(:object_counts) do
@@ -76,6 +77,8 @@ RSpec.describe 'Show APO' do
     within('.show-box', text: 'Agreement') do
       expect(page).to have_css('h2', text: 'Agreement')
       expect(page).to have_link(agreement_title, href: "/objects/#{agreement_druid}")
+      # Disabled, since the user cannot edit the APO.
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
     end
 
     # No PURL link for admin policies
@@ -92,7 +95,7 @@ RSpec.describe 'Show APO' do
     expect(page).to have_no_css('h2', text: 'Not released')
 
     # Tabs
-    expect(page).to have_css('.nav-link.active', text: 'Overview')
+    expect(page).to have_css('.nav-link.active', text: 'Details')
     expect(page).to have_css('.nav-link', text: 'Events')
     expect(page).to have_no_css('.nav-link', text: 'Releases')
     expect(page).to have_css('.nav-link', text: 'Cocina JSON')
@@ -109,7 +112,12 @@ RSpec.describe 'Show APO' do
     expect(page).to have_table_value('overview-table', 'Druid', 'bb123cd4567')
     within(find_table_value_cell('overview-table', 'Agreement')) do
       expect(page).to have_link(agreement_title, href: "/objects/#{agreement_druid}")
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
     end
+    expect(page).to have_css('#access-table caption a.disabled[aria-disabled="true"]',
+                             text: 'Edit default object rights')
+    # Admin only
+    expect(page).to have_no_link('Edit permissions')
     expect(find_table('overview-table')).to have_no_css('th', text: 'Access rights')
     within(find_table_value_cell('overview-table', 'Collections governed by APO')) do
       expect(page).to have_link('View 12 collections',
@@ -128,6 +136,7 @@ RSpec.describe 'Show APO' do
 
     # Tags card
     within('.card', text: 'Tags') do
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Manage tags')
       expect(page).to have_css('li', text: 'Ticket : TESTREQ-1')
       expect(page).to have_css('li', text: 'Registered By : jdoe')
       expect(page).to have_css('li', text: 'Remediated By : labtech')
@@ -158,6 +167,52 @@ RSpec.describe 'Show APO' do
       visit "/objects/#{druid}"
 
       expect(page).to have_button('Register & deposit collection', disabled: false)
+    end
+  end
+
+  context 'when the user can edit the APO and its version is editable' do
+    let(:version_status) do
+      instance_double(Dor::Services::Client::ObjectVersion::VersionStatus, assembling?: false, accessioning?: false,
+                                                                           closed?: false, openable?: false,
+                                                                           closeable?: true, open?: true,
+                                                                           discardable?: true, version: 1,
+                                                                           version_description: 'Initial version')
+    end
+
+    before { create(:permission, :edit, workgroup: 'sdr:argo-access', target_druid: druid) }
+
+    it 'enables the Edit APO pencils and the Manage tags pencil' do
+      allow(Sdr::Repository).to receive_messages(find_solr: build_solr_doc(title: original_title),
+                                                 find: build_cocina_object(title: original_title))
+
+      visit "/objects/#{druid}"
+
+      within('.show-box', text: 'Agreement') do
+        expect(page).to have_link('Edit agreement', href: "/apos/#{druid}/edit")
+      end
+      within('.show-box', text: 'Tags') do
+        expect(page).to have_link('Manage tags', href: "/objects/#{druid}/tags/edit")
+      end
+      within(find_table_value_cell('overview-table', 'Agreement')) do
+        expect(page).to have_link('Edit agreement', href: "/apos/#{druid}/edit")
+      end
+      within('#access-table caption') do
+        expect(page).to have_link('Edit default object rights', href: "/apos/#{druid}/edit")
+      end
+      expect(page).to have_no_link('Edit permissions')
+    end
+  end
+
+  context 'when the user is an admin' do
+    before { sign_in(create(:user, :admin)) }
+
+    it 'shows the Edit permissions pencil' do
+      allow(Sdr::Repository).to receive_messages(find_solr: build_solr_doc(title: original_title),
+                                                 find: build_cocina_object(title: original_title))
+
+      visit "/objects/#{druid}"
+
+      expect(page).to have_link('Edit permissions', href: "/admin/objects/#{druid}/permissions")
     end
   end
 end

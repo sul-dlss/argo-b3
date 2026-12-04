@@ -36,11 +36,12 @@ RSpec.describe 'Show object Manage tags button' do
   context 'when the user cannot edit the object' do
     before { create(:permission, :read_restricted, workgroup: user.groups.first, target_druid: druid) }
 
-    it 'renders a disabled button and no Tags box link' do
+    it 'renders a disabled button and a disabled Tags box pencil' do
       get "/objects/#{druid}"
 
       expect(rendered_page).to have_css("#{button_selector}[disabled]", text: 'Manage tags')
       expect(rendered_page).to have_no_css(".card a[href='/objects/#{druid}/tags/edit']")
+      expect(rendered_page).to have_css('.card a.disabled[aria-disabled="true"]', text: 'Manage tags')
     end
   end
 end

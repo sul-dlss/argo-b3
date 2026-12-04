@@ -241,7 +241,7 @@ RSpec.describe 'Show item' do
     expect(page).to have_link('← Search results', href: /search\?page=5&query=test/)
 
     # Tabs
-    expect(page).to have_css('.nav-link.active', text: 'Overview')
+    expect(page).to have_css('.nav-link.active', text: 'Details')
     expect(page).to have_css('.nav-link', text: 'Workflows')
     expect(page).to have_css('.nav-link', text: 'Versions')
     expect(page).to have_css('.nav-link', text: 'Events')
@@ -554,7 +554,7 @@ RSpec.describe 'Show item' do
     expect(page).to have_no_css('#events-table td', text: 'Publishing complete')
     expect(page).to have_css('form[id^=events_filter_] .ts-count', text: '1 of 52 selected')
 
-    click_button 'Overview'
+    click_button 'Details'
     expect(find_table('overview-table')).to have_no_css('th', text: 'Last deposited')
     expect(page).to have_table_value('apo-collection-rights-table', 'Access rights', 'View: World, Download: World')
     expect(page).to have_table_value('apo-collection-rights-table', 'License', 'CC Zero 1.0')

@@ -147,7 +147,10 @@ en:
       files_too_large: "The files total %{total_size}, more than the %{max_size} that can be downloaded."
       no_files_available: "No files are available to download."
     overview:
+      edit_agreement: "Edit agreement"
       edit_content_type: "Edit content type"
+      edit_default_object_rights: "Edit default object rights"
+      edit_permissions: "Edit permissions"
     released_to:
       released:
         heading: "Released to"

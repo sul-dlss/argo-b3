@@ -1,5 +1,8 @@
 <div class="mb-5">
-  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: 'Permissions', classes: 'mb-3') %>
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: 'Permissions', classes: 'mb-0') %>
+    <%= heading_action if heading_action? %>
+  </div>
   <%= render SdrViewComponents::Tables::TableComponent.new(id: 'permissions-table', label: 'Permissions', show_label: false,
                                                            empty_message: 'No permissions.') do |component| %>
     <% component.with_header(label: 'Workgroup') %>

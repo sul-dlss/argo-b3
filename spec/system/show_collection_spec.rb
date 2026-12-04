@@ -73,7 +73,7 @@ RSpec.describe 'Show collection' do
     expect(page).to have_css('h2', text: 'Not released')
 
     # Tabs
-    expect(page).to have_css('.nav-link.active', text: 'Overview')
+    expect(page).to have_css('.nav-link.active', text: 'Details')
     expect(page).to have_css('.nav-link', text: 'Events')
     expect(page).to have_css('.nav-link', text: 'Releases')
     expect(page).to have_css('.nav-link', text: 'Cocina JSON')
@@ -157,7 +157,7 @@ RSpec.describe 'Show collection' do
 
     expect(page).to have_css('h1', text: updated_title)
 
-    click_button 'Overview'
+    click_button 'Details'
     expect(page).to have_table_value('access-table', 'Access rights', 'View: World')
     expect(page).to have_table_value('access-table', 'Copyright', 'My updated copyright statement')
     expect(page).to have_table_value('access-table', 'License', 'CC Zero 1.0')

@@ -294,6 +294,9 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @object_counts = Searchers::AdminPolicyObjectCounts.call(admin_policy_druid: @solr_doc.druid,
                                                              user_scope: current_user_scope)
     @permission_types_by_workgroup = permission_types_by_workgroup
+    # For the Details tab's Edit APO pencils.
+    version_service = Sdr::VersionService.new(druid: @solr_doc.druid)
+    @object_status_presenter = ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service:, content: nil)
     render :show_admin_policy_overview, layout: false
   end
 
@@ -305,7 +308,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
                 flash: { danger: t('show.warnings.unsaved_content_changes', manage_files: manage_files_label) }
   end
 
-  # For the Overview's content type pencil and the manage files button on the Files and Structural metadata tabs.
+  # For the Details tab's content type pencil and the manage files button on the Files and Structural metadata tabs.
   # Agreements show it only in the status box, since they have no item details.
   # @return [ObjectStatusPresenter, nil] nil unless the object is an item or a virtual object
   def manage_files_object_status_presenter

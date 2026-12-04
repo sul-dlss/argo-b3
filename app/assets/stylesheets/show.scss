@@ -244,3 +244,16 @@
 .decommission-dropdown-menu {
   width: min(40rem, calc(100vw - 2rem));
 }
+
+// Pencils (and other icon buttons) beside a box heading are black on the box's colored background (issue #1743):
+// filled black on hover, with the blue pencils' focus indicator, and Primary Black 50 when disabled.
+// #000 is the design's; the Stanford palette's black (#2e2d29) is not pure black.
+.box-heading-action .icon-button.btn {
+  --bs-btn-color: #000;
+  --bs-btn-hover-color: white;
+  --bs-btn-hover-bg: #000;
+  --bs-btn-active-color: white;
+  --bs-btn-active-bg: #000;
+  --bs-btn-disabled-color: var(--stanford-50-black);
+  --bs-btn-disabled-opacity: 1;
+}

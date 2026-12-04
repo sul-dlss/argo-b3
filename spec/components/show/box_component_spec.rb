@@ -15,7 +15,7 @@ RSpec.describe Show::BoxComponent, type: :component do
   it 'renders the heading action beside the heading' do
     render_inline(component) { |box| box.with_heading_action { '<a href="/edit">Edit</a>'.html_safe } }
 
-    expect(page).to have_css('.d-flex h2.card-title + a[href="/edit"]', text: 'Edit')
+    expect(page).to have_css('.d-flex h2.card-title + .box-heading-action a[href="/edit"]', text: 'Edit')
   end
 
   context 'with a heading level and classes' do

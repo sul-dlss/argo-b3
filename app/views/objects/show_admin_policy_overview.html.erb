@@ -5,6 +5,8 @@
       <% component.with_row(label: 'Agreement') do |row_component| %>
         <% row_component.with_cell do %>
           <%= link_to_object @solr_doc.agreement_title, @solr_doc.agreement_druid %>
+          <%= render Show::EditApoPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                      label: t('show.overview.edit_agreement'), classes: 'ms-2') %>
         <% end %>
       <% end %>
       <% component.with_row(label: 'Status', value: @solr_doc.status) %>
@@ -27,7 +29,13 @@
     <% end %>
 
     <%= render SdrViewComponents::Tables::TableComponent.new(id: 'access-table', classes: 'mb-5') do |component| %>
-      <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: 'Default object rights') %><% end %>
+      <% component.with_caption do %>
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: 'Default object rights') %>
+          <%= render Show::EditApoPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                      label: t('show.overview.edit_default_object_rights')) %>
+        </div>
+      <% end %>
       <% component.with_row(label: 'View access', value: @cocina_model.access_view) %>
       <% component.with_row(label: 'Download access', value: @cocina_model.access_download) %>
       <% component.with_row(label: 'Location', value: @cocina_model.access_location) if @cocina_model.location_based_access? || @cocina_model.location_based_download_access? %>
@@ -36,5 +44,13 @@
       <% component.with_row(label: 'Use and reproduction', value: @cocina_model.use_and_reproduction_statement) %>
     <% end %>
 
-    <%= render Show::PermissionsTableComponent.new(permission_types_by_workgroup: @permission_types_by_workgroup) %>
+    <%= render Show::PermissionsTableComponent.new(permission_types_by_workgroup: @permission_types_by_workgroup) do |permissions| %>
+      <%# Admin only, so hidden rather than disabled from others (DESIGN_STANDARDS AVAIL-1). %>
+      <% if allowed_to?(:manage_permissions?, nil, with: AdminPolicy) %>
+        <% permissions.with_heading_action do %>
+          <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: t('show.overview.edit_permissions'),
+                                                                              link: admin_object_permissions_path(@solr_doc.druid)) %>
+        <% end %>
+      <% end %>
+    <% end %>
 <% end %>
