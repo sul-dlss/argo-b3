@@ -5,7 +5,9 @@ import { Turbo } from '@hotwired/turbo-rails'
 // the page is morphed instead of replaced and the scroll position is kept. Each element marked
 // data-search-morph-keep keeps its content, inert, until its new content loads, instead of showing a loading
 // placeholder: a marked turbo-frame reloads from its new src, and a marked facet is morphed by a turbo stream.
-// Focus within a kept element, which inert removes, is returned once it is released.
+// Focus within a kept element, which inert removes, is returned once it is released. An element marked
+// data-search-morph-refocus that the new content replaced (e.g., a facet's search box in a reloaded frame) gets
+// focus back through its replacement, the element with the same id.
 export default class extends Controller {
   connect () {
     this.morphing = false
@@ -107,8 +109,8 @@ export default class extends Controller {
     })
   }
 
-  // Focuses the element that had focus if the morph kept it, else the facet's toggle (e.g., the facet collapsed,
-  // or a checked value is on a later page of values).
+  // Focuses the element that had focus if the morph kept it (or, if marked to refocus, its replacement), else the
+  // facet's toggle (e.g., the facet collapsed, or a checked value is on a later page of values).
   restoreFocus (keptElement) {
     if (this.keptFocus?.keptElement !== keptElement) return
 
@@ -117,9 +119,15 @@ export default class extends Controller {
     // Unless the user has moved focus elsewhere meanwhile.
     if (document.activeElement !== document.body) return
 
-    const target = element.isConnected && element.checkVisibility()
-      ? element
-      : keptElement.querySelector('.accordion-button')
+    const target = [element, this.replacement(element, keptElement)]
+      .find((candidate) => candidate?.isConnected && candidate.checkVisibility()) ||
+      keptElement.querySelector('.accordion-button')
     target?.focus()
+  }
+
+  replacement (element, keptElement) {
+    if (!element.id || !element.hasAttribute('data-search-morph-refocus')) return null
+
+    return keptElement.querySelector(`#${window.CSS.escape(element.id)}[data-search-morph-refocus]`)
   }
 }

@@ -26,6 +26,7 @@ module Search
         controller: 'facet-autocomplete form-submit',
         facet_autocomplete_url_value: path,
         facet_autocomplete_one_suggestion_value: I18n.t('search.facet_search.one_suggestion'),
+        facet_autocomplete_picked_value: I18n.t('search.facet_search.picked'),
         facet_autocomplete_suggestions_value: I18n.t('search.facet_search.suggestions')
       }
     end

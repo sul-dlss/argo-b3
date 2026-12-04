@@ -55,6 +55,9 @@
     </template>
     <%= render Elements::FlashToastComponent.new %>
 
+    <%# A polite live region outside the parts of a page that are updated in place, for announcing a change once an update is done (e.g., the value picked in a facet search box). %>
+    <div id="page-status" role="status" class="visually-hidden"></div>
+
     <%# tabindex lets the skip link move focus here. %>
     <main id="main-container" tabindex="-1">
       <%# A full-width band above the flash alerts (e.g., the dashboard's heading). %>

@@ -5,7 +5,7 @@
       <span class="visually-hidden"><%= label %></span>
     <% end %>
 
-    <%= tag.input id:, type: 'text', autocomplete: 'off', role: 'combobox', data: { facet_autocomplete_target: 'input' }, class: 'form-control border-start-0', placeholder: label, aria: { autocomplete: 'list', expanded: false, controls: results_id, describedby: description_id } %>
+    <%= tag.input id:, type: 'text', autocomplete: 'off', role: 'combobox', data: { facet_autocomplete_target: 'input', action: 'focus->facet-autocomplete#announcePick', search_morph_refocus: true }, class: 'form-control border-start-0', placeholder: label, aria: { autocomplete: 'list', expanded: false, controls: results_id, describedby: description_id } %>
   </div>
   <%= tag.span t('search.facet_search.description'), id: description_id, class: 'visually-hidden' %>
 
