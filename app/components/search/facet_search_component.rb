@@ -29,8 +29,9 @@ module Search
       merge_classes(@classes)
     end
 
+    # Set search.facet_search_labels.<form_field> where lowercasing the facet label reads wrong (e.g., an acronym).
     def label
-      "Search #{helpers.facet_label(form_field).downcase}"
+      I18n.t("search.facet_search_labels.#{form_field}", default: "Search #{helpers.facet_label(form_field).downcase}")
     end
 
     def id
