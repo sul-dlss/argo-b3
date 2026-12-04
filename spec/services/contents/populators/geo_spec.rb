@@ -99,4 +99,27 @@ RSpec.describe Contents::Populators::Geo do
       end
     end
   end
+
+  describe '.add' do
+    let(:content_file_set) { create(:content_file_set, content:, file_set_type: 'object', label: '') }
+    let(:added_content_file_binary) do
+      create(:content_file_binary, content:, filepath: 'data/index_map.json', mime_type: 'application/json')
+    end
+
+    before do
+      create(:content_file, content_file_set:, label: 'data/map.tif',
+                            content_file_binary: create(:content_file_binary, content:, filepath: 'data/map.tif',
+                                                                              mime_type: 'image/tiff'))
+    end
+
+    it 'adds the file after the existing file, labeled by its filepath, with the attributes for its mime type' do
+      described_class.add(content:, cocina_object:, content_file_set:,
+                          content_file_binaries: [added_content_file_binary])
+
+      expect(content_file_set.content_files.reload.map(&:filepath)).to eq(%w[data/map.tif data/index_map.json])
+      expect(content_file_set.content_files.last)
+        .to have_attributes(label: 'data/index_map.json', preserve: true, shelve: true, publish: true, use: nil,
+                            view: 'world', download: 'world')
+    end
+  end
 end

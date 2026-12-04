@@ -144,4 +144,24 @@ RSpec.describe Contents::Populators::FileSetPerFile do
       expect(existing_content_file_set.content_files.sole).to eq(existing_content_file)
     end
   end
+
+  describe '.add' do
+    let(:content_file_set) { create(:content_file_set, content:, file_set_type: 'object', label: '') }
+    let(:added_content_file_binary) do
+      create(:content_file_binary, content:, filepath: 'folder/doc.pdf', mime_type: 'application/pdf')
+    end
+
+    before do
+      create(:content_file, content_file_set:, content_file_binary:, label: '')
+    end
+
+    it 'adds an unlabeled file after the existing file, with the attributes for its mime type' do
+      described_class.add(content:, cocina_object:, content_file_set:,
+                          content_file_binaries: [added_content_file_binary])
+
+      expect(content_file_set.content_files.reload.map(&:filepath)).to eq(%w[folder/image1.tif folder/doc.pdf])
+      expect(content_file_set.content_files.last).to have_attributes(label: '', preserve: true, shelve: true,
+                                                                     publish: true)
+    end
+  end
 end

@@ -45,6 +45,11 @@ module Contents
         )
       end
 
+      # Files are unlabeled, as when appending.
+      def added_file_attributes(content_file_binary:, **)
+        file_attributes(content_file_binary).merge(label: '')
+      end
+
       # @return [Hash] the preserve, shelve, publish, and use attributes for the file
       def file_attributes(content_file_binary)
         Contents::FileAttributes.call(mime_type: content_file_binary.mime_type, dark: dark?)

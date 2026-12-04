@@ -5,28 +5,41 @@ class ContentFileSetForm < ApplicationForm
   inherit_attributes_from ContentFileSet, only: %i[id label file_set_type]
   has_many :content_files, allow_destroy: true
 
+  # Files to add to the resource (see Contents::FileSetUploader). A multiple file input submits a blank value too.
+  attribute :new_files, default: -> { [] }
+  normalizes :new_files, with: ->(files) { Array(files).compact_blank }
+  validate :new_files_must_not_exist
+
   def self.immutable_attributes
     [:id]
   end
 
   attr_reader :content_file_set
 
+  # The saved cocina object. The item details chosen while managing files (e.g., content type) apply over it.
+  attr_accessor :saved_cocina_object
+
   # When true (for a webarchive-binary item), each file's Shelve is saved as edited; otherwise it follows Publish.
   # See Contents::SeparateShelve.
-  attr_accessor :separate_shelve
+  def separate_shelve?
+    Contents::SeparateShelve.content_type?(content_type)
+  end
 
   def from_model(content_file_set)
     @content_file_set = content_file_set
     super
   end
 
-  # Saves the resource and its files. Deleting a file also deletes its binary
+  # Adds the new files, then saves the resource and its files. Deleting a file also deletes its binary
   # when no other file references it. Deleting every file deletes the resource.
   # Note that this deliberately does not check changed?, since a save may only change the nested files.
   # @return [Boolean] true if saved, false if invalid
   def save # rubocop:disable Naming/PredicateMethod
     return false unless valid?
 
+    # Added first, so that they go in the folder of the resource's first file even when it is removed, and outside of
+    # the transaction, since Contents::FileSetUploader can't run in one.
+    add_new_files
     ActiveRecord::Base.transaction do
       # Captured before saving, since saving destroys the files.
       content_file_binary_ids = removed_content_file_binary_ids
@@ -54,6 +67,42 @@ class ContentFileSetForm < ApplicationForm
 
   private
 
+  def new_files_must_not_exist
+    return if new_files.empty?
+
+    existing_filepaths = existing_new_file_filepaths
+    return if existing_filepaths.empty?
+
+    # Joined into one message, so that each file is on its own line (see Edit::FileSetComponent).
+    messages = existing_filepaths.sort.map { |filepath| new_file_exists_message(filepath) }
+    errors.add(:new_files, :exists, message: messages.join("\n"))
+  end
+
+  # @return [Array<String>] the filepaths of the new files that are already used in the item
+  def existing_new_file_filepaths
+    filepaths = Contents::FileSetUploader.filepaths_for(content_file_set:, files: new_files)
+    content_file_set.content.content_file_binaries.where(filepath: filepaths).pluck(:filepath)
+  end
+
+  def new_file_exists_message(filepath)
+    I18n.t('edit.content_file_sets.fields.new_files.validations.exists', filepath:)
+  end
+
+  def add_new_files
+    return if new_files.empty?
+
+    Contents::FileSetUploader.call(content_file_set:, files: new_files, content_type:,
+                                   cocina_object: item_details.apply_selected_access(saved_cocina_object))
+  end
+
+  def content_type
+    item_details.selected_content_type(saved_cocina_object)
+  end
+
+  def item_details
+    Contents::ItemDetails.new(content: content_file_set.content)
+  end
+
   # Using ActiveRecord nested attributes (rather than looking up each ContentFile by id)
   # ensures that only files belonging to this resource can be updated or deleted.
   def content_files_attributes
@@ -68,7 +117,7 @@ class ContentFileSetForm < ApplicationForm
         location: content_file_form.location,
         publish: content_file_form.publish,
         preserve: content_file_form.preserve,
-        shelve: separate_shelve ? content_file_form.shelve : content_file_form.publish,
+        shelve: separate_shelve? ? content_file_form.shelve : content_file_form.publish,
         _destroy: content_file_form.marked_for_destruction?
       }
     end

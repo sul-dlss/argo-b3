@@ -58,6 +58,12 @@ module Contents
 
       private
 
+      # Whether the file set contains OCR or an image is decided by its existing and added files.
+      def added_file_attributes(content_file_binary:, all_content_file_binaries:, **)
+        file_attributes_for(mime_type: content_file_binary.mime_type, ocr: ocr?(all_content_file_binaries),
+                            with_image: with_image?(all_content_file_binaries))
+      end
+
       # The file sets of an image come before the file sets that are not images.
       # The index breaks ties so that the filepath ordering within each file set type is retained.
       # @return [Hash<String,Array<ContentFileBinary>>] the binaries by basename, in the order to be created.

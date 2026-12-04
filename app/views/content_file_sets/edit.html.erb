@@ -1,4 +1,4 @@
 <%= turbo_frame_tag @content_file_set do %>
   <%= render Edit::FileSetComponent.new(content_file_set_form: @content_file_set_form, content_token: @content_token, counter: @counter,
-                                        separate_shelve: @separate_shelve) %>
+                                        separate_shelve: @content_file_set_form.separate_shelve?) %>
 <% end %>

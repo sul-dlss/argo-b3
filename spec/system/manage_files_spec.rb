@@ -974,6 +974,21 @@ RSpec.describe 'Manage files' do
         .to eq(['dropzone_upload2.txt', 'dropzone_upload.txt'])
     end
 
+    it 'adds files to the resource, keeping it when every existing file is removed' do
+      build_structure_then_edit_resource
+
+      click_button 'Remove dropzone_upload.txt'
+      expect(page).to have_css('[role="alert"]', text: 'Saving will delete this resource.')
+      attach_file 'Add files to resource', file_fixture('dropzone_upload2.txt')
+      expect(page).to have_no_text('Saving will delete this resource.')
+
+      click_button 'Save'
+
+      expect(page).to have_toast('Resource updated')
+      expect(page).to have_css('td', text: 'dropzone_upload2.txt')
+      expect(content.content_file_sets.sole.content_files.map(&:filepath)).to eq(['dropzone_upload2.txt'])
+    end
+
     it 'deletes the resource when every file is removed' do
       build_structure_then_edit_resource
 
