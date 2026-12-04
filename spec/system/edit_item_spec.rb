@@ -194,7 +194,7 @@ RSpec.describe 'Edit an item' do
       visit edit_item_path(druid)
 
       click_button 'Description'
-      within('fieldset', text: 'Additional FOLIO Instance HRIDs') do
+      within(:fieldset, 'Additional FOLIO Instance HRIDs') do
         click_button 'Preview FOLIO record'
 
         expect(page).to have_text('FOLIO title statement: Pride and prejudice')
@@ -207,13 +207,13 @@ RSpec.describe 'Edit an item' do
 
       click_button 'Description'
       expect(page).to have_field('Refresh on deposit', checked: true)
-      expect(page).to have_field('Upload a CSV file', type: 'file', disabled: true, visible: :hidden)
+      expect(page).to have_field('Upload description spreadsheet', type: 'file', disabled: true, visible: :hidden)
 
       uncheck 'Refresh on deposit'
-      expect(page).to have_field('Upload a CSV file', type: 'file', disabled: false)
+      expect(page).to have_field('Upload description spreadsheet', type: 'file', disabled: false)
 
       check 'Refresh on deposit'
-      expect(page).to have_field('Upload a CSV file', type: 'file', disabled: true, visible: :hidden)
+      expect(page).to have_field('Upload description spreadsheet', type: 'file', disabled: true, visible: :hidden)
     end
 
     it 'replaces the additional FOLIO Instance HRIDs' do
@@ -221,7 +221,7 @@ RSpec.describe 'Edit an item' do
 
       click_button 'Description'
       expect(page).to have_field('FOLIO Instance HRID', with: 'in111')
-      within('fieldset', text: 'Additional FOLIO Instance HRIDs') do
+      within(:fieldset, 'Additional FOLIO Instance HRIDs') do
         expect(page).to have_field('Additional FOLIO Instance HRID', with: 'in222')
         click_button 'Remove'
         # Removing the last row leaves a blank row.

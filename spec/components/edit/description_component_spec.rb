@@ -20,6 +20,27 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
     expect(page).to have_text('once you click "Save as draft."')
   end
 
+  it 'groups the FOLIO fields in a fieldset, with the spreadsheet field outside it' do
+    render_inline(component)
+
+    fieldset = page.find(:fieldset, 'FOLIO information')
+    expect(fieldset).to have_field('FOLIO Instance HRID')
+    expect(fieldset).to have_css('.alert-info', text: 'If checked, this item will be refreshed every time')
+    expect(fieldset).to have_field('Refresh on deposit')
+    expect(fieldset).to have_css('fieldset legend', text: 'Serials metadata', visible: :all)
+    expect(fieldset).to have_css('fieldset legend', text: 'Additional FOLIO Instance HRIDs')
+    expect(fieldset).to have_field('Barcode')
+    expect(fieldset).to have_no_field('Upload description spreadsheet')
+    expect(page).to have_css('[data-controller="disable-when-checked"] > fieldset + .my-field input[type="file"]')
+  end
+
+  it 'renders the FOLIO Instance HRID and Barcode labels at regular weight' do
+    render_inline(component)
+
+    expect(page.find('label[for="item_catalog_record_id"]')[:class]).not_to include('fw-bold')
+    expect(page.find('label[for="item_barcode"]')[:class]).not_to include('fw-bold')
+  end
+
   it 'renders the serials section directly after the refresh on deposit checkbox' do
     render_inline(component)
 
@@ -42,6 +63,7 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
       expect(page).to have_no_field('Barcode')
       expect(page).to have_no_css('fieldset legend', text: 'Serials metadata', visible: :all)
       expect(page).to have_no_text('Save as draft')
+      expect(page).to have_css('.alert-info', text: 'If checked, this collection will be refreshed every time')
     end
   end
 end
