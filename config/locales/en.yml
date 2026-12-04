@@ -105,6 +105,20 @@ en:
       result_count:
         one: "%{formatted_count} result"
         other: "%{formatted_count} results"
+      # Below the suggestions when there are more matches than they show.
+      more_matches: "Showing the first %{count} matches."
+      # The suggestions when nothing matches, by the facet's form field.
+      no_matches:
+        admin_policy_druids: "No matching APOs"
+        collection_druids: "No matching collections"
+        genres: "No matching genres"
+        languages: "No matching languages"
+        mimetypes: "No matching MIME types"
+        projects: "No matching projects"
+        regions: "No matching regions"
+        tags: "No matching tags"
+        tickets: "No matching tickets"
+        topics: "No matching topics"
       # For the facet-autocomplete controller, which puts the count in %{count}.
       one_suggestion: "1 suggestion"
       # For the facet-autocomplete controller, which puts the picked suggestion's label in %{label}.

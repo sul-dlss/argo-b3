@@ -104,9 +104,44 @@ RSpec.describe 'Facet search', :solr do
     expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '1 suggestion')
 
     fill_in('Search tag', with: 'nothing matches')
+    expect(page).to have_css('.list-group-item', exact_text: 'No matching tags')
     expect(page).to have_no_css('.list-group-item[role="option"]')
-    expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '')
-    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: false))
+    expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: 'No matching tags')
+    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: true))
+    expect(accessibility_node('#tags-facet-search-results')).to include(role: 'listbox', child_roles: [])
+
+    find_field('Search tag').send_keys(:down)
+    expect(page).to have_no_css('[aria-selected="true"]')
+    expect(find_field('Search tag')['aria-activedescendant']).to be_nil
+  end
+
+  context 'when there are more matches than the suggestions show' do
+    before do
+      create(:solr_item, genres: (1..26).map { |number| format('Genre %02d', number) })
+    end
+
+    it 'says so below the suggestions, which the arrow keys skip and a click does not pick' do
+      visit search_path(query: 'test')
+      expect(page).to have_result_count(3)
+
+      find_facet_section('Genre').click
+      fill_in('Search genre', with: 'Genre')
+      expect(page).to have_css('.list-group-item[role="option"]', count: 25)
+      message = find('.list-group-item:last-child', exact_text: 'Showing the first 25 matches.')
+      expect(page).to have_css('#genres-facet-search-results-status',
+                               visible: :all, exact_text: '25 suggestions. Showing the first 25 matches.')
+      expect(accessibility_node('#genres-facet-search-results')).to include(child_roles: ['option'] * 25)
+
+      # Up from the box wraps to the last suggestion, then down wraps past the message to the first.
+      find_field('Search genre').send_keys(:up)
+      expect(page).to have_css('[aria-selected="true"]', text: 'Genre 25')
+      find_field('Search genre').send_keys(:down)
+      expect(page).to have_css('[aria-selected="true"]', text: 'Genre 01')
+
+      message.click
+      expect(page).to have_css('.list-group-item[role="option"]', count: 25)
+      expect(page).not_to have_current_filter('Genre')
+    end
   end
 
   it 'returns focus to the box and announces the label, not the value, after picking in a flat facet' do

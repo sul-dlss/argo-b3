@@ -1,0 +1,4 @@
+<%= render Search::FacetSearchResultComponent.with_collection(shown_facet_counts, search_form:, facet_config:) %>
+<% if message %>
+  <%= tag.li message, class: 'list-group-item text-body-secondary', aria: { hidden: true }, data: { facet_search_message: true } %>
+<% end %>
