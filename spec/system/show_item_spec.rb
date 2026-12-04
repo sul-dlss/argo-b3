@@ -287,8 +287,8 @@ RSpec.describe 'Show item' do
     # Copying registration settings needs edit permission on the item's APO and collections, which the user lacks
     expect(page).to have_button('Copy registration settings for', disabled: true)
 
-    # Identification table
-    expect(page).to have_table_caption('identification-table', 'Identification')
+    # Identifiers table
+    expect(page).to have_table_caption('identification-table', 'Identifiers')
     expect(page).to have_table_value('identification-table', 'Druid', druid)
     expect(page).to have_table_value('identification-table', 'Source ID', 'googlebooks:stanford_36105114203446')
     expect(page).to have_table_value('identification-table', 'Folio Instance HRID', 'a6525053')

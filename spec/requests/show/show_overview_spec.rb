@@ -15,6 +15,7 @@ RSpec.describe 'Show overview' do
       Search::Fields::CONTENT_TYPES => ['image'],
       Search::Fields::APO_DRUID => ['druid:mx456pq7890'],
       Search::Fields::APO_TITLE => ['My APO'],
+      Search::Fields::SOURCE_ID => 'sul:source-123',
       Search::Fields::CONSTITUENT_OF_TITLE_DRUIDS => constituent_of
     }
   end
@@ -72,6 +73,21 @@ RSpec.describe 'Show overview' do
       end
     end
 
+    context 'when the object is an item' do
+      it 'renders the Identifiers section with a Druid row, and the Use and reproduction and Copyright cards' do
+        get "/objects/#{token}/overview"
+
+        rendered_page = Capybara.string(response.body)
+        table = rendered_page.find('table#identification-table')
+        expect(table).to have_css('caption h2', text: 'Identifiers')
+        expect(table.find('tr', text: 'Druid')).to have_text('druid:bc123cd4567')
+        expect(table.find('tr', text: 'Source ID')).to have_text('sul:source-123')
+        expect(table).to have_no_text('Edit source ID')
+        expect(rendered_page).to have_css('h2', text: 'Use and reproduction')
+        expect(rendered_page).to have_css('h2', text: 'Copyright')
+      end
+    end
+
     context 'when the user can edit the item' do
       before do
         create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
@@ -124,6 +140,58 @@ RSpec.describe 'Show overview' do
 
         row = Capybara.string(response.body).find('table#overview-table tr', text: 'Content type')
         expect(row).to have_no_text('Edit content type')
+      end
+
+      it 'renders the Identifiers section without a Druid row, and no Use and reproduction or Copyright cards' do
+        get "/objects/#{token}/overview"
+
+        rendered_page = Capybara.string(response.body)
+        table = rendered_page.find('table#identification-table')
+        expect(table).to have_css('caption h2', text: 'Identifiers')
+        expect(table.all('th').map { |header| header.text.strip })
+          .to eq(['Source ID', 'Folio Instance HRID', 'Barcode', 'DOI'])
+        expect(rendered_page).to have_no_text('Use and reproduction')
+        expect(rendered_page).to have_no_text('Copyright')
+      end
+
+      context 'when the user can edit the agreement' do
+        before do
+          create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+        end
+
+        it 'renders an enabled Source ID pencil that links to the Edit agreement form' do
+          get "/objects/#{token}/overview"
+
+          row = Capybara.string(response.body).find('table#identification-table tr', text: 'Source ID')
+          expect(row).to have_text('sul:source-123')
+          expect(row).to have_link('Edit source ID', href: "/agreements/#{druid}/edit")
+        end
+      end
+
+      context 'when the user can edit the agreement but its version is not editable' do
+        let(:version_service) { version_service_double(druid:, editable?: false) }
+
+        before do
+          create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+        end
+
+        it 'renders a disabled Source ID pencil' do
+          get "/objects/#{token}/overview"
+
+          row = Capybara.string(response.body).find('table#identification-table tr', text: 'Source ID')
+          expect(row).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit source ID')
+          expect(row).to have_no_link('Edit source ID')
+        end
+      end
+
+      context 'when the user cannot edit the agreement' do
+        it 'renders a disabled Source ID pencil' do
+          get "/objects/#{token}/overview"
+
+          row = Capybara.string(response.body).find('table#identification-table tr', text: 'Source ID')
+          expect(row).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit source ID')
+          expect(row).to have_no_link('Edit source ID')
+        end
       end
     end
   end

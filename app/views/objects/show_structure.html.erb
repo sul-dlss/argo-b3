@@ -1,12 +1,10 @@
 <%= turbo_frame_tag(@content.druid, 'structure') do %>
-  <%= render Show::DownloadFilesBulkActionComponent.new(druid_token: @druid_token, downloadable_files: @downloadable_files) %>
-  <%# The margin is on the row, so the heading is centered with the button. %>
-  <div class="d-flex align-items-center mb-3">
-    <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: "Resources (#{number_with_delimiter(@content_file_sets.size)})", classes: 'mb-0') %>
+  <%= render Show::DownloadFilesBulkActionComponent.new(druid_token: @druid_token, downloadable_files: @downloadable_files) do %>
     <% if @object_status_presenter %>
-      <%= render Show::ManageFilesButtonComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc, classes: 'ms-5') %>
+      <%= render Show::ManageFilesButtonComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc) %>
     <% end %>
-  </div>
+  <% end %>
+  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: "Resources (#{number_with_delimiter(@content_file_sets.size)})", classes: 'mb-3') %>
   <%= render Item::ContentValidationAlertsComponent.new(content_validation_result: @content_validation_result) %>
   <%= render Show::FileSetGroupsComponent.new(content_file_sets: @content_file_sets, content_type: @content_type,
                                               file_download_presenter: @file_download_presenter) %>

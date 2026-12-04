@@ -151,6 +151,7 @@ en:
       edit_content_type: "Edit content type"
       edit_default_object_rights: "Edit default object rights"
       edit_permissions: "Edit permissions"
+      edit_source_id: "Edit source ID"
     released_to:
       released:
         heading: "Released to"
