@@ -121,7 +121,11 @@
         <% end %>
         <% if @solr_doc.admin_policy? %>
           <div class="show-box">
-            <%= render Show::BoxComponent.new(heading: 'Agreement') do %>
+            <%= render Show::BoxComponent.new(heading: 'Agreement') do |box| %>
+              <% box.with_heading_action do %>
+                <%= render Show::EditApoPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                            label: t('show.overview.edit_agreement')) %>
+              <% end %>
               <%= link_to_object @solr_doc.agreement_title, @solr_doc.agreement_druid %>
             <% end %>
           </div>
@@ -133,7 +137,7 @@
 
       <%# Tabs that don't fit on one row overflow into a "More" dropdown (sdr_view_components' tab overflow controller), so adding or removing tabs changes which tabs end up there. spec/system/show_item_spec.rb clicks "More" to reach overflowed tabs. %>
       <%= render SdrViewComponents::Elements::Tabs::TabListComponent.new(classes: 'mb-xl-3 my-4 my-xl-0', content_classes: 'mt-4', variant: :underline, collapse_below: :xl, overflow_menu: true) do |component| %>
-        <% component.with_tab(id: 'overview-tab', pane_id: 'overview-pane', label: 'Overview', active: true) %>
+        <% component.with_tab(id: 'overview-tab', pane_id: 'overview-pane', label: 'Details', active: true) %>
         <% component.with_tab(id: 'purl-preview-tab', pane_id: 'purl-preview-pane', label: 'Description preview') if @solr_doc.publishable_type? %>
         <% component.with_tab(id: 'constituents-tab', pane_id: 'constituents-pane', label: 'Constituents') if @solr_doc.virtual_object? %>
         <% if @solr_doc.object_type_with_content? %>

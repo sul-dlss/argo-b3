@@ -22,13 +22,15 @@ RSpec.describe Show::TagComponent, type: :component do
       render_inline(component)
 
       expect(page).to have_link('Manage tags', href: "/objects/#{druid}/tags/edit")
+      expect(page).to have_no_css('a.disabled')
     end
   end
 
   context 'when the user cannot manage tags' do
-    it 'does not render a manage tags link' do
+    it 'renders a disabled manage tags pencil' do
       render_inline(component)
 
+      expect(page).to have_css('.box-heading-action a.disabled[aria-disabled="true"]', text: 'Manage tags')
       expect(page).to have_no_link('Manage tags')
     end
   end

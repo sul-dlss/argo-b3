@@ -1,9 +1,8 @@
 <%= render Show::BoxComponent.new(heading: 'Tags') do |box| %>
-  <% if tag? %>
-    <% box.with_heading_action do %>
-      <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: 'Manage tags',
-                                                                          link: edit_object_tags_path(solr_doc.druid)) %>
-    <% end %>
+  <% box.with_heading_action do %>
+    <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: 'Manage tags',
+                                                                        link: edit_object_tags_path(solr_doc.druid),
+                                                                        disabled: !tag?) %>
   <% end %>
   <ul class="object-type-tag mb-0 dotted-underline-links">
     <% tags.each do |object_tag| %>

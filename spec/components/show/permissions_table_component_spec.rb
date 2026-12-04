@@ -30,4 +30,15 @@ RSpec.describe Show::PermissionsTableComponent, type: :component do
       expect(page).to have_no_css('#permissions-table tbody tr')
     end
   end
+
+  context 'with a heading action' do
+    let(:permission_types_by_workgroup) { {} }
+
+    it 'renders the action beside the heading' do
+      render_inline(component) { |table| table.with_heading_action { 'Edit permissions pencil' } }
+
+      expect(page).to have_css('.d-flex', text: 'Permissions')
+      expect(page).to have_text('Edit permissions pencil')
+    end
+  end
 end

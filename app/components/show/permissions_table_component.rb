@@ -3,6 +3,9 @@
 module Show
   # Renders the workgroups with a read or edit permission targeting an APO or collection.
   class PermissionsTableComponent < ApplicationComponent
+    # Rendered beside the heading (e.g., an edit pencil).
+    renders_one :heading_action
+
     # @param permission_types_by_workgroup [Hash{String => String}] permission type by workgroup, sorted by workgroup
     def initialize(permission_types_by_workgroup:)
       @permission_types_by_workgroup = permission_types_by_workgroup

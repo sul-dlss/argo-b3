@@ -5,7 +5,7 @@
       <%# The margin is on the row, so the heading is centered with the action. %>
       <div class="d-flex align-items-center gap-2 mb-2">
         <%= render SdrViewComponents::Elements::HeadingComponent.new(level: heading_level, classes: heading_classes('card-title mb-0'), text: heading) %>
-        <%= heading_action %>
+        <div class="box-heading-action"><%= heading_action %></div>
       </div>
     <% else %>
       <%= render SdrViewComponents::Elements::HeadingComponent.new(level: heading_level, classes: heading_classes('card-title'), text: heading) %>
