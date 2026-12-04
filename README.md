@@ -429,6 +429,13 @@ The workflow grid (labeled "Workflow status") is a view of the current search. I
 2. Add a sort constant for the sort config to `Search::SortOptions`
 3. Add the new search, in the expected order to the `sort_options` in `Search::SortComponent`
 
+### Aggregate report
+The aggregate report (Reports menu) profiles the objects of a search: how many have each value of a field (e.g., APO, collection), linking each value to a search for exactly those objects. Its source (the last search or all objects) becomes a search form, and the report's page carries that search in its URL, so a report can be bookmarked and shared.
+
+### Adding a section to the aggregate report
+1. For a field with a facet, add a section to `AggregateReports::Sections::ALL` with the facet's configuration. Its values are labeled, and linked, as the facet's are.
+2. For other sections, also add a searcher and component, and render them in `AggregateReportsController#section` and its view.
+
 ## Bulk actions
 
 ### Adding a bulk action

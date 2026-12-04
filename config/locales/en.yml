@@ -1174,6 +1174,8 @@ en:
       empty: 'No virtual objects have been pinned.'
   reports:
     title: 'Druid report'
+  aggregate_reports:
+    title: 'Aggregate report'
   bulk_actions:
     label: 'Bulk action'
     menu: 'Bulk actions menu'
