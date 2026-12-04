@@ -54,8 +54,10 @@ RSpec.describe Search::DynamicFacetComponent, type: :component do
 
       expect(page).to have_css('section[aria-label="First deposited date"]')
 
-      expect(page).to have_field('From', type: 'date')
-      expect(page).to have_field('To', type: 'date')
+      expect(page).to have_field('From (YYYY-MM-DD)', type: 'text', name: 'earliest_accessioned_date_from')
+      expect(page).to have_field('To (YYYY-MM-DD)', type: 'text', name: 'earliest_accessioned_date_to')
+      expect(page.find_field('From (YYYY-MM-DD)')[:pattern]).to eq(Elements::Forms::DateFieldComponent::PATTERN)
+      expect(page.find_field('To (YYYY-MM-DD)')[:pattern]).to eq(Elements::Forms::DateFieldComponent::PATTERN)
     end
 
     context 'when the search is advanced' do
@@ -67,8 +69,8 @@ RSpec.describe Search::DynamicFacetComponent, type: :component do
         within('form[action="/advanced_search?advanced=true"][method="get"]') do
           expect(page).to have_field('query', with: 'Miller OR octopus', type: 'hidden')
           expect(page).to have_field('projects[]', with: 'Project 1', type: 'hidden')
-          expect(page).to have_field('From', type: 'date')
-          expect(page).to have_field('To', type: 'date')
+          expect(page).to have_field('From (YYYY-MM-DD)')
+          expect(page).to have_field('To (YYYY-MM-DD)')
         end
       end
     end
@@ -85,8 +87,8 @@ RSpec.describe Search::DynamicFacetComponent, type: :component do
           expect(page).to have_field('advanced', with: 'true', type: 'hidden')
           expect(page).to have_field('query', with: 'Miller OR octopus', type: 'hidden')
           expect(page).to have_field('projects[]', with: 'Project 1', type: 'hidden')
-          expect(page).to have_field('From', type: 'date')
-          expect(page).to have_field('To', type: 'date')
+          expect(page).to have_field('From (YYYY-MM-DD)')
+          expect(page).to have_field('To (YYYY-MM-DD)')
         end
       end
     end

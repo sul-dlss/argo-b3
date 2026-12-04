@@ -313,7 +313,7 @@ RSpec.describe 'Items' do
 
           page = Capybara.string(response.body)
           expect(page).to have_field('With embargo', type: 'radio', checked: true)
-          expect(page).to have_field('When will this embargo end?', type: 'date', with: release_date)
+          expect(page).to have_field('When will this embargo end?', type: 'text', with: release_date)
         end
       end
 

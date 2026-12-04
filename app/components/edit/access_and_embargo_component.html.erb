@@ -24,14 +24,17 @@
     <div data-toggle-target="section" data-toggle-section="with-embargo">
       <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: 'Embargo release date', hidden_label: true,
                                                                  classes: 'my-fieldset') do %>
+        <%# Design standard deviation: SRC-2. Not Elements::Forms::DateFieldComponent, since the format is help text
+            (FORM-5) rather than in the label, and the date is validated on save rather than by the browser. %>
         <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:,
                                                                     field_name: :embargo_release_date,
-                                                                    label_text: 'When will this embargo end?',
+                                                                    label_text: t('edit.items.fields.embargo_release_date.label'),
                                                                     label_classes: 'fw-bold',
                                                                     label_mark_required: true,
+                                                                    help_text: t('edit.items.fields.embargo_release_date.help_text'),
                                                                     container_classes: 'my-field',
-                                                                    input_type: 'date',
-                                                                    input_value: embargo_release_date_value) %>
+                                                                    input_value: embargo_release_date_value,
+                                                                    input_autocomplete: 'off') %>
       <% end %>
 
       <%# The object's access applies during the embargo; the embargo's access replaces it when the embargo is released. %>

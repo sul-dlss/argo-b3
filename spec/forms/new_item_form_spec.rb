@@ -466,6 +466,43 @@ RSpec.describe NewItemForm do
         expect(new_item_form).to be_valid
       end
     end
+
+    ['2030/03/01', 'March 1 2030', '2030-02-30', '2030-3-1'].each do |typed|
+      context "when with_embargo is true and the embargo release date is typed as #{typed}" do
+        before do
+          new_item_form.with_embargo = true
+          new_item_form.embargo_release_date = typed
+        end
+
+        it 'is not valid' do
+          expect(new_item_form).not_to be_valid
+          expect(new_item_form.errors[:embargo_release_date]).to eq(['must be a date in YYYY-MM-DD format'])
+        end
+      end
+    end
+
+    context 'when with_embargo is true and the embargo release date is typed as YYYY-MM-DD' do
+      before do
+        new_item_form.with_embargo = true
+        new_item_form.embargo_release_date = '2030-03-01'
+      end
+
+      it 'has no embargo release date errors' do
+        new_item_form.valid?
+        expect(new_item_form.errors[:embargo_release_date]).to be_empty
+      end
+    end
+
+    context 'when with_embargo is false and the embargo release date is not a date' do
+      before do
+        new_item_form.with_embargo = false
+        new_item_form.embargo_release_date = 'not a date'
+      end
+
+      it 'is valid' do
+        expect(new_item_form).to be_valid
+      end
+    end
   end
 
   describe 'nullify_embargo_access_rights' do

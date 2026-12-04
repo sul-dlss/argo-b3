@@ -33,6 +33,50 @@ RSpec.describe ItemsRegistrationFormSerializer do
     expect(deserialized.csv_file).to be_nil
   end
 
+  context 'with an embargo release date' do
+    let(:form) { ItemsRegistrationForm.new(with_embargo: true, embargo_release_date:) }
+
+    def round_trip(form)
+      described_class.deserialize(JSON.parse(described_class.serialize(form).to_json))
+    end
+
+    context 'when typed as YYYY-MM-DD' do
+      let(:embargo_release_date) { '2027-03-01' }
+
+      it 'deserializes the date as typed, which is valid' do
+        deserialized = round_trip(form)
+
+        expect(deserialized.embargo_release_date_typed).to eq('2027-03-01')
+        expect(deserialized.embargo_release_date).to eq(Time.find_zone(Constants::TIME_ZONE).parse('2027-03-01'))
+        deserialized.valid?
+        expect(deserialized.errors[:embargo_release_date]).to be_empty
+      end
+    end
+
+    context 'when typed in another format' do
+      let(:embargo_release_date) { '2027/03/01' }
+
+      it 'deserializes the date as typed, which is invalid' do
+        deserialized = round_trip(form)
+
+        deserialized.valid?
+        expect(deserialized.errors[:embargo_release_date]).to eq(['must be a date in YYYY-MM-DD format'])
+      end
+    end
+
+    context 'when not typed (e.g., copied from an item)' do
+      let(:embargo_release_date) { Time.zone.parse('2027-03-01T08:00:00Z') }
+
+      it 'deserializes the date' do
+        deserialized = round_trip(form)
+
+        expect(deserialized.embargo_release_date).to eq(Time.zone.parse('2027-03-01T08:00:00Z'))
+        deserialized.valid?
+        expect(deserialized.errors[:embargo_release_date]).to be_empty
+      end
+    end
+  end
+
   context 'when the form has an Excel file' do
     let(:csv_file) { fixture_file_upload('catalog_record_id_and_barcode.xlsx') }
 
