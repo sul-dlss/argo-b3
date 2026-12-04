@@ -182,10 +182,31 @@ RSpec.describe 'Items' do
     context 'when the version is open' do
       let(:open) { true }
 
-      it 'opens on the Item details tab' do
+      it 'opens on the Description tab, with Source ID first and no Item details tab' do
         get "/items/#{druid}/edit"
 
-        expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Item details')
+        page = Capybara.string(response.body)
+        expect(page.all('[role="tab"]').map { |tab| tab.text.squish.delete_suffix(' * (contains required fields)') })
+          .to eq(['Description', 'APO, collection, rights', 'Deposit'])
+        expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
+        expect(page).to have_no_text('Item details')
+        expect(page.find_by_id('description-pane').first('input:not([type="hidden"])')[:name]).to eq('item[source_id]')
+      end
+
+      context 'with the tab param of the removed Item details tab' do
+        it 'opens on the Description tab' do
+          get "/items/#{druid}/edit?tab=details"
+
+          expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
+        end
+      end
+
+      context 'with a tab param that is not a string' do
+        it 'opens on the Description tab' do
+          get "/items/#{druid}/edit?tab[]=rights"
+
+          expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
+        end
       end
 
       context 'with a tab param' do
@@ -194,7 +215,7 @@ RSpec.describe 'Items' do
 
           page = Capybara.string(response.body)
           expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'APO, collection, rights')
-          expect(page).to have_css('[role="tab"][aria-selected="false"]', text: 'Item details')
+          expect(page).to have_css('[role="tab"][aria-selected="false"]', text: 'Description')
         end
       end
 
@@ -202,7 +223,7 @@ RSpec.describe 'Items' do
         get "/items/#{druid}/edit"
 
         page = Capybara.string(response.body)
-        expect(page).to have_link('Purge', href: "/objects/#{druid}/purge", count: 4)
+        expect(page).to have_link('Purge', href: "/objects/#{druid}/purge", count: 3)
         expect(page).to have_no_link('Discard draft')
         expect(Sdr::PurgeService).to have_received(:purgeable?).with(druid:, version: 1).once
       end
@@ -220,7 +241,7 @@ RSpec.describe 'Items' do
           get "/items/#{druid}/edit"
 
           page = Capybara.string(response.body)
-          expect(page).to have_link('Discard draft', href: "/objects/#{druid}/discard_draft", count: 4)
+          expect(page).to have_link('Discard draft', href: "/objects/#{druid}/discard_draft", count: 3)
           expect(page.find('main')).to have_no_link('Purge')
         end
       end
@@ -236,7 +257,7 @@ RSpec.describe 'Items' do
       it 'renders the save as draft and deposit buttons' do
         get "/items/#{druid}/edit"
 
-        expect(Capybara.string(response.body)).to have_button('Save as draft', count: 4)
+        expect(Capybara.string(response.body)).to have_button('Save as draft', count: 3)
         expect(Capybara.string(response.body)).to have_button('Deposit', type: 'submit', count: 1)
       end
 
@@ -394,7 +415,7 @@ RSpec.describe 'Items' do
 
         expect(response).to have_http_status(:ok)
         page = Capybara.string(response.body)
-        expect(page).to have_button('Save as draft', count: 4)
+        expect(page).to have_button('Save as draft', count: 3)
         expect(page).to have_no_button('Deposit', type: 'submit')
       end
     end
