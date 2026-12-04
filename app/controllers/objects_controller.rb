@@ -296,8 +296,10 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
                                                              user_scope: current_user_scope)
     @permission_types_by_workgroup = permission_types_by_workgroup
     # For the Details tab's Edit APO pencils.
-    version_service = Sdr::VersionService.new(druid: @solr_doc.druid)
-    @object_status_presenter = ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service:, content: nil)
+    druid = @solr_doc.druid
+    process_errors = Sdr::WorkflowService.process_errors_for(druid:)
+    version_service = Sdr::VersionService.new(druid:)
+    @object_status_presenter = ObjectStatusPresenter.new(druid:, process_errors:, version_service:, content: nil)
     render :show_admin_policy_overview, layout: false
   end
 
@@ -315,8 +317,10 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
   def manage_files_object_status_presenter
     return unless @solr_doc.object_type_with_content?
 
-    ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service: Sdr::VersionService.new(druid: @solr_doc.druid),
-                              content: Content.latest_staging_activity(druid: @solr_doc.druid))
+    druid = @solr_doc.druid
+    ObjectStatusPresenter.new(druid:, process_errors: Sdr::WorkflowService.process_errors_for(druid:),
+                              version_service: Sdr::VersionService.new(druid:),
+                              content: Content.latest_staging_activity(druid:))
   end
 
   def permission_types_by_workgroup

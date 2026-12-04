@@ -5,7 +5,9 @@ require 'rails_helper'
 RSpec.describe Show::ManageFilesButtonComponent, type: :component do
   subject(:component) { described_class.new(object_status_presenter:, solr_doc:) }
 
-  let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content: nil) }
+  let(:object_status_presenter) do
+    ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
+  end
   let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, druid:, object_type:)) }
   let(:druid) { 'druid:bc123df4567' }
   let(:object_type) { 'item' }
