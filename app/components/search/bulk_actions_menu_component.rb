@@ -2,8 +2,8 @@
 
 module Search
   # Component for the "Bulk actions" menu on search results. Like the header's menu, it lists the bulk actions the
-  # user may use, but each opens its form with this search, so the form runs on it rather than on the last search.
-  # It is not shown for an empty search.
+  # user may use, but only those that run on a list of druids, and each opens its form with this search, so the form
+  # runs on it rather than on the last search. Sections with none are left out. It is not shown for an empty search.
   class BulkActionsMenuComponent < ApplicationComponent
     # The turbo frame that holds the menu in the workflow status view (see WorkflowGridController#bulk_actions_menu)
     WORKFLOW_GRID_FRAME_ID = 'workflow-grid-bulk-actions'
@@ -20,9 +20,11 @@ module Search
       search_form.present?
     end
 
-    # @return [Hash{Symbol => Array<BulkActions::Config>}] the bulk action configs the user may use, by section
+    # @return [Hash{Symbol => Array<BulkActions::Config>}] the bulk action configs the user may use that take druids,
+    #   by section, without the sections that have none
     def bulk_action_sections
-      helpers.available_bulk_action_sections
+      helpers.available_bulk_action_sections.transform_values { |configs| configs.select(&:takes_druids?) }
+             .compact_blank
     end
 
     delegate :section_label, to: BulkActions
