@@ -137,36 +137,64 @@ RSpec.describe Sdr::WorkflowService do
   end
 
   describe '.process_errors' do
-    subject(:process_errors) { described_class.process_errors(druid:, version: 2) }
-
-    let(:xml) do
-      <<~XML
-        <workflows objectId="druid:bc123cd4567">
-          <workflow objectId="druid:bc123cd4567" id="accessionWF">
-            <process version="1" status="error" name="shelve" errorMessage="Old error"/>
-            <process version="2" status="error" name="shelve" errorMessage="Error: shelving failed"/>
-            <process version="2" status="waiting" name="publish"/>
-          </workflow>
-          <workflow objectId="druid:bc123cd4567" id="assemblyWF">
-            <process version="1" status="error" name="exif-collect"/>
-            <process version="2" status="completed" name="exif-collect"/>
-          </workflow>
-          <workflow objectId="druid:bc123cd4567" id="releaseWF">
-            <process version="1" status="error" name="release-publish"/>
-          </workflow>
-          <workflow objectId="druid:bc123cd4567" id="ocrWF">
-            <process version="2" status="error" name="fetch-files"/>
-          </workflow>
-        </workflows>
-      XML
-    end
+    let(:druids) { ['druid:bc123df4567', 'druid:cd234fg5678', 'druid:df345gh6789'] }
+    let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
+    let(:first_errors) { [build(:workflow_error)] }
+    let(:last_errors) { [build(:workflow_error, workflowName: 'ocrWF', process: 'fetch-files', errorMessage: nil)] }
 
     before do
-      allow(object_client).to receive(:workflows).and_return(Dor::Services::Response::Workflows.new(xml: Nokogiri::XML(xml)))
+      allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
+      allow(objects_client).to receive(:workflow_errors)
+        .and_return({ 'druid:bc123df4567' => first_errors, 'druid:cd234fg5678' => [] },
+                    { 'druid:df345gh6789' => last_errors })
     end
 
-    it 'returns the Processes in error for the version, ignoring earlier versions\' errors' do
-      expect(process_errors).to eq(['accessionWF:shelve:Error: shelving failed', 'ocrWF:fetch-files'])
+    it 'retrieves the Processes in error in slices' do
+      expect(described_class.process_errors(druids:, slice_size: 2))
+        .to eq('druid:bc123df4567' => first_errors, 'druid:cd234fg5678' => [], 'druid:df345gh6789' => last_errors)
+      expect(objects_client).to have_received(:workflow_errors)
+        .with(object_ids: ['druid:bc123df4567', 'druid:cd234fg5678'])
+      expect(objects_client).to have_received(:workflow_errors).with(object_ids: ['druid:df345gh6789'])
+    end
+
+    context 'when the objects client fails' do
+      before do
+        allow(objects_client).to receive(:workflow_errors).and_raise(Dor::Services::Client::Error, 'Oops')
+      end
+
+      it 'raises a workflow service error' do
+        expect { described_class.process_errors(druids:) }
+          .to raise_error(Sdr::WorkflowService::Error, 'Retrieving Processes in error failed: Oops')
+      end
+    end
+  end
+
+  describe '.process_errors_for' do
+    let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
+    let(:process_errors) { [build(:workflow_error)] }
+
+    before do
+      allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
+      allow(objects_client).to receive(:workflow_errors).and_return({ druid => process_errors })
+    end
+
+    it "returns the object's Processes in error" do
+      expect(described_class.process_errors_for(druid:)).to eq(process_errors)
+      expect(objects_client).to have_received(:workflow_errors).with(object_ids: [druid])
+    end
+  end
+
+  describe '.process_error_summary' do
+    it 'joins the workflow, process, and message' do
+      expect(described_class.process_error_summary(build(:workflow_error)))
+        .to eq('accessionWF:shelve:Error: shelving failed')
+    end
+
+    context 'when there is no message' do
+      it 'omits the message' do
+        expect(described_class.process_error_summary(build(:workflow_error, errorMessage: nil)))
+          .to eq('accessionWF:shelve')
+      end
     end
   end
 

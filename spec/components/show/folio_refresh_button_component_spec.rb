@@ -8,7 +8,8 @@ RSpec.describe Show::FolioRefreshButtonComponent, type: :component do
   let(:druid) { 'druid:bc123df4567' }
   let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, druid:)) }
   let(:cocina_object) { build(:dro_with_metadata, id: druid, folio_instance_hrids: ['a123']) }
-  let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content:) }
+  let(:object_status_presenter) { ObjectStatusPresenter.new(druid:, process_errors:, version_service:, content:) }
+  let(:process_errors) { [] }
   let(:content) { nil }
   # A closed version: Deposited.
   let(:version_service) { version_service_double(open?: false, closed?: true, openable?: true, closeable?: false) }
@@ -107,9 +108,7 @@ RSpec.describe Show::FolioRefreshButtonComponent, type: :component do
     end
 
     context 'when it is In Error' do
-      let(:solr_doc) do
-        SolrDocPresenter.new(solr_doc: build(:solr_item, druid:, workflow_errors: ['accessionWF:shelve:Failed']))
-      end
+      let(:process_errors) { [build(:workflow_error)] }
 
       it 'renders a disabled button' do
         render_inline(component)

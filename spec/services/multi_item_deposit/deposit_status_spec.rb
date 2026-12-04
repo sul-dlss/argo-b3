@@ -12,20 +12,16 @@ RSpec.describe MultiItemDeposit::DepositStatus do
       'druid:fg456hj7890' => version_service_double(closed?: true),
       'druid:gh567jk8901' => version_service_double }
   end
-  # The last MID Item Deposit's object is not yet in Solr.
-  let(:item_deposit_actions) do
-    [*version_services.keys, 'druid:hj678km9012'].map { |druid| build(:item_deposit_action, druid:) }
-  end
+  let(:item_deposit_actions) { version_services.keys.map { |druid| build(:item_deposit_action, druid:) } }
   let(:object_status_presenters) do
     version_services.map do |druid, version_service|
-      ObjectStatusPresenter.new(solr_doc: SolrDocPresenter.new(solr_doc: build(:solr_item, druid:)),
-                                version_service:, content: nil)
+      ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
     end
   end
 
-  it 'counts every MID Item Deposit, those without objects in Solr as in progress' do
-    expect(deposit_status.item_count).to eq(6)
-    expect(deposit_status.counts).to eq(errors: 0, not_deposited: 2, in_progress: 2, complete: 2)
+  it 'counts every MID Item Deposit by status group' do
+    expect(deposit_status.item_count).to eq(5)
+    expect(deposit_status.counts).to eq(errors: 0, not_deposited: 2, in_progress: 1, complete: 2)
   end
 
   it 'sorts the objects by status group, keeping their order within each group' do
@@ -33,18 +29,16 @@ RSpec.describe MultiItemDeposit::DepositStatus do
       .to eq(%w[druid:df345gh6789 druid:gh567jk8901 druid:cd234fg5678 druid:bc123df4567 druid:fg456hj7890])
   end
 
-  context 'when an object has workflow errors' do
+  context 'when an object has Processes in error' do
     let(:item_deposit_actions) do
       %w[druid:bc123df4567 druid:cd234fg5678].map do |druid|
         build(:item_deposit_action, druid:)
       end
     end
     let(:object_status_presenters) do
-      deposited_doc = build(:solr_item, druid: 'druid:bc123df4567')
-      error_doc = build(:solr_item, druid: 'druid:cd234fg5678', workflow_errors: ['accessionWF:shelve:Failed'])
-      [ObjectStatusPresenter.new(solr_doc: SolrDocPresenter.new(solr_doc: deposited_doc),
+      [ObjectStatusPresenter.new(druid: 'druid:bc123df4567', process_errors: [],
                                  version_service: version_service_double(closed?: true), content: nil),
-       ObjectStatusPresenter.new(solr_doc: SolrDocPresenter.new(solr_doc: error_doc),
+       ObjectStatusPresenter.new(druid: 'druid:cd234fg5678', process_errors: [build(:workflow_error)],
                                  version_service: version_service_double, content: nil)]
     end
 

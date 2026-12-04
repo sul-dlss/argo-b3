@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
 module MultiItemDeposit
-  # Builds the ObjectStatusPresenters for a Multi-Item Deposit's Item Deposits, retrieving the Solr docs
+  # Builds the ObjectStatusPresenters for a Multi-Item Deposit's Item Deposits, retrieving the Processes in error
   # and version statuses in bulk.
   class ObjectStatusPresentersBuilder
-    FIELDS = [Search::Fields::ID, Search::Fields::WORKFLOW_ERRORS].freeze
-
     def self.call(...)
       new(...).call
     end
@@ -17,16 +15,14 @@ module MultiItemDeposit
       @initiating = initiating
     end
 
-    # @return [Array<ObjectStatusPresenter>] in the order of the Item Deposits, omitting any without a Solr doc
+    # @return [Array<ObjectStatusPresenter>] in the order of the Item Deposits
     def call
       return [] if druids.empty?
 
-      item_deposit_actions.filter_map do |item_deposit_action|
+      item_deposit_actions.map do |item_deposit_action|
         druid = item_deposit_action.druid
-        document = documents_by_druid[druid]
-        next unless document
-
-        ObjectStatusPresenter.new(solr_doc: document,
+        ObjectStatusPresenter.new(druid:,
+                                  process_errors: process_errors.fetch(druid, []),
                                   version_service: Sdr::VersionService.new(druid:, status: version_statuses[druid]),
                                   content: item_deposit_action.content,
                                   initiating: initiating?(item_deposit_action))
@@ -46,10 +42,8 @@ module MultiItemDeposit
       @druids ||= item_deposit_actions.map(&:druid)
     end
 
-    # The owner of the Multi-Item Deposit was authorized for these objects during discovery.
-    def documents_by_druid
-      @documents_by_druid ||= Searchers::ItemByDruid.call(druids:, user_scope: nil, fields: FIELDS)
-                                                    .index_by(&:druid)
+    def process_errors
+      @process_errors ||= Sdr::WorkflowService.process_errors(druids:)
     end
 
     def version_statuses

@@ -156,17 +156,19 @@ RSpec.describe 'Multi-item deposit actions' do
                                                                 closeable: true)
       end
 
+      let(:objects_client) do
+        instance_double(Dor::Services::Client::Objects,
+                        statuses: { 'druid:bc123df4567' => closed_status, 'druid:cd234fg5678' => open_status,
+                                    'druid:fg456hj7890' => closed_status },
+                        workflow_errors: { 'druid:bc123df4567' => [], 'druid:cd234fg5678' => [],
+                                           'druid:fg456hj7890' => [build(:workflow_error)] })
+      end
+
       before do
         create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:cd234fg5678', manifest_line_number: 3)
         create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', manifest_line_number: 2)
-        # Not yet in Solr
         create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:fg456hj7890', manifest_line_number: 4)
-        allow(Searchers::ItemByDruid).to receive(:call).and_return(
-          [SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:cd234fg5678')),
-           SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:bc123df4567'))]
-        )
-        allow(Sdr::VersionService).to receive(:statuses)
-          .and_return({ 'druid:bc123df4567' => closed_status, 'druid:cd234fg5678' => open_status })
+        allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
       end
 
       it 'renders the deposit status counts, the settings, and each Item Deposit sorted by status group' do
@@ -184,10 +186,9 @@ RSpec.describe 'Multi-item deposit actions' do
           href: "/multi_item_deposit_actions/#{multi_item_deposit_action.id}/deposit_report"
         )
 
-        # The Item Deposit whose object is not in Solr is counted as in progress.
         boxes = rendered_page.all('#deposit-status-counts [role="status"]')
         expect(boxes.map { |box| [box.find('h3').text.strip, box.find('p').text.strip] })
-          .to eq([['Total items', '3'], ['Items in progress', '1'], ['Items with errors', '0'],
+          .to eq([['Total items', '3'], ['Items in progress', '0'], ['Items with errors', '1'],
                   ['Items not deposited', '1'], ['Items complete', '1']])
 
         expect(rendered_page).to have_css('table#settings-table caption h2', text: 'Settings')
@@ -198,14 +199,15 @@ RSpec.describe 'Multi-item deposit actions' do
                                             "[preceding::table[@id='settings-table']]" \
                                             "[following::table[@aria-label='Deposit status']]")
 
-        # Not deposited before complete; the Item Deposit not in Solr is not listed.
+        # Errors, then not deposited, then complete.
         rows = rendered_page.all('table[aria-label="Deposit status"] tbody tr')
         expect(rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
-          .to eq([%w[cd234fg5678 Registered], %w[bc123df4567 Deposited]])
-        expect(rows[1]).to have_link('bc123df4567', href: '/objects/druid:bc123df4567')
+          .to eq([%w[fg456hj7890 Error], %w[cd234fg5678 Registered], %w[bc123df4567 Deposited]])
+        expect(rows[2]).to have_link('bc123df4567', href: '/objects/druid:bc123df4567')
 
-        expect(Sdr::VersionService).to have_received(:statuses)
-          .with(druids: ['druid:bc123df4567', 'druid:cd234fg5678', 'druid:fg456hj7890'])
+        druids = ['druid:bc123df4567', 'druid:cd234fg5678', 'druid:fg456hj7890']
+        expect(objects_client).to have_received(:statuses).with(object_ids: druids)
+        expect(objects_client).to have_received(:workflow_errors).with(object_ids: druids)
       end
 
       context 'when the deposit is being initiated' do
@@ -219,7 +221,8 @@ RSpec.describe 'Multi-item deposit actions' do
 
           rows = rendered_page.all('table[aria-label="Deposit status"] tbody tr')
           expect(rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
-            .to eq([['bc123df4567', 'Initiating deposit...'], ['cd234fg5678', 'Initiating deposit...']])
+            .to eq([['bc123df4567', 'Initiating deposit...'], ['cd234fg5678', 'Initiating deposit...'],
+                    ['fg456hj7890', 'Initiating deposit...']])
           expect(rendered_page).to have_css('#deposit-status-counts [role="status"]',
                                             text: 'Items in progress 3', normalize_ws: true)
         end
@@ -243,9 +246,7 @@ RSpec.describe 'Multi-item deposit actions' do
       before do
         multi_item_deposit_action.recipients << user
         create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567')
-        allow(Searchers::ItemByDruid).to receive(:call).and_return(
-          [SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:bc123df4567'))]
-        )
+        allow(Sdr::WorkflowService).to receive(:process_errors).and_return({})
         allow(Sdr::VersionService).to receive(:statuses).and_return(
           { 'druid:bc123df4567' => Dor::Services::Client::ObjectVersion::VersionStatus.new(
             open: false, openable: true, assembling: false, accessioning: false, closeable: false
@@ -1720,9 +1721,7 @@ RSpec.describe 'Multi-item deposit actions' do
       create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', path: 'folder1',
                                    content_type: 'image', initial_version: true,
                                    discovery_warnings: ['Empty files: a.txt'])
-      allow(Searchers::ItemByDruid).to receive(:call).and_return(
-        [SearchResults::Item.new(solr_doc: build(:solr_item, druid: 'druid:bc123df4567'))]
-      )
+      allow(Sdr::WorkflowService).to receive(:process_errors).and_return({})
       allow(Sdr::VersionService).to receive(:statuses).and_return(
         { 'druid:bc123df4567' => Dor::Services::Client::ObjectVersion::VersionStatus.new(
           open: false, openable: true, assembling: false, accessioning: false, closeable: false

@@ -19,9 +19,7 @@ RSpec.describe 'Multi-item deposit status' do
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567')
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:cd234fg5678')
     allow(Settings.reload_intervals).to receive(:multi_item_deposit_show).and_return(500)
-    allow(Searchers::ItemByDruid).to receive(:call) do |druids:, **|
-      druids.map { |druid| SearchResults::Item.new(solr_doc: build(:solr_item, druid:)) }
-    end
+    allow(Sdr::WorkflowService).to receive(:process_errors).and_return({})
     allow(Sdr::VersionService).to receive(:statuses) { statuses }
 
     sign_in user

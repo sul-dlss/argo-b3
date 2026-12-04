@@ -36,14 +36,11 @@ class DepositFailedNotifier < ApplicationNotifier
     return true unless tracked_deposit&.in_error_since?(cause: params[:cause], time: created_at)
 
     # PollTrackedDepositsJob runs about as often as the email waits, so it may not yet have seen a retry.
-    params[:cause] == 'process' && process_errors.empty?
+    params[:cause] == 'process' &&
+      tracked_deposit.own_process_errors(Sdr::WorkflowService.process_errors_for(druid: params[:druid])).empty?
   end
 
   private
-
-  def process_errors
-    Sdr::WorkflowService.process_errors(druid: params[:druid], version: params[:version])
-  end
 
   notification_methods do
     def title

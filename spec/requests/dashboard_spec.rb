@@ -81,10 +81,17 @@ RSpec.describe 'Dashboard' do
       let!(:collection_doc) do
         create(:solr_item, object_type: 'collection', last_updated_by: user.sunetid, last_updated_date: Time.zone.now)
       end
+      let(:item_druids) { item_docs.take(5).map { |item_doc| item_doc.fetch(Search::Fields::ID) } }
+      let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
 
       before do
         create(:permission, :read_unrestricted, workgroup: user.groups.first)
         allow(Sdr::VersionService).to receive_messages(statuses: {}, new: version_service_double(closed?: true))
+        allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
+        # The first Item is In Error in DSA, though not in Solr.
+        allow(objects_client).to receive(:workflow_errors) do |object_ids:|
+          object_ids.index_with { |druid| druid == item_druids.first ? [build(:workflow_error)] : [] }
+        end
       end
 
       it 'lists the 5 Items most recently updated by the user' do
@@ -96,9 +103,10 @@ RSpec.describe 'Dashboard' do
           .to eq(item_docs.take(5).map { |item_doc| item_doc.fetch(Search::Fields::TITLE) })
         expect(table).to have_no_text(other_user_item_doc.fetch(Search::Fields::TITLE))
         expect(table).to have_no_text(collection_doc.fetch(Search::Fields::TITLE))
-        expect(table).to have_css('tbody tr td:nth-child(4)', text: 'Deposited', count: 5)
-        expect(Sdr::VersionService).to have_received(:statuses)
-          .with(druids: item_docs.take(5).map { |item_doc| item_doc.fetch(Search::Fields::ID) })
+        expect(table.all('tbody tr td:nth-child(4)').map { |cell| cell.text.strip })
+          .to eq(%w[Error Deposited Deposited Deposited Deposited])
+        expect(Sdr::VersionService).to have_received(:statuses).with(druids: item_druids)
+        expect(objects_client).to have_received(:workflow_errors).with(object_ids: item_druids)
         expect(rendered_page).to have_link('View complete list of your recent drafts and deposits',
                                            href: search_items_path(last_updated_by: [user.sunetid],
                                                                    object_types: ['item'],
@@ -154,7 +162,7 @@ RSpec.describe 'Dashboard' do
         allow(Sdr::Repository).to receive(:find) { |druid:, **| build(:dro_with_metadata, id: druid) }
         allow(Sdr::Repository).to receive(:release_tags).and_return([])
         allow(Sdr::VersionService).to receive(:new).and_return(version_service)
-        allow(Sdr::WorkflowService).to receive(:published?).and_return(false)
+        allow(Sdr::WorkflowService).to receive_messages(published?: false, process_errors: {})
         allow(Searchers::ItemByDruid).to receive(:call).and_return(
           recent_object_druids.map do |recent_object_druid|
             SearchResults::Item.new(solr_doc: solr_doc_for.call(recent_object_druid))

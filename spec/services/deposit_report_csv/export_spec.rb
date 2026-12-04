@@ -8,10 +8,10 @@ RSpec.describe DepositReportCsv::Export do
   let(:multi_item_deposit_action) { create(:multi_item_deposit_action, step: 'submitted') }
   let(:object_status_presenters) do
     { 'druid:bc123df4567' => version_service_double(closed?: true),
-      'druid:cd234fg5678' => version_service_double(accessioning?: true) }
+      'druid:cd234fg5678' => version_service_double(accessioning?: true),
+      'druid:fg456hj7890' => version_service_double }
       .map do |druid, version_service|
-        ObjectStatusPresenter.new(solr_doc: SolrDocPresenter.new(solr_doc: build(:solr_item, druid:)),
-                                  version_service:, content: nil)
+        ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
       end
   end
 
@@ -26,7 +26,6 @@ RSpec.describe DepositReportCsv::Export do
                                  content_type_structure_warnings: ['No displayable image'])
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', path: 'folder1',
                                  manifest_line_number: 2, content:, content_type: 'object', initial_version: true)
-    # Not yet in Solr
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:fg456hj7890', path: 'folder3',
                                  manifest_line_number: 4, content_type: 'image', initial_version: true)
   end
@@ -36,7 +35,7 @@ RSpec.describe DepositReportCsv::Export do
       Druid,Folder,Content type,Number of files,Deposit type,Status,Discovery warnings,File Check warnings
       bc123df4567,folder1,file,2,new item,Deposited,,
       cd234fg5678,folder2,book,,redeposit,Depositing...,Empty files: a.txt; Empty folders: b,No displayable image
-      fg456hj7890,folder3,image,,new item,,,
+      fg456hj7890,folder3,image,,new item,Registered,,
     CSV
   end
 end

@@ -5,14 +5,13 @@ module MultiItemDeposit
   # each group of statuses (ObjectStatusPresenter::STATUS_GROUPS), and their objects sorted by group.
   class DepositStatus
     # @param item_deposit_actions [Array<ItemDepositAction>] every MID Item Deposit, in manifest order
-    # @param object_status_presenters [Array<ObjectStatusPresenter>] the MID Item Deposits' objects in manifest order,
-    #   omitting any without a Solr doc (see ObjectStatusPresentersBuilder)
+    # @param object_status_presenters [Array<ObjectStatusPresenter>] the MID Item Deposits' objects in manifest order
     def initialize(item_deposit_actions:, object_status_presenters:)
       @item_deposit_actions = item_deposit_actions
       @object_status_presenters = object_status_presenters
     end
 
-    # @return [Integer] the number of MID Item Deposits, including those whose objects are not yet in Solr
+    # @return [Integer] the number of MID Item Deposits
     def item_count
       item_deposit_actions.size
     end
@@ -28,9 +27,9 @@ module MultiItemDeposit
     def sorted_object_status_presenters
       groups = ObjectStatusPresenter::STATUS_GROUPS.keys
       item_deposit_actions.each_with_index
-                          .filter_map do |item_deposit_action, index|
-                            presenter = presenters_by_druid[item_deposit_action.druid]
-                            [presenter, [groups.index(group_for(item_deposit_action)), index]] if presenter
+                          .map do |item_deposit_action, index|
+                            [presenters_by_druid.fetch(item_deposit_action.druid),
+                             [groups.index(group_for(item_deposit_action)), index]]
                           end
                           .sort_by(&:last)
                           .map(&:first)
@@ -41,11 +40,10 @@ module MultiItemDeposit
     attr_reader :item_deposit_actions, :object_status_presenters
 
     # A Deposit start failure is In Error, though its object's status is its version's (e.g., registered).
-    # An object not yet in Solr is counted as in progress.
     def group_for(item_deposit_action)
       return :errors if item_deposit_action.deposit_errors.any?
 
-      presenters_by_druid[item_deposit_action.druid]&.status_group || :in_progress
+      presenters_by_druid.fetch(item_deposit_action.druid).status_group
     end
 
     def presenters_by_druid

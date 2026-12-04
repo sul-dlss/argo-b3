@@ -3,11 +3,10 @@
 require 'rails_helper'
 
 RSpec.describe ObjectStatusPresenter do
-  subject(:presenter) { described_class.new(solr_doc:, version_service:, content:, initiating:) }
+  subject(:presenter) { described_class.new(druid:, process_errors:, version_service:, content:, initiating:) }
 
-  let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, druid:, workflow_errors:)) }
   let(:druid) { 'druid:bc123df4567' }
-  let(:workflow_errors) { [] }
+  let(:process_errors) { [] }
 
   let(:version_service) do
     version_service_double(assembling?: assembling, accessioning?: accessioning, closed?: closed, editable?: editable,
@@ -70,18 +69,18 @@ RSpec.describe ObjectStatusPresenter do
       end
     end
 
-    context 'when the content failed staging and there are workflow errors' do
+    context 'when the content failed staging and there are Processes in error' do
       let(:content) { build(:content, staging_state: 'staging_failed') }
-      let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+      let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
       it 'returns staging_failed' do
         expect(presenter.status).to eq(:staging_failed)
       end
     end
 
-    context 'when the content is staging and there are workflow errors' do
+    context 'when the content is staging and there are Processes in error' do
       let(:content) { build(:content, staging_state: 'staging') }
-      let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+      let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
       it 'returns staging' do
         expect(presenter.status).to eq(:staging)
@@ -113,8 +112,8 @@ RSpec.describe ObjectStatusPresenter do
       end
     end
 
-    context 'when there are workflow errors' do
-      let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+    context 'when there are Processes in error' do
+      let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
       it 'returns error' do
         expect(presenter.status).to eq(:error)
@@ -124,7 +123,7 @@ RSpec.describe ObjectStatusPresenter do
     context 'when there are workflow errors while the version is still accessioning' do
       let(:closed) { true }
       let(:accessioning) { true }
-      let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+      let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
       it 'returns error' do
         expect(presenter.status).to eq(:error)
@@ -134,7 +133,7 @@ RSpec.describe ObjectStatusPresenter do
 
   describe '#status_group' do
     context 'when the status is an error' do
-      let(:workflow_errors) { ['accessionWF:shelve:Failed'] }
+      let(:process_errors) { [build(:workflow_error, process: 'shelve', errorMessage: 'Failed')] }
 
       it 'returns errors' do
         expect(presenter.status_group).to eq(:errors)
@@ -209,14 +208,16 @@ RSpec.describe ObjectStatusPresenter do
     let(:version_service) { version_service_double(closeable?: false, assembly_stopped_with_error?: true) }
 
     context 'when there are workflow errors and assembly stopped' do
-      let(:workflow_errors) { ['assemblyWF:jp2-create:Invalid image'] }
+      let(:process_errors) do
+        [build(:workflow_error, workflowName: 'assemblyWF', process: 'jp2-create', errorMessage: 'Invalid image')]
+      end
 
       it 'returns true' do
         expect(presenter.assembly_stopped_with_error?).to be true
       end
     end
 
-    context 'when there are no workflow errors' do
+    context 'when there are no Processes in error' do
       it 'returns false without checking the version' do
         expect(presenter.assembly_stopped_with_error?).to be false
         expect(version_service).not_to have_received(:assembly_stopped_with_error?)
@@ -225,9 +226,9 @@ RSpec.describe ObjectStatusPresenter do
   end
 
   describe '#workflow_error_messages' do
-    let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+    let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
-    it 'formats the workflow errors' do
+    it 'formats the Processes in error' do
       expect(presenter.workflow_error_messages).to eq(['end-accession : Object cannot be OCRd'])
     end
   end

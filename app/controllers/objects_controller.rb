@@ -48,7 +48,8 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @druid_token = generate_token(druid)
     version_service = Sdr::VersionService.new(druid:)
     content = Content.latest_staging_activity(druid:)
-    @object_status_presenter = ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service:, content:)
+    process_errors = Sdr::WorkflowService.process_errors_for(druid:)
+    @object_status_presenter = ObjectStatusPresenter.new(druid:, process_errors:, version_service:, content:)
     @unsaved_content_changes = unsaved_content_changes?(druid)
     @deposit_form = DepositDraftForm.for_status(version_service:)
     release_tags = @solr_doc.releasable_type? ? Sdr::Repository.release_tags(druid:) : []

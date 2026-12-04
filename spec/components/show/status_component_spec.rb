@@ -9,10 +9,10 @@ RSpec.describe Show::StatusComponent, type: :component do
 
   let(:deposit_form) { DepositDraftForm.new(version_description: 'Fixed the title') }
 
-  let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content:) }
-  let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, druid:, workflow_errors:, object_type:)) }
+  let(:object_status_presenter) { ObjectStatusPresenter.new(druid:, process_errors:, version_service:, content:) }
+  let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, druid:, object_type:)) }
   let(:druid) { 'druid:bc123df4567' }
-  let(:workflow_errors) { [] }
+  let(:process_errors) { [] }
   let(:object_type) { 'item' }
 
   let(:version_service) do
@@ -364,7 +364,7 @@ RSpec.describe Show::StatusComponent, type: :component do
   end
 
   context 'when there are workflow errors' do
-    let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+    let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
     it 'renders the error status with the parsed error message' do
       render_inline(component)
@@ -383,7 +383,9 @@ RSpec.describe Show::StatusComponent, type: :component do
   end
 
   context 'when assembly stopped with a process in error and the user can edit' do
-    let(:workflow_errors) { ['assemblyWF:jp2-create:Invalid image'] }
+    let(:process_errors) do
+      [build(:workflow_error, workflowName: 'assemblyWF', process: 'jp2-create', errorMessage: 'Invalid image')]
+    end
     let(:version_service) { version_service_double(closeable?: false, assembly_stopped_with_error?: true, version: 2) }
 
     before do
@@ -414,7 +416,9 @@ RSpec.describe Show::StatusComponent, type: :component do
   end
 
   context 'when assembly stopped with a process in error but the user cannot edit' do
-    let(:workflow_errors) { ['assemblyWF:jp2-create:Invalid image'] }
+    let(:process_errors) do
+      [build(:workflow_error, workflowName: 'assemblyWF', process: 'jp2-create', errorMessage: 'Invalid image')]
+    end
     let(:version_service) { version_service_double(closeable?: false, assembly_stopped_with_error?: true, version: 2) }
 
     before do
@@ -432,7 +436,7 @@ RSpec.describe Show::StatusComponent, type: :component do
   context 'when there are workflow errors while the version is still accessioning' do
     let(:closed) { true }
     let(:accessioning) { true }
-    let(:workflow_errors) { ['accessionWF:end-accession:Object cannot be OCRd'] }
+    let(:process_errors) { [build(:workflow_error, process: 'end-accession', errorMessage: 'Object cannot be OCRd')] }
 
     it 'renders the error status' do
       render_inline(component)

@@ -13,8 +13,7 @@ module DepositReportCsv
     end
 
     # @param multi_item_deposit_action [MultiItemDepositAction]
-    # @param object_status_presenters [Array<ObjectStatusPresenter>] the MID Item Deposits' objects, omitting any
-    #   without a Solr doc (see MultiItemDeposit::ObjectStatusPresentersBuilder)
+    # @param object_status_presenters [Array<ObjectStatusPresenter>] the MID Item Deposits' objects
     def initialize(multi_item_deposit_action:, object_status_presenters:)
       @structure_results = MultiItemDeposit::StructureResults.new(multi_item_deposit_action:)
       @item_deposit_actions = multi_item_deposit_action.item_deposit_actions.sort_by(&:manifest_line_number)
@@ -51,10 +50,9 @@ module DepositReportCsv
       structure_results.file_count(item_deposit_action) if item_deposit_action.content_id
     end
 
-    # The label shown by Show::StatusLabelComponent; blank for an object not yet in Solr, which the page doesn't list.
+    # The label shown by Show::StatusLabelComponent.
     def status_for(item_deposit_action)
-      status = statuses_by_druid[item_deposit_action.druid]
-      I18n.t("show.status.#{status}.heading") if status
+      I18n.t("show.status.#{statuses_by_druid.fetch(item_deposit_action.druid)}.heading")
     end
   end
 end
