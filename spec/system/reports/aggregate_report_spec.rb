@@ -18,10 +18,11 @@ RSpec.describe 'Aggregate report', :solr do
     expect(page).to have_field('From last search', checked: true)
 
     # Generating needs a section.
-    expect(page).to have_button('Generate report', disabled: true)
-    check 'Content type'
-    expect(page).to have_button('Generate report', disabled: false)
+    click_button 'Generate report'
+    expect(page).to have_text('Select at least one section.')
+    expect(page).to have_field('From last search', checked: true)
 
+    check 'Content type'
     click_button 'Generate report'
 
     expect(page).to have_css('h2', text: 'Report for 2 objects')

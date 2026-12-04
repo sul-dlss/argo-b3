@@ -3,8 +3,7 @@
 <%= render Layout::ContainerComponent.new(heading: t('aggregate_reports.title')) do %>
   <%# A spinner shows while the report is generated. %>
   <div class="spinner-on-submit">
-    <%= form_with model: @aggregate_report_form, url: aggregate_report_path, id: 'aggregate-report-form', class: 'b3-form',
-                  data: { controller: 'aggregate-report', action: 'change->aggregate-report#updateSubmit input->aggregate-report#updateSubmit' } do |form| %>
+    <%= form_with model: @aggregate_report_form, url: aggregate_report_path, id: 'aggregate-report-form', class: 'b3-form' do |form| %>
       <%= render Elements::Forms::SelectSourceComponent.new(
             form:, search_form: @last_search_form, total_results: @total_results, example_druids: @example_druids,
             label: 'Select source of items for report', sources: %w[results all]
@@ -16,7 +15,7 @@
             <div class="col">
               <%= form.collection_check_boxes :sections, sections, :key, :label, include_hidden: false do |builder| %>
                 <div class="form-check">
-                  <%= builder.check_box(class: 'form-check-input', data: { aggregate_report_target: 'section' }) %>
+                  <%= builder.check_box(class: 'form-check-input') %>
                   <%= builder.label(class: 'form-check-label') %>
                 </div>
               <% end %>
@@ -27,8 +26,7 @@
       <% end %>
 
       <%= render Elements::FormFooterComponent.new do %>
-        <%= render SdrViewComponents::Forms::SubmitComponent.new(label: 'Generate report', variant: :primary,
-                                                                 data: { aggregate_report_target: 'submit' }) %>
+        <%= render SdrViewComponents::Forms::SubmitComponent.new(label: 'Generate report', variant: :primary) %>
       <% end %>
     <% end %>
     <%= render Elements::RosetteSpinnerComponent.new(size: :small, message: 'Generating report...', classes: 'submit-spinner mt-3') %>
