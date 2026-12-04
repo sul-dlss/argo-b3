@@ -28,15 +28,17 @@ module Search
       render(component, content_type: 'text/html')
     end
 
+    # Asks for one more match than it shows, so the suggestions can say when there are more.
     def search
       facet_counts = Searchers::FacetQuery.call(
         search_form:,
         facet_config:,
-        limit: SEARCH_LIMIT,
+        limit: SEARCH_LIMIT + 1,
         facet_query: facet_query_param,
         user_scope: current_user_scope
       )
-      render(Search::FacetSearchResultComponent.with_collection(facet_counts, search_form:, facet_config:),
+      render(Search::FacetSearchResultsComponent.new(facet_counts: facet_counts.to_a, limit: SEARCH_LIMIT,
+                                                     search_form:, facet_config:),
              content_type: 'text/html')
     end
 

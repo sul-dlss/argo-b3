@@ -3,6 +3,9 @@ import { Autocomplete } from 'stimulus-autocomplete'
 // Every suggestion, including those marked aria-disabled (a value already checked or excluded in the facet).
 const OPTION_SELECTOR = "[role='option']"
 
+// A row saying nothing matches or that matches are cut off. Not an option, so it can't be reached or picked.
+const MESSAGE_SELECTOR = '[data-facet-search-message]'
+
 // Long enough after clearing a status for screen readers to hear the same text again as a change.
 const ANNOUNCE_DELAY = 100
 
@@ -34,7 +37,8 @@ document.addEventListener('turbo:fetch-request-error', () => { pendingPick = nul
 // The base controller skips aria-disabled suggestions when navigating; here the arrow keys still move onto them,
 // so screen readers hear them as unavailable. The base controller still refuses to pick them (click, Enter).
 // The input is the combobox, so it (not the controller's element) carries aria-expanded.
-// Each time the suggestions are replaced, the status (a polite live region) says how many there are.
+// Each time the suggestions are replaced, the status (a polite live region) says how many there are, followed by
+// the message row's text, if any (e.g., that nothing matches, or that matches are cut off).
 // Tab closes the suggestions without picking one. Picking a suggestion clears the box; once the results update,
 // search-morph returns focus to the box, and the page status (a polite live region that the update doesn't
 // replace) says which value was picked.
@@ -74,14 +78,17 @@ export default class extends Autocomplete {
     })
   }
 
-  // The base controller opens the list even when no suggestions came back.
+  // The base controller opens the list even when nothing came back; a message row alone keeps it open.
   replaceResults (html) {
     super.replaceResults(html)
-    if (this.options.length === 0) {
+    // The base controller doesn't reopen a list that is already open, so update aria-expanded for the new results.
+    this.moveExpandedToInput()
+    const message = this.resultsTarget.querySelector(MESSAGE_SELECTOR)?.textContent?.trim()
+    if (this.options.length === 0 && !message) {
       this.close()
       return
     }
-    this.announceCount(this.options.length)
+    this.announceCount(this.options.length, message)
   }
 
   open () {
@@ -96,20 +103,32 @@ export default class extends Autocomplete {
     this.announceCount(0)
   }
 
+  // A list showing only a message row is collapsed to screen readers, which hear the message through the status
+  // rather than as an open, empty list.
   moveExpandedToInput () {
-    this.inputTarget.setAttribute('aria-expanded', this.resultsShown ? 'true' : 'false')
+    const expanded = this.resultsShown && this.options.length > 0
+    this.inputTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false')
     this.element.removeAttribute('aria-expanded')
   }
 
-  // Clears the status, then (when there are suggestions) sets the count, so an unchanged count is still heard.
-  announceCount (count) {
+  // Clears the status, then (when there are suggestions or a message) sets the count and message, so an unchanged
+  // status is still heard.
+  announceCount (count, message) {
     if (!this.hasStatusTarget) return
 
     clearTimeout(this.announceTimeout)
     this.statusTarget.textContent = ''
-    if (count === 0) return
+    // e.g., "25 suggestions. Showing the first 25 matches."
+    const announcement = [this.countAnnouncement(count), message].filter(Boolean).join('. ')
+    if (!announcement) return
 
-    const message = count === 1 ? this.oneSuggestionValue : this.suggestionsValue.replace('%{count}', count.toLocaleString())
-    this.announceTimeout = setTimeout(() => { this.statusTarget.textContent = message }, ANNOUNCE_DELAY)
+    this.announceTimeout = setTimeout(() => { this.statusTarget.textContent = announcement }, ANNOUNCE_DELAY)
+  }
+
+  // Nothing when there are no suggestions.
+  countAnnouncement (count) {
+    if (count === 0) return null
+
+    return count === 1 ? this.oneSuggestionValue : this.suggestionsValue.replace('%{count}', count.toLocaleString())
   }
 }

@@ -3,6 +3,15 @@
 require 'rails_helper'
 
 RSpec.describe 'Search facets', :solr do
+  let(:no_match_messages) do
+    {
+      admin_policy_druids: 'No matching APOs', collection_druids: 'No matching collections',
+      genres: 'No matching genres', languages: 'No matching languages', mimetypes: 'No matching MIME types',
+      projects: 'No matching projects', regions: 'No matching regions', tags: 'No matching tags',
+      tickets: 'No matching tickets', topics: 'No matching topics'
+    }
+  end
+
   before do
     create(:solr_item, :with_projects, :with_tags, :with_workflows,
            apo_druid: 'druid:bc123df4567', tickets: ['TESTREQ-1'])
@@ -27,6 +36,13 @@ RSpec.describe 'Search facets', :solr do
           get "/search/#{facet_config.facet_resource}/search", params: { query: 'test', q: 'a' }
 
           expect(response).to have_http_status(:ok)
+        end
+
+        it 'says when nothing matches' do
+          get "/search/#{facet_config.facet_resource}/search", params: { query: 'test', q: 'zzzz no match' }
+
+          expect(Nokogiri::HTML.fragment(response.body).css('li').map(&:text))
+            .to eq([no_match_messages.fetch(facet_config.form_field)])
         end
       end
     end
@@ -74,6 +90,25 @@ RSpec.describe 'Search facets', :solr do
       get search_search_genre_facets_path, params: { query: 'test', q: 's', genres_exclude: ['Maps'],
                                                      genres_operator: 'and' }
       expect(suggestion_counts).to eq('Books' => 2, 'Maps' => 2)
+    end
+  end
+
+  describe 'more facet search matches than are shown' do
+    def suggestion_items
+      Nokogiri::HTML.fragment(response.body).css('li')
+    end
+
+    it 'shows 25 suggestions, then says matches are cut off only when there are more than 25' do
+      create(:solr_item, genres: (1..25).map { |number| format('Genre %02d', number) })
+      get search_search_genre_facets_path, params: { query: 'test', q: 'Genre' }
+      expect(suggestion_items.size).to eq(25)
+      expect(response.body).not_to include('Showing the first')
+
+      create(:solr_item, genres: ['Genre 26'])
+      get search_search_genre_facets_path, params: { query: 'test', q: 'Genre' }
+      expect(suggestion_items.size).to eq(26)
+      expect(suggestion_items.css('[role="option"]').size).to eq(25)
+      expect(suggestion_items.last.text).to eq('Showing the first 25 matches.')
     end
   end
 
