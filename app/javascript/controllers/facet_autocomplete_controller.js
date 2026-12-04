@@ -32,14 +32,14 @@ export default class extends Autocomplete {
     })
   }
 
+  // The base controller opens the list even when no suggestions came back.
   replaceResults (html) {
     super.replaceResults(html)
+    if (this.options.length === 0) {
+      this.close()
+      return
+    }
     this.announceCount(this.options.length)
-  }
-
-  hideAndRemoveOptions () {
-    super.hideAndRemoveOptions()
-    this.announceCount(0)
   }
 
   open () {
@@ -47,9 +47,11 @@ export default class extends Autocomplete {
     this.moveExpandedToInput()
   }
 
+  // Also clears the status, so it doesn't keep a count for a closed list.
   close () {
     super.close()
     this.moveExpandedToInput()
+    this.announceCount(0)
   }
 
   moveExpandedToInput () {
@@ -65,7 +67,7 @@ export default class extends Autocomplete {
     this.statusTarget.textContent = ''
     if (count === 0) return
 
-    const message = count === 1 ? this.oneSuggestionValue : this.suggestionsValue.replace('%{count}', count)
+    const message = count === 1 ? this.oneSuggestionValue : this.suggestionsValue.replace('%{count}', count.toLocaleString())
     this.announceTimeout = setTimeout(() => { this.statusTarget.textContent = message }, ANNOUNCE_DELAY)
   }
 }

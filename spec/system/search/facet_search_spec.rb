@@ -59,6 +59,7 @@ RSpec.describe 'Facet search', :solr do
     fill_in('Search tag', with: 'nothing matches')
     expect(page).to have_no_css('.list-group-item[role="option"]')
     expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '')
+    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: false))
   end
 
   context 'when a suggested value is already checked in the facet' do

@@ -33,7 +33,8 @@ RSpec.describe Search::FacetSearchComponent, type: :component do
     expect(page).to have_css('[role="status"][data-facet-autocomplete-target="status"]', exact_text: '')
     controller_element = page.find('[data-controller~="facet-autocomplete"]')
     expect(controller_element['data-facet-autocomplete-one-suggestion-value']).to eq('1 suggestion')
-    expect(controller_element['data-facet-autocomplete-suggestions-value']).to end_with('{count} suggestions')
+    expect(controller_element['data-facet-autocomplete-suggestions-value'])
+      .to eq('%{count} suggestions') # rubocop:disable Style/FormatStringToken
   end
 
   context 'when the search is advanced' do
