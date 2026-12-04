@@ -70,6 +70,7 @@ Rails.application.routes.draw do
     resource :workflow_grid, only: %i[show], controller: 'workflow_grid' do
       concerns :search_endpoints
       post 'reset'
+      get 'bulk_actions_menu'
     end
   end
 

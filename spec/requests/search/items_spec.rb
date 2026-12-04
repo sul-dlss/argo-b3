@@ -16,9 +16,25 @@ RSpec.describe 'Item search', :solr do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('turbo-frame id="items-search"')
-      expect(heading_outline(response.body).drop_while { |level, _| level != 2 }.first(2))
-        .to match [[2, 'Item, collection, and APO results (1 found)'],
-                   [3, a_string_starting_with('1. Test map of the coast')]]
+      # The bulk actions menu's section headings (h3) come between the results heading and the first result.
+      outline = heading_outline(response.body).drop_while { |level, _| level != 2 }
+      expect(outline.first).to eq [2, 'Item, collection, and APO results (1 found)']
+      expect(outline).to include [3, 'Perform actions'], [3, a_string_starting_with('1. Test map of the coast')]
+    end
+
+    it 'renders the bulk actions menu for the search' do
+      get search_items_path, params: { query: 'test', page: 1 }, headers: { 'Turbo-Frame' => 'items-search' }
+
+      rendered_page = Capybara.string(response.body)
+      expect(rendered_page.all('nav button').map { |button| button.text.squish })
+        .to eq(['Bulk actions', 'Sort by Relevance'])
+      expect(rendered_page).to have_link('Reindex', href: '/bulk_actions/reindex/new?search%5Bquery%5D=test')
+    end
+
+    it 'does not render the bulk actions menu when the search has no results' do
+      get search_items_path, params: { query: 'nothing matches' }, headers: { 'Turbo-Frame' => 'items-search' }
+
+      expect(Capybara.string(response.body)).to have_no_button('Bulk actions')
     end
 
     it 'records the last search' do
@@ -39,6 +55,7 @@ RSpec.describe 'Item search', :solr do
 
       expect(response).to have_http_status(:ok)
       expect(user.reload.last_search).to be_nil
+      expect(Capybara.string(response.body)).to have_no_button('Bulk actions')
     end
   end
 

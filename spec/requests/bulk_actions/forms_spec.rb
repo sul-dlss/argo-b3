@@ -60,6 +60,43 @@ RSpec.describe 'Bulk action forms' do
     end
   end
 
+  describe 'a search from a search results page', :solr do
+    let(:user) { create(:user, :admin) }
+    let(:druid) { 'druid:bc123df4567' }
+
+    before do
+      create(:solr_item, druid:, title: 'Map of the coast')
+      create(:solr_item, druid: 'druid:fg456hj7890', title: 'Book of tides')
+      # A later search in another tab, which the form does not use.
+      create(:last_search, user:, search_form_attributes: ResultsSearchForm.new(query: 'tides').attributes)
+    end
+
+    it 'renders the form with the search, rather than the last search, selected' do
+      get new_bulk_actions_reindex_path, params: { search: { query: 'coast' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(rendered_page).to have_field('From last search', checked: true)
+      expect(rendered_page).to have_css('p', text: '1 items for: "coast", including bc123df4567')
+      expect(rendered_page).to have_css('input[type="hidden"][name="search[query]"][value="coast"]', visible: :hidden)
+    end
+
+    it 'runs the bulk action on the search, rather than the last search' do
+      post bulk_actions_reindex_path, params: { bulk_actions_basic: { source: 'results', description: 'Reindex coast' },
+                                                search: { query: 'coast' } }
+
+      expect(response).to redirect_to(bulk_actions_path)
+      expect(BulkActions::ReindexJob).to have_been_enqueued.with(bulk_action: BulkAction.last, druids: [druid])
+    end
+
+    it 'runs the bulk action on the last search without a search' do
+      post bulk_actions_reindex_path,
+           params: { bulk_actions_basic: { source: 'results', description: 'Reindex tides' } }
+
+      expect(BulkActions::ReindexJob)
+        .to have_been_enqueued.with(bulk_action: BulkAction.last, druids: ['druid:fg456hj7890'])
+    end
+  end
+
   describe 'POST create without druids' do
     it 'renders the form with the error and does not create the bulk action' do
       post bulk_actions_reindex_path, params: { bulk_actions_basic: { source: 'druids', druid_list: '' } }

@@ -4,7 +4,7 @@ module BulkActions
   # New and create for the bulk action named by the route's bulk_action_type (see BulkActions).
   class FormsController < ApplicationController
     skip_verify_authorized
-    before_action :set_from_last_search
+    before_action :set_source_search
     before_action :set_example_druids
     before_action :set_bulk_action_config
     before_action :set_form_options
@@ -12,7 +12,7 @@ module BulkActions
     def new
       authorize_bulk_action!
       @bulk_action_form = form_class.new
-      @bulk_action_form.source = 'results' if @last_search_form.present? && @bulk_action_form.respond_to?(:source=)
+      @bulk_action_form.source = 'results' if @source_search_form.present? && @bulk_action_form.respond_to?(:source=)
       render_form
     end
 
@@ -30,6 +30,21 @@ module BulkActions
     end
 
     private
+
+    # Sets @source_search_form, the search that "From last search" runs on, with its @total_results.
+    # A search page's "Bulk actions" menu gives its search, without its page, in the search param, which the form
+    # carries (@carry_search) so that submitting runs on it even if the user has since searched in another tab.
+    # Otherwise (e.g., the header's menu) it is the user's last search, which records the page it was on.
+    def set_source_search
+      if params[:search].present?
+        @source_search_form = ResultsSearchForm.new(**ResultsSearchForm.params_from(params[:search]))
+        @total_results = Searchers::ItemCount.call(search_form: @source_search_form, user_scope: current_user_scope)
+        @carry_search = true
+      else
+        set_from_last_search
+        @source_search_form = @last_search_form&.without(:page)
+      end
+    end
 
     # Subclasses may override to set instance variables (e.g., select options) needed to render the form.
     def set_form_options; end
@@ -67,16 +82,15 @@ module BulkActions
       if @bulk_action_form.source == 'druids'
         DruidSupport.parse_list(@bulk_action_form.druid_list)
       else
-        Searchers::DruidList.call(search_form: @last_search_form.without(:page),
-                                  user_scope: current_user_scope)
+        Searchers::DruidList.call(search_form: @source_search_form, user_scope: current_user_scope)
       end
     end
 
     def set_example_druids
-      return if @last_search_form.blank?
+      return if @source_search_form.blank?
 
-      @example_druids = Searchers::DruidList.call(search_form: @last_search_form.without(:page),
-                                                  user_scope: current_user_scope, limit: 6)
+      @example_druids = Searchers::DruidList.call(search_form: @source_search_form, user_scope: current_user_scope,
+                                                  limit: 6)
     end
 
     def create_bulk_action

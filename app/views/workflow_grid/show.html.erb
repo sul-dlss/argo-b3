@@ -13,7 +13,12 @@
 
   <%= render Search::LayoutComponent.new do |layout| %>
     <%= layout.with_main_content do %>
-      <%= render Search::ViewToggleComponent.new(search_form: @search_form) %>
+      <div class="d-flex align-items-start">
+        <%= render Search::ViewToggleComponent.new(search_form: @search_form) %>
+        <%= turbo_frame_tag Search::BulkActionsMenuComponent::WORKFLOW_GRID_FRAME_ID,
+                            src: bulk_actions_menu_workflow_grid_path(@search_form.attributes),
+                            class: 'ms-auto', data: { search_morph_keep: true } %>
+      </div>
 
       <%= render WorkflowGrid::WorkflowTablesComponent.new(templates: @templates, search_form: @search_form, workflow_process_counts: @workflow_process_counts) %>
 

@@ -1,15 +1,23 @@
-<li class="nav-item dropdown mega-menu">
-  <button
-    type="button"
-    class="nav-link logout-dropdown dropdown-toggle"
-    data-bs-toggle="dropdown"
-    data-bs-display="static"
-    aria-expanded="false"><%= text %></button>
-  <div class="dropdown-menu mega-menu-panel">
+<%= tag.public_send(nav? ? :li : :div, class: class_names('dropdown mega-menu', 'nav-item' => nav?)) do %>
+  <% if nav? %>
+    <button
+      type="button"
+      class="nav-link logout-dropdown dropdown-toggle"
+      data-bs-toggle="dropdown"
+      data-bs-display="static"
+      aria-expanded="false"><%= text %></button>
+  <% else %>
+    <%= render SdrViewComponents::Elements::ButtonComponent.new(label: text,
+                                                                variant: :'outline-primary',
+                                                                classes: 'dropdown-toggle',
+                                                                data: { 'bs-toggle': 'dropdown' },
+                                                                aria: { expanded: false }) %>
+  <% end %>
+  <%= tag.div class: class_names('dropdown-menu mega-menu-panel', 'dropdown-menu-end mega-menu-button-panel' => !nav?) do %>
     <div class="row row-cols-1 row-cols-md-3 gy-3 gx-0 gx-md-3">
       <% sections.each do |section| %>
         <%= section %>
       <% end %>
     </div>
-  </div>
-</li>
+  <% end %>
+<% end %>
