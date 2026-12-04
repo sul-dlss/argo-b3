@@ -24,7 +24,7 @@ module Search
     def call
       facet_configs.each_with_object({}) do |facet_config, facet_hash|
         if facet_config.dynamic_facet.present?
-          facet_hash.merge!(Search::DynamicFacetBuilder.call(**facet_config.to_h.slice(:form_field, :dynamic_facet)))
+          facet_hash.merge!(dynamic_facet_json_for(facet_config))
         else
           facet_hash[facet_config.facet_field] = facet_json_for(facet_config)
           facet_hash.merge!(Search::SelectedFacetValuesBuilder.call(facet_config:, search_form:))
@@ -35,6 +35,10 @@ module Search
     private
 
     attr_reader :facet_configs, :search_form
+
+    def dynamic_facet_json_for(facet_config)
+      Search::DynamicFacetBuilder.call(**facet_config.to_h.slice(:form_field, :dynamic_facet, :exclude_form_field))
+    end
 
     def facet_json_for(facet_config)
       Search::FacetBuilder.call(field: facet_config.facet_field, tag: facet_config.field,

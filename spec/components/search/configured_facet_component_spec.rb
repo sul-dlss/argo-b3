@@ -41,7 +41,7 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
 
   context 'with a dynamic facet with a date range' do
     let(:facet_config) { Search::Facets::REGISTERED_DATE }
-    let(:facet_counts) { instance_double(SearchResults::DynamicFacetCounts, any?: true) }
+    let(:facet_counts) { [facet_count] }
     let(:facet_count) { SearchResults::FacetCount.new(value: 'today', count: 5) }
 
     it 'renders a dynamic facet with date range inputs' do
@@ -54,13 +54,14 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
 
   context 'with a dynamic facet without a date range' do
     let(:facet_config) { Search::Facets::IDENTIFIERS }
-    let(:facet_counts) { instance_double(SearchResults::DynamicFacetCounts, any?: true) }
+    let(:facet_counts) { [facet_count] }
     let(:facet_count) { SearchResults::FacetCount.new(value: 'has_doi', count: 5) }
 
-    it 'renders a dynamic facet without date range inputs' do
+    it 'renders a dynamic facet with exclude links and without date range inputs' do
       render_inline(component)
 
       expect(page).to have_link('Has DOI')
+      expect(page).to have_link('Exclude Has DOI', href: '/search?identifiers_exclude%5B%5D=has_doi')
       expect(page).to have_no_field('From (YYYY-MM-DD)')
     end
   end

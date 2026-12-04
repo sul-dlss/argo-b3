@@ -48,6 +48,17 @@ RSpec.describe Search::Serializer do
     end
   end
 
+  context 'with selected and excluded identifiers' do
+    let(:search_form) do
+      ResultsSearchForm.new(identifiers: ['has_orcids'], identifiers_exclude: %w[has_doi has_barcode])
+    end
+
+    it 'returns the selected identifiers and the excluded identifiers joined with OR' do
+      expect(serialized_query)
+        .to eq('Identifier: "Has contributor ORCIDs" AND Identifier: NOT ("Has DOI" OR "Has barcode")')
+    end
+  end
+
   context 'with a year range' do
     let(:search_form) { ResultsSearchForm.new(dates: ['2001'], dates_from: '2000', dates_to: '2020') }
 

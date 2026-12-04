@@ -35,17 +35,28 @@ module Search
     end
 
     def facet_parts
-      [].tap do |parts|
-        Search::Facets::ALL.each do |facet_config|
-          if facet_config.dynamic_facet.present?
-            parts << dynamic_facet_part_for(facet_config:)
-          else
-            parts << facet_part_for(facet_config:)
-            parts << facet_part_for(facet_config:, exclude: true) if facet_config.exclude_form_field.present?
-            parts << year_range_part_for(facet_config:) if facet_config.year_range
-          end
+      Search::Facets::ALL.flat_map do |facet_config|
+        if facet_config.dynamic_facet.present?
+          dynamic_facet_parts_for(facet_config:)
+        else
+          value_facet_parts_for(facet_config:)
         end
       end.compact
+    end
+
+    # @return [Array<String, nil>] the parts for the selected values (and date range) and the excluded values
+    def dynamic_facet_parts_for(facet_config:)
+      [dynamic_facet_part_for(facet_config:)].tap do |parts|
+        parts << dynamic_facet_exclude_part_for(facet_config:) if facet_config.exclude_form_field.present?
+      end
+    end
+
+    # @return [Array<String, nil>] the parts for the selected, excluded, and year range values
+    def value_facet_parts_for(facet_config:)
+      [facet_part_for(facet_config:)].tap do |parts|
+        parts << facet_part_for(facet_config:, exclude: true) if facet_config.exclude_form_field.present?
+        parts << year_range_part_for(facet_config:) if facet_config.year_range
+      end
     end
 
     def facet_part_for(facet_config:, exclude: false)
@@ -68,6 +79,14 @@ module Search
       values = form_values.map { |value| quote(facet_value_label(value)) }
       values << combine_dates(date_from_value:, date_to_value:) if [date_from_value, date_to_value].any?(&:present?)
       combine_label_and_values(facet_config:, values:)
+    end
+
+    def dynamic_facet_exclude_part_for(facet_config:)
+      form_values = search_form.public_send(facet_config.exclude_form_field)
+      return if form_values.blank?
+
+      values = form_values.map { |value| quote(facet_value_label(value)) }
+      combine_label_and_values(facet_config:, values:, exclude: true)
     end
 
     def year_range_part_for(facet_config:)

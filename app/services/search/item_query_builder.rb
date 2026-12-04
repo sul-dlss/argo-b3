@@ -43,6 +43,7 @@ module Search
         Search::Facets::ALL.each do |facet_config|
           if facet_config.dynamic_facet.present?
             queries << dynamic_facet_filter_query(facet_config:)
+            queries << dynamic_facet_exclude_query(facet_config:) if facet_config.exclude_form_field.present?
           else
             queries.concat(value_facet_filter_queries(facet_config:))
           end
@@ -122,6 +123,20 @@ module Search
       return if query_parts.empty?
 
       query_parts.compact.join(' AND ')
+    end
+
+    # Construct a filter query removing objects that match any excluded value of the dynamic facet.
+    # Tagged with the form field so that the facet's counts ignore it (see DynamicFacetBuilder),
+    # as for the exclusion filters of value facets.
+    # @param facet_config [Search::Facets::Config]
+    def dynamic_facet_exclude_query(facet_config:)
+      queries = search_form.send(facet_config.exclude_form_field).filter_map do |value|
+        query = facet_config.dynamic_facet[value.to_sym]
+        "(#{query})" if query
+      end
+      return if queries.empty?
+
+      "{!tag=#{facet_config.form_field}}-(#{queries.join(' OR ')})"
     end
 
     def date_range_query_part(facet_config:)

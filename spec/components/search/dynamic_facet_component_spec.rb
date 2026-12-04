@@ -7,13 +7,9 @@ RSpec.describe Search::DynamicFacetComponent, type: :component do
     described_class.new(facet_counts:, search_form:, form_field: :released_to_earthworks)
   end
   let(:search_form) { ResultsSearchForm.new(released_to_earthworks: ['today'], page: 2) }
-  let(:facet_counts) { instance_double(SearchResults::DynamicFacetCounts) }
-
-  before do
-    allow(facet_counts).to receive(:each)
-      .and_yield(SearchResults::FacetCount.new(value: 'today', count: 5))
-      .and_yield(SearchResults::FacetCount.new(value: 'last_7_days', count: 10))
-    allow(facet_counts).to receive(:any?).and_return(true)
+  let(:facet_counts) do
+    [SearchResults::FacetCount.new(value: 'today', count: 5),
+     SearchResults::FacetCount.new(value: 'last_7_days', count: 10)]
   end
 
   it 'renders the facet' do
@@ -32,9 +28,7 @@ RSpec.describe Search::DynamicFacetComponent, type: :component do
   end
 
   context 'when there are no facet counts' do
-    before do
-      allow(facet_counts).to receive(:any?).and_return(false)
-    end
+    let(:facet_counts) { [] }
 
     it 'does not render the component' do
       expect(component.render?).to be false
@@ -90,6 +84,83 @@ RSpec.describe Search::DynamicFacetComponent, type: :component do
           expect(page).to have_field('From (YYYY-MM-DD)')
           expect(page).to have_field('To (YYYY-MM-DD)')
         end
+      end
+    end
+  end
+
+  context 'when the facet supports exclude' do
+    let(:component) do
+      described_class.new(facet_counts:, search_form:, form_field: :identifiers,
+                          exclude_form_field: :identifiers_exclude)
+    end
+    let(:search_form) { ResultsSearchForm.new(identifiers: ['has_orcids'], identifiers_exclude: ['has_doi']) }
+    let(:facet_counts) do
+      [SearchResults::FacetCount.new(value: 'has_orcids', count: 3),
+       SearchResults::FacetCount.new(value: 'has_doi', count: 2),
+       SearchResults::FacetCount.new(value: 'has_barcode', count: 4)]
+    end
+
+    it 'renders exclude links for values that are neither selected nor excluded, and marks excluded values' do
+      render_inline(component)
+
+      expect(page).to have_css('section[aria-label="Identifier"]')
+
+      barcode_item = page.find('li', text: 'Has barcode')
+      expect(barcode_item).to have_link('Exclude Has barcode',
+                                        href: '/search?identifiers%5B%5D=has_orcids&identifiers_exclude%5B%5D=has_doi&identifiers_exclude%5B%5D=has_barcode') # rubocop:disable Layout/LineLength
+
+      doi_item = page.find('li', text: 'Has DOI')
+      expect(doi_item).to have_css('del', text: 'Has DOI')
+      expect(doi_item).to have_text('excluded')
+      expect(doi_item).to have_link('Remove exclude Has DOI', href: '/search?identifiers%5B%5D=has_orcids')
+
+      orcids_item = page.find('li', text: 'Has contributor ORCIDs')
+      expect(orcids_item).to have_link('Remove Has contributor ORCIDs',
+                                       href: '/search?identifiers_exclude%5B%5D=has_doi')
+      expect(orcids_item).to have_no_link('Exclude Has contributor ORCIDs')
+    end
+  end
+
+  context 'when a value has no objects' do
+    let(:component) do
+      described_class.new(facet_counts:, search_form:, form_field: :identifiers,
+                          exclude_form_field: :identifiers_exclude)
+    end
+    let(:search_form) { ResultsSearchForm.new(identifiers: ['has_orcids'], identifiers_exclude: ['has_doi']) }
+    let(:facet_counts) do
+      [SearchResults::FacetCount.new(value: 'has_orcids', count: 0),
+       SearchResults::FacetCount.new(value: 'has_doi', count: 0),
+       SearchResults::FacetCount.new(value: 'has_barcode', count: 0)]
+    end
+
+    it 'hides the value unless it is selected or excluded' do
+      render_inline(component)
+
+      expect(page).to have_css('li', text: 'Has contributor ORCIDs')
+      expect(page).to have_css('li', text: 'Has DOI')
+      expect(page).to have_no_css('li', text: 'Has barcode')
+    end
+
+    context 'when no value is selected or excluded' do
+      let(:search_form) { ResultsSearchForm.new }
+
+      it 'does not render the component' do
+        expect(component.render?).to be false
+      end
+    end
+
+    context 'when the facet has a date range' do
+      let(:component) do
+        described_class.new(facet_counts:, search_form:, form_field: :registered_date,
+                            date_from_form_field: :registered_date_from, date_to_form_field: :registered_date_to)
+      end
+      let(:search_form) { ResultsSearchForm.new }
+      let(:facet_counts) { [SearchResults::FacetCount.new(value: 'today', count: 0)] }
+
+      it 'lists the value' do
+        render_inline(component)
+
+        expect(page).to have_css('li', text: 'Today')
       end
     end
   end

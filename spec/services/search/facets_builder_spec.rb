@@ -53,6 +53,15 @@ RSpec.describe Search::FacetsBuilder do
                 })
   end
 
+  context 'with a dynamic facet that supports exclude' do
+    let(:facet_configs) { [Search::Facets::IDENTIFIERS] }
+
+    it 'ignores the tagged exclusion filter in the counts' do
+      expect(facet_json['identifiers-has_doi'])
+        .to match({ type: 'query', q: '+doi_ssimdv:*', domain: { excludeTags: ['identifiers'] } })
+    end
+  end
+
   context 'with languages combined with And' do
     let(:search_form) { ResultsSearchForm.new(languages: %w[English Spanish], languages_operator: 'and') }
     let(:facet_configs) { [Search::Facets::LANGUAGES] }

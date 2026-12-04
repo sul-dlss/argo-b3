@@ -252,6 +252,7 @@ module Search
     IDENTIFIERS = Config.with_defaults(
       form_field: :identifiers,
       loading: :secondary,
+      exclude_form_field: :identifiers_exclude,
       dynamic_facet: {
         has_orcids: "+#{Search::Fields::ORCIDS}:*",
         has_doi: "+#{Search::Fields::DOI}:*",

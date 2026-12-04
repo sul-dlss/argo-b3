@@ -1,10 +1,11 @@
 <%= render Search::FacetSectionComponent.new(label:, show: show?) do %>
   <ul class="facet-values list-unstyled">
-    <% facet_counts.each do |facet_count| %>
+    <% visible_facet_counts.each do |facet_count| %>
       <li>
         <%= render Search::FacetValueComponent.new(count: facet_count.count,
                                                    search_form:,
                                                    form_field:,
+                                                   exclude_form_field:,
                                                    value: facet_count.value,
                                                    label: helpers.facet_value_label(facet_count.value),
                                                    data: { turbo_frame: '_top' }) %>
@@ -12,7 +13,7 @@
     <% end %>
   </ul>
 
-  <% if date_from_form_field || date_to_form_field %>
+  <% if date_range? %>
     <%= helpers.form_with model: search_form, scope: '', url: url_for(search_form.cleared), method: :get, class: 'facet-values mt-3' do |form| %>
       <%= render Search::FormHiddenFieldsComponent.new(form_builder: form, search_form:,
                                                        form_fields: [form_field, date_from_form_field, date_to_form_field]) %>

@@ -34,4 +34,20 @@ RSpec.describe Search::DynamicFacetBuilder do
                       }
                     })
   end
+
+  context 'when the facet supports exclude' do
+    it 'ignores the exclusion filter in the counts' do
+      expect(described_class.call(
+               form_field: :identifiers,
+               dynamic_facet: { has_doi: '+doi_ssimdv:*' },
+               exclude_form_field: :identifiers_exclude
+             )).to eq({
+                        'identifiers-has_doi' => {
+                          q: '+doi_ssimdv:*',
+                          type: 'query',
+                          domain: { excludeTags: ['identifiers'] }
+                        }
+                      })
+    end
+  end
 end
