@@ -24,6 +24,8 @@
     <div data-toggle-target="section" data-toggle-section="with-embargo">
       <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: 'Embargo release date', hidden_label: true,
                                                                  classes: 'my-fieldset') do %>
+        <%# Design standard deviation: SRC-2. Not Elements::Forms::DateFieldComponent, since the format is help text
+            (FORM-5) rather than in the label, and the date is validated on save rather than by the browser. %>
         <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:,
                                                                     field_name: :embargo_release_date,
                                                                     label_text: t('edit.items.fields.embargo_release_date.label'),

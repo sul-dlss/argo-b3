@@ -15,12 +15,26 @@ module EmbargoFormConcern
   # Remembers the value as typed, since the attribute's type loosely parses (e.g., 2026/03/01) or drops
   # (e.g., 2026-02-30) a value that is not a YYYY-MM-DD date.
   def embargo_release_date=(value)
+    value = value.strip if value.is_a?(String)
     @embargo_release_date_typed = value.is_a?(String) ? value : nil
     super
   end
 
   # @return [String, nil] the embargo release date as typed, when it was typed (not, e.g., read from the object)
   attr_reader :embargo_release_date_typed
+
+  # The embargo release date as it would be typed, so that assigning it again (e.g., when the form is serialized for
+  # a job) validates and casts as the typed value did.
+  # @return [String, nil]
+  def embargo_release_date_as_typed
+    embargo_release_date_typed.presence || embargo_release_date_iso8601
+  end
+
+  # The UTC date is the date entered, whether it was saved as midnight Pacific or (by older tools) midnight UTC.
+  # @return [String, nil] the embargo release date as YYYY-MM-DD
+  def embargo_release_date_iso8601
+    embargo_release_date.utc.to_date.iso8601 if embargo_release_date
+  end
 
   private
 

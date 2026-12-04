@@ -41,14 +41,12 @@ module Edit
       group if @apo_defaults
     end
 
-    # The date as typed when it is invalid, so that it can be corrected; otherwise the date as YYYY-MM-DD. The UTC
-    # date is the date entered, whether it was saved as midnight Pacific or (by older tools) midnight UTC.
+    # The date as typed when it is invalid, so that it can be corrected; otherwise the date as YYYY-MM-DD.
     # @return [String, nil]
     def embargo_release_date_value
       return form.object.embargo_release_date_typed if form.object.errors.include?(:embargo_release_date)
 
-      release_date = form.object.embargo_release_date
-      release_date.utc.to_date.iso8601 if release_date
+      form.object.embargo_release_date_iso8601
     end
   end
 end
