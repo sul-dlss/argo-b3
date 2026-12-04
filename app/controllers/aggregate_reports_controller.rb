@@ -8,7 +8,7 @@ class AggregateReportsController < ApplicationController
   # Reports don't require authorization; they cover only the objects the user can read.
   skip_verify_authorized
 
-  before_action :set_from_last_search_cookie, only: %i[show create]
+  before_action :set_from_last_search, only: %i[show create]
   before_action :set_aggregate_report_form, only: %i[show create]
 
   def show

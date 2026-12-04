@@ -31,8 +31,8 @@ RSpec.describe 'Aggregate reports' do
 
     context 'with a last search' do
       before do
-        cookies[:last_search] = signed_last_search_cookie(search_form: ResultsSearchForm.new(query: 'cats'),
-                                                          total_results: 3)
+        create(:last_search, user:, search_form_attributes: ResultsSearchForm.new(query: 'cats').attributes,
+                             total_results: 3)
         allow(Search::SolrService).to receive(:post)
           .and_return('response' => { 'docs' => [{ 'id' => 'druid:bc123df4567' }] })
       end
@@ -93,7 +93,7 @@ RSpec.describe 'Aggregate reports' do
 
     context 'with a last search' do
       before do
-        cookies[:last_search] = signed_last_search_cookie(search_form: ResultsSearchForm.new(query: 'cats', page: 2))
+        create(:last_search, user:, search_form_attributes: ResultsSearchForm.new(query: 'cats', page: 2).attributes)
       end
 
       it 'redirects to a report of the last search' do
