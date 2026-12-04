@@ -273,10 +273,10 @@ RSpec.describe Search::ItemQueryBuilder do
         ResultsSearchForm.new(earliest_accessioned_date_from: '2023-01-01', earliest_accessioned_date_to: '2023-12-31')
       end
 
-      it 'builds the correct filter query for earliest accessioned date' do
+      it 'builds a filter query for whole Pacific days, both included' do
         result = described_class.call(search_form:, user_scope:)
         expect(Array(result[:fq]))
-          .to include("#{Search::Fields::EARLIEST_ACCESSIONED_DATE}:[2023-01-01T00:00:00Z TO 2023-12-31T23:59:59Z]")
+          .to include("#{Search::Fields::EARLIEST_ACCESSIONED_DATE}:[2023-01-01T08:00:00Z TO 2024-01-01T08:00:00Z}")
       end
     end
 
@@ -286,7 +286,7 @@ RSpec.describe Search::ItemQueryBuilder do
       it 'builds the correct filter query for earliest accessioned date' do
         result = described_class.call(search_form:, user_scope:)
         expect(Array(result[:fq]))
-          .to include("#{Search::Fields::EARLIEST_ACCESSIONED_DATE}:[2023-01-01T00:00:00Z TO *]")
+          .to include("#{Search::Fields::EARLIEST_ACCESSIONED_DATE}:[2023-01-01T08:00:00Z TO *]")
       end
     end
 
@@ -296,8 +296,18 @@ RSpec.describe Search::ItemQueryBuilder do
       it 'builds the correct filter query for earliest accessioned date' do
         result = described_class.call(search_form:, user_scope:)
         expect(Array(result[:fq]))
-          .to include("#{Search::Fields::EARLIEST_ACCESSIONED_DATE}:[* TO 2023-12-31T23:59:59Z]")
+          .to include("#{Search::Fields::EARLIEST_ACCESSIONED_DATE}:[* TO 2024-01-01T08:00:00Z}")
       end
+    end
+  end
+
+  context 'with a date range during daylight saving time (dynamic facet)' do
+    let(:search_form) { ResultsSearchForm.new(registered_date_from: '2026-07-01', registered_date_to: '2026-07-01') }
+
+    it 'builds a filter query for the Pacific day' do
+      result = described_class.call(search_form:, user_scope:)
+      expect(Array(result[:fq]))
+        .to include("#{Search::Fields::REGISTERED_DATE}:[2026-07-01T07:00:00Z TO 2026-07-02T07:00:00Z}")
     end
   end
 

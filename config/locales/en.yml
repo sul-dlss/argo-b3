@@ -682,6 +682,11 @@ en:
             missing_title: "Title value not found."
             no_rows: "Description row not found."
             refreshed: "A spreadsheet cannot be uploaded while Refresh on deposit is checked."
+        embargo_release_date:
+          label: "When will this embargo end?"
+          help_text: "YYYY-MM-DD"
+          validations:
+            format: "must be a date in YYYY-MM-DD format"
         file_choice:
           label: 'Select how to upload files'
           upload:

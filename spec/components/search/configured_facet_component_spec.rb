@@ -48,7 +48,7 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
       render_inline(component)
 
       expect(page).to have_link('Today')
-      expect(page).to have_field('From', type: 'date')
+      expect(page).to have_field('From (YYYY-MM-DD)', type: 'text')
     end
   end
 
@@ -61,7 +61,7 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
       render_inline(component)
 
       expect(page).to have_link('Has DOI')
-      expect(page).to have_no_field('From')
+      expect(page).to have_no_field('From (YYYY-MM-DD)')
     end
   end
 

@@ -26,12 +26,13 @@
                                                                  classes: 'my-fieldset') do %>
         <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:,
                                                                     field_name: :embargo_release_date,
-                                                                    label_text: 'When will this embargo end?',
+                                                                    label_text: t('edit.items.fields.embargo_release_date.label'),
                                                                     label_classes: 'fw-bold',
                                                                     label_mark_required: true,
+                                                                    help_text: t('edit.items.fields.embargo_release_date.help_text'),
                                                                     container_classes: 'my-field',
-                                                                    input_type: 'date',
-                                                                    input_value: embargo_release_date_value) %>
+                                                                    input_value: embargo_release_date_value,
+                                                                    input_autocomplete: 'off') %>
       <% end %>
 
       <%# The object's access applies during the embargo; the embargo's access replaces it when the embargo is released. %>

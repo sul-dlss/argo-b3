@@ -817,6 +817,27 @@ RSpec.describe 'Create an item' do
       expect(Sdr::Repository).not_to have_received(:register)
       expect(Sdr::Repository).not_to have_received(:accession)
     end
+
+    it 'requires the embargo release date to be a date in YYYY-MM-DD format' do
+      visit new_item_path
+
+      fill_in 'Source ID', with: 'new:source-id'
+
+      find_by_id('description-tab').click
+      fill_in 'Title', with: 'The Title'
+
+      find_by_id('rights-tab').click
+      choose 'With embargo', allow_label_click: true
+      fill_in 'When will this embargo end?', with: '2040-02-30'
+
+      find_by_id('deposit-tab').click
+      click_button('Register only')
+
+      expect(page).to have_invalid_feedback('When will this embargo end?', 'must be a date in YYYY-MM-DD format')
+      expect(page).to have_field('When will this embargo end?', with: '2040-02-30', visible: :all)
+
+      expect(Sdr::Repository).not_to have_received(:register)
+    end
   end
 
   context 'when retrieving the title for a FOLIO Instance HRID' do

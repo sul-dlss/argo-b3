@@ -17,7 +17,9 @@ RSpec.describe Edit::AccessAndEmbargoComponent, type: :component do
   it 'renders the embargo release date field' do
     render_inline(component)
 
-    expect(page).to have_field('When will this embargo end?', type: 'date', name: 'item[embargo_release_date]')
+    field = page.find_field('When will this embargo end?', type: 'text', name: 'item[embargo_release_date]')
+    expect(page).to have_css("##{field['aria-describedby']}", text: 'YYYY-MM-DD')
+    expect(field[:pattern]).to be_nil
   end
 
   context 'with an embargo release date' do
@@ -26,7 +28,17 @@ RSpec.describe Edit::AccessAndEmbargoComponent, type: :component do
     it 'renders the release date as a date' do
       render_inline(component)
 
-      expect(page).to have_field('When will this embargo end?', type: 'date', with: '2027-03-15')
+      expect(page).to have_field('When will this embargo end?', type: 'text', with: '2027-03-15')
+    end
+  end
+
+  context 'with an embargo release date that is not a date in YYYY-MM-DD format' do
+    let(:new_item_form) { NewItemForm.new(with_embargo: true, embargo_release_date: '2027/03/15').tap(&:validate) }
+
+    it 'renders the date as typed' do
+      render_inline(component)
+
+      expect(page).to have_field('When will this embargo end?', with: '2027/03/15')
     end
   end
 
@@ -36,7 +48,7 @@ RSpec.describe Edit::AccessAndEmbargoComponent, type: :component do
     it 'renders the date that was entered' do
       render_inline(component)
 
-      expect(page).to have_field('When will this embargo end?', type: 'date', with: '2027-03-15')
+      expect(page).to have_field('When will this embargo end?', type: 'text', with: '2027-03-15')
     end
   end
 

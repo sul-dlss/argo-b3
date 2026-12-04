@@ -129,9 +129,24 @@ module Search
       date_to = search_form.send(facet_config.date_to_form_field) if facet_config.date_to_form_field
       return if date_from.blank? && date_to.blank?
 
-      from_part = date_from.present? ? date_from.strftime('%Y-%m-%dT00:00:00Z') : '*'
-      to_part = date_to.present? ? date_to.strftime('%Y-%m-%dT23:59:59Z') : '*'
-      "#{facet_config.field}:[#{from_part} TO #{to_part}]"
+      "#{facet_config.field}:#{pacific_days_range(date_from:, date_to:)}"
+    end
+
+    # Whole Pacific days, both included: from midnight Pacific on date_from up to (but not including) midnight Pacific
+    # on the day after date_to, as for the presets (which round in Pacific time).
+    # @param date_from [Date, nil] nil for no lower bound
+    # @param date_to [Date, nil] nil for no upper bound
+    # @return [String] a Solr range
+    def pacific_days_range(date_from:, date_to:)
+      from_part = date_from.present? ? solr_time(date_from) : '*'
+      to_part = date_to.present? ? "#{solr_time(date_to.next_day)}}" : '*]'
+      "[#{from_part} TO #{to_part}"
+    end
+
+    # @param date [Date]
+    # @return [String] midnight Pacific on the date, as a Solr UTC time
+    def solr_time(date)
+      date.in_time_zone(Constants::TIME_ZONE).utc.iso8601
     end
 
     # Filter query for the Year facet's year range.
