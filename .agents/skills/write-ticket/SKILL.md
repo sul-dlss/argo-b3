@@ -6,67 +6,65 @@ disable-model-invocation: true
 
 # Write Ticket
 
-The user is a product owner or designer with one ticket-sized idea: a feature, a change, or a bug from the user's point of view. Your job is to reach a shared understanding of **what** should happen and **why**, then write it down as a single ticket a developer can pick up without coming back with questions about behaviour. The idea may be new, or an existing ticket the user wants rewritten.
+The user is a product owner or designer with one ticket-sized idea (a feature, change, or bug from the user's point of view), or an existing ticket to rewrite. Reach a shared understanding of **what** should happen and **why**, then write one ticket a developer can build without coming back with questions about behaviour. The user knows the domain; you know the code. Use the code to make questions concrete, but talk about behaviour, not implementation.
 
-The user knows the domain and the users; you know the codebase. Use the code to make your questions concrete (what the page does today, which roles can see it, what labels it uses), but talk about behaviour, not implementation.
+## 0. Prerequisites
 
-## 0. Check prerequisites
+- If `mattpocock-skills:grilling` isn't available, stop and tell the user to run `/plugin install mattpocock-skills@mattpocock`, restart, and rerun.
+- Run `gh auth status`. Without a working `gh`, read issues from their public GitHub page and deliver only Markdown.
 
-- If `mattpocock-skills:grilling` isn't among your available skills, stop. Tell the user to run `/plugin install mattpocock-skills@mattpocock`, restart Claude Code, and run this skill again.
-- Run `gh auth status`. If `gh` is missing or not logged in, carry on without it: read referenced issues from their public page on GitHub, and in step 6 offer only Markdown to paste.
+## 1. Starting point
 
-## 1. Gather the starting point
+Work from the description, any referenced issue (`gh issue view <n> --comments`; later comments override the body), and screenshots (note what each shows). When rewriting, note what the ticket already settles, what's vague, and where comments contradict it; view its images or ask what they show. For a screen reader bug, ask for each item in "What a report needs" in `.claude/skills/screen-reader-bug/SKILL.md`.
 
-Work from what the user gave you: their description, any issue they reference (with `gh`, read it using `gh issue view <number> --comments`), and any screenshots. A screenshot may show the current UI, a mockup, or a bug; read it, and note what each one shows, since it will be placed in the ticket later.
+## 2. Current behaviour
 
-**A screen reader bug** (e.g., VoiceOver says something wrong): read "What a report needs" in `.claude/skills/screen-reader-bug/SKILL.md`, and ask for each item the user hasn't given.
+Read `GLOSSARY.md` and the area's `README.md` sections, then have a sub-agent report, in user terms: the pages and forms involved, what they show, who can use them, what happens on save, and **similar features** with their patterns (where they live, labels, controls, how they confirm success and report errors, what a screen reader hears, who can use them).
 
-**Rewriting an existing ticket**: read the issue and all its comments. Note what it already settles, what is vague or missing, and where the comments change or contradict the body. Images already in the issue are GitHub attachment URLs; try to view them, and if you can't, ask the user what each shows.
+When behaviour depends on another SDR service or gem, read the local checkout named in `AGENTS.md` References, or `bundle show <gem>`; otherwise tell the user you're fetching it and shallow-clone it from `github.com/sul-dlss` into `${TMPDIR:-/tmp/}write-ticket-sources/<repo>` (reuse earlier clones; for a gem, the tag in `Gemfile.lock`). Never ask the user a fact the code can answer; what you can't confirm goes under Assumptions to confirm.
 
-## 2. Learn the current behaviour
+## 3. Scope
 
-Before asking anything, find out how the area works today. Read `GLOSSARY.md` and the `README.md` sections for the area, then dispatch a sub-agent to explore the relevant code and report back in user-facing terms: which pages and forms are involved, what they show, who can use them (the policies), what happens on save, and what the related features do. Ask it for behaviour, not file listings.
-
-Also have it find **similar features** elsewhere in the app: features that solve a comparable problem the new one should feel like (e.g., another bulk action, another edit form, another facet, another way of choosing a collection). For each, ask for the established pattern a user would notice: where it lives and how it's reached, its labels and wording, its controls, how it confirms success and reports errors, what a screen reader user hears that isn't on screen, and who can use it.
-
-This is what lets you ask 'the release form currently offers "Follow collection settings", "Release", and "Do not release"; should the new option sit beside those?' instead of 'what does the form look like?'. Facts about the system are yours to find; never ask the user something the code can answer.
-
-Most user-visible behaviour is in this repo. When a question depends on another SDR service or gem (what DSA does on deposit or rejects on save, how a shared SDR View Components component behaves, how legacy Argo did it), read the local checkout named in `AGENTS.md` References if it exists; for a gem, try `bundle show <gem>`. Otherwise, explain to the user that you're fetching that repo's source to check, and shallow-clone it from `github.com/sul-dlss` into `${TMPDIR:-/tmp/}write-ticket-sources/<repo>`, reusing an earlier clone if there is one; for a gem, clone the tag matching its version in `Gemfile.lock`. If you still can't confirm the behaviour, don't guess and don't ask the user about another service's internals: list it under Assumptions to confirm in the ticket.
-
-## 3. Check the scope
-
-Assume the idea is one ticket. If it actually holds several independent topics (they could ship separately, or serve different users), say so, name each topic, and recommend splitting. Let the user choose: pick one topic to continue with now, or keep it as one ticket. Don't split on your own.
+If the idea holds independent topics that could ship separately, name them and recommend splitting; let the user choose.
 
 ## 4. Grill
 
-Invoke the `mattpocock-skills:grilling` skill and run its interview with this focus:
+Run `mattpocock-skills:grilling`, focused on:
 
-- **Ask about** who the user is and what they are trying to accomplish; where in the app this happens and how they get there; what they see and do, step by step; labels and wording; empty, error, and edge cases; permissions (who can and can't); what happens to existing objects and data; what is explicitly not included; how someone would check it works.
-- **Ask about the unseen**: go through each element of the idea and its design for what assistive technology needs that the design doesn't show, using the cases in `DESIGN_STANDARDS.md` "Accessibility": the name of each icon-only control, the alt text of each meaningful image, the words announced when something changes without a page load (an error, a status update, a row added or removed), where focus lands afterwards, a text equivalent wherever color or position alone carries meaning, and the keyboard way to do anything done by dragging or hovering. Propose wording that follows the similar features and let the user confirm it. Settle the words and the focus destinations; the developer chooses the markup.
-- **Don't ask about** classes, tables, jobs, gems, or how to build it. If a question only matters for implementation, leave it to the developer. If the code shows a behavioural consequence the user may not have thought of (e.g., the change also affects bulk actions, or admins already bypass this rule), raise that as a behaviour question.
-- **Push for consistency** with the similar features from step 2. Where a decision has an established pattern, name the feature it comes from and recommend following it ("Other bulk actions show a confirmation with the number of objects affected; should this one too?"). If the user wants to depart from the pattern, ask why. A good reason belongs in the ticket; otherwise follow the pattern. If similar features disagree with each other, point out the inconsistency and ask which one to follow.
-- **When rewriting**, start from the existing ticket: don't re-ask what it already settles clearly. Confirm a decision only if the code or the comments call it into question. Spend the rounds on its gaps, ambiguities and contradictions.
-- Use the GLOSSARY vocabulary in your questions and recommendations, and correct gently when the user's term is ambiguous (e.g., "workflow step" is a **Process**).
+- who the user is and their goal; where this happens and how they get there; what they see and do; labels and wording; empty, error, and edge cases; permissions; existing objects and data; what's excluded; how to check it works.
+- **The unseen** (`DESIGN_STANDARDS.md` "Accessibility"): names of icon-only controls, alt text, words announced on changes without a page load, where focus lands, text equivalents for color or position, keyboard alternatives to drag or hover. Propose wording and let the user confirm it.
+- **Consistency**: name the similar feature and recommend its pattern; ask why when the user departs from it; point out where similar features disagree.
+- **Not** classes, tables, jobs, or how to build it. Raise behavioural consequences the code shows (e.g., it also affects bulk actions).
+- When rewriting, don't re-ask what the ticket settles; spend the rounds on its gaps.
+- Use GLOSSARY terms, and correct ambiguous ones gently.
 
-The grilling ends when the user confirms you share an understanding, as the `grilling` skill describes.
+## 5. Check for holes
 
-## 5. Draft the ticket
+When the user confirms shared understanding, review the decisions before drafting. Check the code for each, including other SDR repos:
 
-Write the ticket in this shape:
+- **Downstream**: what each service, workflow, or viewer that acts on the newly allowed (or newly blocked) state does with it (e.g., assembly, OCR, GIS workflows, PURL, the embed viewer). Does it produce the result the user expects?
+- **Siblings**: other rules, messages, or counts covering the same thing (e.g., resource-level vs item-level checks, every variant of a message), and other content types, pages, or flows sharing the rule (manage files, other deposit paths, Multi-Item Deposit steps, bulk actions). Do they now disagree?
+- **States**: dark objects, first vs later versions, existing objects and data, results already recorded, legacy objects.
+- **Later changes**: does the outcome flip, or go stale, when something else changes afterwards (another resource removed, a file republished or renamed)?
+- **Heuristics**: anything the decision identifies by label, name, order, or a flag; how it misidentifies.
+- **New or complex patterns**: a rule unlike its siblings, a new concept or message style, a cross-repo dependency or deploy order. Is there a simpler rule, or an existing pattern that fits?
+
+Present the holes as one grilling round, most serious first, each with a recommended fix. Make facts you can't confirm into Assumptions to confirm. Repeat until no new holes appear.
+
+## 6. Draft
 
 ```markdown
 # <Title: the change, in the user's terms>
 
 ## What to build
 
-<The end-to-end behaviour from the user's point of view: who, where, what they do, what happens. One to two sentences or a few bullets. Additional optional sentences: why implement this (only if discussed in the grilling session as context for the decisions made) and what feature(s) it works like.>
+<Who, where, what they do, what happens, in one to two sentences or a few bullets. Why, if it shaped the decisions. The feature(s) it works like.>
 
 [Screenshot: <what it shows>]
 
 ## Acceptance criteria
 
 - [ ] <One observable, checkable behaviour per line>
-- [ ] ...
 
 ## Out of scope
 
@@ -74,35 +72,19 @@ Write the ticket in this shape:
 
 ## Assumptions to confirm
 
-- <Behaviour outside argo-b3 that couldn't be checked, for the developer to confirm>
+- <Behaviour outside argo-b3 that couldn't be checked>
 ```
 
-- Keep it very concise: a developer should be able to read it in a minute or two. Every decision from the grilling should be covered, but only state what a developer could otherwise get wrong. Leave out behaviour that stays as it is today, and anything already implied by "works like <feature>". Don't record the discussion or the alternatives you rejected.
-- One short line per criterion. Merge criteria that say the same thing, and drop any that just restate What to build.
-- Write criteria someone can verify by using the app: "A user who can't edit the object doesn't see the button", not "add a policy check".
-- Write each unseen detail as its own criterion beside the behaviour it belongs to, quoting the exact words: 'Removing a file announces "<filename> removed" and moves focus to the next file'. A design can't carry these, so a developer would otherwise guess them.
-- When the user chose to follow an existing feature, name it in What to build by its name in the app (e.g., "works like the Manage release form"), so the developer knows what to match. Record a deliberate departure, with its reason.
-- No file paths, class names, or code: they go stale and pre-empt the developer's design.
-- For a screen reader bug, What to build quotes the words announced and the words expected, and names the screen reader, the browser, and their versions.
-- Put each `[Screenshot: ...]` placeholder where that image helps most, usually under What to build or beside the criterion it illustrates.
-- Omit Out of scope if nothing was excluded, and Assumptions to confirm if everything was checked.
-- When rewriting, keep the existing image Markdown (the attachment URLs still work after an edit), placed where each image helps most. When you show the draft, list anything from the original you dropped, so nothing disappears without the user agreeing.
+- Cover every decision, but state only what a developer could get wrong: leave out unchanged behaviour, anything implied by "works like <feature>", and the discussion.
+- Write criteria someone can check by using the app, one short line each; quote exact wording, including announcements and focus destinations.
+- Name followed features by their names in the app; record a deliberate departure with its reason.
+- No file paths, class names, or code.
+- For a screen reader bug, quote the words announced and expected, and name the screen reader, the browser, and their versions.
+- Place each `[Screenshot: ...]` where it helps most; when rewriting, keep existing image Markdown.
+- Omit empty sections.
 
-## 6. Edit the ticket
-Before showing the draft, reread it and aggressively cut unnecessary words. Cut anything that a developer wouldn't miss, and cut any acceptance criteria that:
-- are covered by "works like <feature>"
-- are not required in order to implement the feature
-
-Show the draft to the user. Also show criteria and points that were removed in this step. Revise until the user approves it.
+Reread and cut aggressively. Show the draft, then what you cut, and, when rewriting, anything dropped from the original. Revise until the user approves.
 
 ## 7. Deliver
-Ask the user which they want:
 
-- **Create the GitHub issue**: run `gh issue create --title "<title>" --body-file <file>` in the current repo, and share the URL. If there are screenshot placeholders, tell the user that GitHub only accepts images through its web UI, so they need to edit the issue there and drag each image onto its placeholder.
-- **Markdown to paste**: print the final ticket in a single code block, so they can paste it into GitHub's New Issue page and drop the screenshots in there.
-
-When rewriting, offer **Update the existing issue** in place of creating one: run `gh issue edit <number> --title "<title>" --body-file <file>` and share the URL. GitHub keeps the issue's edit history, so the original body can still be seen. With Markdown to paste, the user pastes it in by editing the issue.
-
-Without a working `gh` (step 0), skip the question and give the Markdown. Mention that installing `gh` (`brew install gh`) and logging in (`gh auth login`, in a separate terminal) would let the skill create the issue directly next time.
-
-If the user does not answer the question before moving on to another topic, assume that they have already copied the Markdown.
+Ask whether to **create the issue** (`gh issue create --title ... --body-file ...`; when rewriting, `gh issue edit <n>`), then share the URL and, if there are screenshot placeholders, say images must be dropped in through GitHub's web UI. The other choice is **Markdown to paste**, in one code block. Without `gh`, give the Markdown and mention `brew install gh` and `gh auth login`. If the user moves on without answering, assume they copied the Markdown.
