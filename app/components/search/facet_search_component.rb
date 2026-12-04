@@ -22,7 +22,12 @@ module Search
     end
 
     def data
-      { controller: 'facet-autocomplete form-submit', facet_autocomplete_url_value: path }
+      {
+        controller: 'facet-autocomplete form-submit',
+        facet_autocomplete_url_value: path,
+        facet_autocomplete_one_suggestion_value: I18n.t('search.facet_search.one_suggestion'),
+        facet_autocomplete_suggestions_value: I18n.t('search.facet_search.suggestions')
+      }
     end
 
     def classes
@@ -36,6 +41,18 @@ module Search
 
     def id
       "#{form_field}-facet-search"
+    end
+
+    def results_id
+      "#{id}-results"
+    end
+
+    def status_id
+      "#{results_id}-status"
+    end
+
+    def description_id
+      "#{id}-description"
     end
 
     def path

@@ -33,10 +33,18 @@ module Search
       facet_config.exclude_form_field.present? && search_form.selected?(key: facet_config.exclude_form_field, value:)
     end
 
+    # Every suggestion is named "<label>, <count> results", followed by its marker if it has one.
     def option_aria
-      return {} unless marker
+      name = [label, result_count, marker].compact.join(', ')
+      return { label: name } unless marker
 
-      { disabled: true, label: "#{label}, #{helpers.number_with_delimiter(count)} results, #{marker}" }
+      { disabled: true, label: name }
+    end
+
+    private
+
+    def result_count
+      I18n.t('search.facet_search.result_count', count:, formatted_count: helpers.number_with_delimiter(count))
     end
   end
 end

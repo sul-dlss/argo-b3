@@ -32,13 +32,43 @@ RSpec.describe 'Facet search', :solr do
     expect(page).to have_current_filter('Tag', 'Tag 2 : Tag 2a')
   end
 
+  it 'tells screen readers what the box does, how many suggestions there are, and each one\'s count' do
+    visit search_path(query: 'test')
+    expect(page).to have_result_count(2)
+
+    find_facet_section('Tag').click
+    expect(accessibility_node('#tags-facet-search'))
+      .to include(role: 'combobox', name: 'Search tag', description: 'Choosing a suggestion updates the results.',
+                  properties: include(expanded: false))
+
+    fill_in('Search tag', with: 'Tag')
+    expect(page).to have_css('.list-group-item[role="option"]', count: 3)
+    expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '3 suggestions')
+    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: true))
+    expect(accessibility_node('#tags-facet-search-results'))
+      .to include(role: 'listbox', child_roles: %w[option option option])
+    expect(accessibility_node('.list-group-item[data-autocomplete-value="Tag 1"]'))
+      .to include(role: 'option', name: 'Tag 1, 2 results')
+    expect(accessibility_node('.list-group-item[data-autocomplete-value="Tag 2"]'))
+      .to include(role: 'option', name: 'Tag 2, 1 result')
+
+    fill_in('Search tag', with: 'Tag 2 :')
+    expect(page).to have_css('.list-group-item[role="option"]', count: 1)
+    expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '1 suggestion')
+
+    fill_in('Search tag', with: 'nothing matches')
+    expect(page).to have_no_css('.list-group-item[role="option"]')
+    expect(page).to have_css('#tags-facet-search-results-status', visible: :all, exact_text: '')
+    expect(accessibility_node('#tags-facet-search')).to include(properties: include(expanded: false))
+  end
+
   context 'when a suggested value is already checked in the facet' do
     it 'marks the suggestion, which the arrow keys reach but click and Enter do not pick' do
       visit search_path(query: 'test', tags: ['Tag 1'])
       expect(page).to have_result_count(2)
 
       fill_in('Search tag', with: 'Tag')
-      selected_value = find_field('Search tag').ancestor('[role="combobox"]')
+      selected_value = find_field('Search tag').ancestor('[data-controller~="facet-autocomplete"]')
                                                .find('[data-facet-autocomplete-target="hidden"]', visible: :hidden)
 
       expect(page).to have_css('.list-group-item[role="option"]', count: 3)
