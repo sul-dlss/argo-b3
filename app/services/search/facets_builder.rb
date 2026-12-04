@@ -37,7 +37,8 @@ module Search
     attr_reader :facet_configs, :search_form
 
     def dynamic_facet_json_for(facet_config)
-      Search::DynamicFacetBuilder.call(**facet_config.to_h.slice(:form_field, :dynamic_facet, :exclude_form_field))
+      excluded_values = facet_config.exclude_form_field ? search_form.public_send(facet_config.exclude_form_field) : []
+      Search::DynamicFacetBuilder.call(**facet_config.to_h.slice(:form_field, :dynamic_facet), excluded_values:)
     end
 
     def facet_json_for(facet_config)

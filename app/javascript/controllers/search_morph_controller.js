@@ -112,7 +112,8 @@ export default class extends Controller {
   }
 
   // Focuses the element that had focus if the morph kept it (or, if marked to refocus, its replacement), else the
-  // facet's toggle (e.g., the facet collapsed, or a checked value is on a later page of values).
+  // facet's toggle (e.g., the facet collapsed, or a checked value is on a later page of values), else a nearby
+  // facet's toggle (the facet is gone, e.g., none of its values are in the new results).
   restoreFocus (keptElement) {
     if (this.keptFocus?.keptElement !== keptElement) return
 
@@ -123,8 +124,23 @@ export default class extends Controller {
 
     const target = [element, this.replacement(element, keptElement)]
       .find((candidate) => candidate?.isConnected && candidate.checkVisibility()) ||
-      keptElement.querySelector('.accordion-button')
-    target?.focus()
+      keptElement.querySelector('.accordion-button') || this.nearbyFacetToggle(keptElement)
+    if (!target) return
+
+    // A facet still loading is inert, so it gets focus once its new content is in (see restoreFocus).
+    const loadingFacet = target.closest('[data-search-morph-keep][inert]')
+    if (loadingFacet) {
+      this.keptFocus = { element: target, keptElement: loadingFacet }
+    } else {
+      target.focus()
+    }
+  }
+
+  // The toggle of the next facet in the sidebar, or else of the previous one.
+  nearbyFacetToggle (keptElement) {
+    const toggles = [...(keptElement.closest('.facets')?.querySelectorAll('.accordion-button') || [])]
+    const follows = (toggle) => keptElement.compareDocumentPosition(toggle) & window.Node.DOCUMENT_POSITION_FOLLOWING
+    return toggles.find(follows) || toggles.findLast((toggle) => !follows(toggle))
   }
 
   replacement (element, keptElement) {

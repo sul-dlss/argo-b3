@@ -41,6 +41,8 @@ FactoryBot.define do
       first_shelved_image { nil }
       source_id { nil }
       identifiers { [] }
+      dois { [] }
+      barcodes { [] }
       status { nil }
       workflow_errors { [] }
       last_workflow_error_date { nil }
@@ -96,6 +98,8 @@ FactoryBot.define do
         Search::Fields::PURL => "https://purl.stanford.edu/#{DruidSupport.bare_druid_from(druid)}",
         Search::Fields::FIRST_SHELVED_IMAGE => first_shelved_image,
         Search::Fields::IDENTIFIERS => identifiers,
+        Search::Fields::DOI => dois,
+        Search::Fields::BARCODES => barcodes,
         Search::Fields::STATUS => status,
         Search::Fields::WORKFLOW_ERRORS => workflow_errors,
         Search::Fields::LAST_WORKFLOW_ERROR_DATE => last_workflow_error_date&.utc&.iso8601,
