@@ -190,12 +190,20 @@ RSpec.describe 'Items' do
           .to eq(['Description', 'APO, collection, rights', 'Deposit'])
         expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
         expect(page).to have_no_text('Item details')
-        expect(page.find('#description-pane').first('input:not([type="hidden"])')[:name]).to eq('item[source_id]')
+        expect(page.find_by_id('description-pane').first('input:not([type="hidden"])')[:name]).to eq('item[source_id]')
       end
 
       context 'with the tab param of the removed Item details tab' do
         it 'opens on the Description tab' do
           get "/items/#{druid}/edit?tab=details"
+
+          expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
+        end
+      end
+
+      context 'with a tab param that is not a string' do
+        it 'opens on the Description tab' do
+          get "/items/#{druid}/edit?tab[]=rights"
 
           expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
         end
