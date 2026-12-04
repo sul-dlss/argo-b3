@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe BulkActions::SelectSourceComponent, type: :component do
+RSpec.describe Elements::Forms::SelectSourceComponent, type: :component do
   let(:component) { described_class.new(form:, search_form:, total_results:, example_druids:) }
 
   let(:form) { ActionView::Helpers::FormBuilder.new(nil, bulk_action_form, vc_test_view_context, {}) }

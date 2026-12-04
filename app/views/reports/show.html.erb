@@ -2,7 +2,7 @@
 
 <%= render Layout::ContainerComponent.new(heading: t('reports.title'), data: { controller: 'report', report_preview_url_value: preview_report_path }) do %>
   <%= form_with model: @report_form, url: download_report_path do |form| %>
-    <%= render BulkActions::SelectSourceComponent.new(
+    <%= render Elements::Forms::SelectSourceComponent.new(
           form:, search_form: @source_search_form, total_results: @total_results, example_druids: @example_druids,
           label: 'Select source of items for report',
           radio_action: 'report#update',
