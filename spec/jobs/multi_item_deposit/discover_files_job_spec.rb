@@ -100,9 +100,10 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
   end
 
   context 'when the folder cannot be read' do
-    before { File.chmod(0o000, folder_path) }
-
-    after { File.chmod(0o755, folder_path) }
+    before do
+      allow(File).to receive(:readable?).and_call_original
+      allow(File).to receive(:readable?).with(folder_path).and_return(false)
+    end
 
     it 'records an error and does not create a Content' do
       perform
