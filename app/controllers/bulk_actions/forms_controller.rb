@@ -32,18 +32,19 @@ module BulkActions
     private
 
     # Sets @source_search_form, the search that "From last search" runs on, with its @total_results.
-    # A search page's "Bulk actions" menu gives its search, without its page, in the search param, which the form
-    # carries (@carry_search) so that submitting runs on it even if the user has since searched in another tab.
-    # Otherwise (e.g., the header's menu) it is the user's last search, which records the page it was on.
+    # The form carries the search in hidden fields (the search param), so that submitting runs on the search the form
+    # showed, even if the user has since searched again in another tab. The search param is given by a search page's
+    # "Bulk actions" menu (its search, without its page) and by the form when submitted. Otherwise (e.g., opening the
+    # form from the header's menu) it is the user's last search, which records the page it was on.
     def set_source_search
-      if params[:search].present?
-        @source_search_form = ResultsSearchForm.new(**ResultsSearchForm.params_from(params[:search]))
-        @total_results = Searchers::ItemCount.call(search_form: @source_search_form, user_scope: current_user_scope)
-        @carry_search = true
-      else
-        set_from_last_search
-        @source_search_form = @last_search_form&.without(:page)
-      end
+      @source_search_form = if params[:search].present?
+                              ResultsSearchForm.new(**ResultsSearchForm.params_from(params[:search]))
+                            else
+                              current_user.last_search&.to_search_form&.without(:page)
+                            end
+      return if @source_search_form.blank?
+
+      @total_results = Searchers::ItemCount.call(search_form: @source_search_form, user_scope: current_user_scope)
     end
 
     # Subclasses may override to set instance variables (e.g., select options) needed to render the form.

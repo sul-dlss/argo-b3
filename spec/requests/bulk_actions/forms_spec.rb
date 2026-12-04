@@ -88,7 +88,25 @@ RSpec.describe 'Bulk action forms' do
       expect(BulkActions::ReindexJob).to have_been_enqueued.with(bulk_action: BulkAction.last, druids: [druid])
     end
 
-    it 'runs the bulk action on the last search without a search' do
+    it 'renders the form with the last search, carried by the form, without a search' do
+      get new_bulk_actions_reindex_path
+
+      expect(rendered_page).to have_field('From last search', checked: true)
+      expect(rendered_page).to have_css('p', text: '1 items for: "tides", including fg456hj7890')
+      expect(rendered_page).to have_css('input[type="hidden"][name="search[query]"][value="tides"]', visible: :hidden)
+    end
+
+    it 'runs the bulk action on the last search the form showed, even after a later search' do
+      # The form showed the last search, "tides"; then the user searched for "coast" in another tab.
+      user.last_search.update!(search_form_attributes: ResultsSearchForm.new(query: 'coast').attributes)
+      post bulk_actions_reindex_path, params: { bulk_actions_basic: { source: 'results', description: 'Reindex tides' },
+                                                search: { query: 'tides' } }
+
+      expect(BulkActions::ReindexJob)
+        .to have_been_enqueued.with(bulk_action: BulkAction.last, druids: ['druid:fg456hj7890'])
+    end
+
+    it 'runs the bulk action on the last search when submitted without a search' do
       post bulk_actions_reindex_path,
            params: { bulk_actions_basic: { source: 'results', description: 'Reindex tides' } }
 
