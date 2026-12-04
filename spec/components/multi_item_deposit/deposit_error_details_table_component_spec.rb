@@ -25,11 +25,18 @@ RSpec.describe MultiItemDeposit::DepositErrorDetailsTableComponent, type: :compo
       expect(table.all('th').map { |header| header.text.strip }).to eq(%w[Druid Error])
 
       rows = table.all('tbody tr')
-      expect(rows.map { |row| row.first('td').text.strip }).to eq(%w[bc123df4567 cd234fg5678])
+      expect(rows.map { |row| row.first('td').text.squish })
+        .to eq(['bc123df4567 (opens in new tab)', 'cd234fg5678 (opens in new tab)'])
+      expect(rows[0]).to have_link('bc123df4567 (opens in new tab)', href: '/objects/druid:bc123df4567')
+      expect(rows[0]).to have_css('a[target="_blank"][rel="noopener"]')
+      expect(rows[1]).to have_link('cd234fg5678 (opens in new tab)', href: '/objects/druid:cd234fg5678')
 
+      # Errors have an icon and a prefix for screen readers.
+      expect(rows[0]).to have_css('td > span.text-danger i.bi-exclamation-triangle-fill[aria-hidden="true"]')
+      expect(rows[0]).to have_css('td > span.text-danger span.visually-hidden', text: 'Error:')
       expect(rows[0]).to have_css('td > span.text-danger', text: 'Object not found')
-      expect(rows[1]).to have_css('ul li span.text-danger', text: 'Version cannot be opened')
-      expect(rows[1]).to have_css('ul li span.text-danger', text: 'Object is locked')
+      expect(rows[1]).to have_css('ul li > span.text-danger', text: 'Version cannot be opened')
+      expect(rows[1]).to have_css('ul li > span.text-danger', text: 'Object is locked')
     end
   end
 

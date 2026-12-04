@@ -4,16 +4,10 @@
   <% item_deposit_actions_with_deposit_errors.each do |item_deposit_action| %>
     <% component.with_row do |row_component| %>
       <% row_component.with_cell do %>
-        <%= bare_druid(item_deposit_action) %>
+        <%= helpers.link_to_object_in_new_tab(bare_druid(item_deposit_action), item_deposit_action.druid) %>
       <% end %>
       <% row_component.with_cell do %>
-        <%= render SdrViewComponents::Tables::ListCellComponent.new do |list_component| %>
-          <% item_deposit_action.deposit_errors.each do |error| %>
-            <% list_component.with_item do %>
-              <%= tag.span(error, class: 'text-danger') %>
-            <% end %>
-          <% end %>
-        <% end %>
+        <%= render MultiItemDeposit::StatusCellComponent.new(errors: item_deposit_action.deposit_errors, warnings: []) %>
       <% end %>
     <% end %>
   <% end %>

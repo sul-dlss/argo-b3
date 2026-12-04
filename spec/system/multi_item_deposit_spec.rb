@@ -228,8 +228,9 @@ RSpec.describe 'Multi-item deposit' do
     expect(page).to have_css('h2:focus', text: 'Results of checking version status')
     expect(scrolled_to?('h2:focus')).to be true
     error_rows = page.find('table[aria-label="Error details"]').all('tbody tr')
-    expect(error_rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
-      .to eq([['cd234fg5678', 'Object changed since discovery; re-run Discover files']])
+    expect(error_rows.map { |row| row.all('td').map { |cell| cell.text.squish } })
+      .to eq([['cd234fg5678 (opens in new tab)', 'Error: Object changed since discovery; re-run Discover files']])
+    expect(error_rows[0]).to have_link('cd234fg5678 (opens in new tab)', href: '/objects/druid:cd234fg5678')
     expect(page).to have_field('Version description', with: 'Adding files')
     expect(version_service).not_to have_received(:open)
 
