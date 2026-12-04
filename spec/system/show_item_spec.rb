@@ -847,6 +847,7 @@ RSpec.describe 'Show item' do
     end
 
     it 'retries the process and reloads only the workflows' do
+      allow(Settings.reload_intervals).to receive(:cocina_model).and_return(60_000)
       allow(TrackedDeposit).to receive(:process_retried!).and_call_original
       visit "/objects/#{druid}"
       click_button 'Workflows'
