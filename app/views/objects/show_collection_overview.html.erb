@@ -41,10 +41,11 @@
     <%# Shown without a value, so that the pencil can add one. %>
     <% component.with_row(label: 'FOLIO Instance HRID') do |row_component| %>
       <% row_component.with_cell do %>
-        <%= @solr_doc.catalog_record_id %>
+        <% catalog_record_ids = Array(@solr_doc.catalog_record_id).join(', ') %>
+        <%= catalog_record_ids %>
         <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
                                                        label: t('show.overview.edit_description'), tab: :description,
-                                                       classes: @solr_doc.catalog_record_id.present? ? 'ms-2' : nil) %>
+                                                       classes: catalog_record_ids.present? ? 'ms-2' : nil) %>
       <% end %>
     <% end %>
   <% end %>

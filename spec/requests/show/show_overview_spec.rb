@@ -225,7 +225,7 @@ RSpec.describe 'Show overview' do
         table = rendered_page.find('table#identifiers-table')
         expect(table.all('th').map { |header| header.text.strip }).to eq(['Source ID', 'FOLIO Instance HRID'])
         expect(table.find('tr', text: 'Source ID')).to have_text('sulcollection:1234')
-        expect(table.find('tr', text: 'FOLIO Instance HRID')).to have_text('a6525053')
+        expect(table.find('tr', text: 'FOLIO Instance HRID').find('td').text.squish).to eq('a6525053 Edit description')
         expect(rendered_page.find('table#overview-table')).to have_no_text('HRID')
       end
 
