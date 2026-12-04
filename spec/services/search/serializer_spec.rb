@@ -105,13 +105,4 @@ RSpec.describe Search::Serializer do
       expect(serialized_query).to eq('"maps" AND Multi-item deposit: 12 AND Multi-item deposit: 13')
     end
   end
-
-  context 'with a druid list' do
-    let(:search_form) { ResultsSearchForm.new(query: 'maps', druid_list_ids: [druid_list.id.to_s]) }
-    let(:druid_list) { create(:druid_list, druids: %w[druid:bc123df4567 druid:cd234fg5678 druid:df345gh6789]) }
-
-    it 'includes the druid list' do
-      expect(serialized_query).to eq('"maps" AND Druid list of 3 druids')
-    end
-  end
 end

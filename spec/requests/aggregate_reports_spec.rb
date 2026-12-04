@@ -20,8 +20,8 @@ RSpec.describe 'Aggregate reports' do
       expect(page).to have_title('Aggregate report | Argo B3', exact: true)
       expect(page).to have_css('fieldset legend', exact_text: 'Select source of items for report', normalize_ws: true)
       expect(page).to have_field('From last search', type: 'radio', disabled: true)
-      expect(page).to have_field('From druid list', type: 'radio', checked: true)
-      expect(page).to have_field('All objects', type: 'radio', checked: false)
+      expect(page).to have_field('All objects', type: 'radio', checked: true)
+      expect(page).to have_no_field('From druid list')
       expect(page.all('input[type="checkbox"]').map { |checkbox| checkbox.find(:xpath, '..').text.strip })
         .to eq(['APO', 'Collection', 'Status', 'Content type', 'Object type', 'MIME type', 'Rights', 'License',
                 'Release', 'Totals'])
@@ -46,45 +46,32 @@ RSpec.describe 'Aggregate reports' do
       end
     end
 
-    context 'with a report of a druid list', :solr do
-      let(:druid_list) { create(:druid_list, druids: %w[druid:bc123df4567 druid:cd234fg5678]) }
+    context 'with a report of the last search', :solr do
+      let(:search_form) { ResultsSearchForm.new(content_types: ['map']) }
 
       before do
-        create(:solr_item, druid: 'druid:bc123df4567')
-        create(:solr_item, druid: 'druid:cd234fg5678')
-        create(:solr_item, druid: 'druid:df345gh6789')
+        create(:last_search, user:, search_form_attributes: search_form.attributes, total_results: 2)
+        create(:solr_item, druid: 'druid:bc123df4567', content_type: 'map')
+        create(:solr_item, druid: 'druid:cd234fg5678', content_type: 'map')
+        create(:solr_item, druid: 'druid:df345gh6789', content_type: 'book')
       end
 
       it 'renders the report below the form, which keeps its choices' do
-        get aggregate_report_path(aggregate_report: { source: 'druids', sections: %w[apo totals] },
-                                  search: { druid_list_ids: [druid_list.id] })
+        get aggregate_report_path(aggregate_report: { source: 'results', sections: %w[apo totals] },
+                                  search: search_form.attributes)
 
         page = Capybara.string(response.body)
-        expect(page).to have_field('From druid list', type: 'radio', checked: true)
-        expect(page).to have_field('Enter druid list', with: "bc123df4567\ncd234fg5678")
+        expect(page).to have_field('From last search', type: 'radio', checked: true)
         expect(page).to have_field('APO', checked: true)
         expect(page).to have_field('Collection', checked: false)
         expect(page).to have_css('#report h2', text: 'Report for 2 objects')
-        expect(page).to have_css('#report p', text: 'Druid list of 2 druids')
+        expect(page).to have_css('#report p', text: "Last search: #{search_form}")
         expect(page).to have_css('#report h3', count: 2)
       end
     end
   end
 
   describe 'create' do
-    it 'stores a druid list and redirects to a report of it' do
-      post aggregate_report_path, params: { aggregate_report: { source: 'druids', sections: %w[apo totals],
-                                                                druid_list: "bc123df4567\tcd234fg5678" } }
-
-      druid_list = DruidList.sole
-      expect(druid_list.druids).to eq(%w[druid:bc123df4567 druid:cd234fg5678])
-      expect(response).to have_http_status(:see_other)
-      expect(response).to redirect_to(
-        aggregate_report_path(aggregate_report: { source: 'druids', sections: %w[apo totals] },
-                              search: { druid_list_ids: [druid_list.id.to_s] })
-      )
-    end
-
     it 'redirects to a report of all objects' do
       post aggregate_report_path, params: { aggregate_report: { source: 'all', sections: %w[apo] } }
 
@@ -103,18 +90,6 @@ RSpec.describe 'Aggregate reports' do
           aggregate_report_path(aggregate_report: { source: 'results', sections: %w[apo] }, search: { query: 'cats' })
         )
       end
-    end
-
-    it 'shows an error for a druid list of more than 10,000 druids' do
-      druid_list = Array.new(10_001) { |index| format('bc%<num1>03ddf%<num2>04d', num1: index % 1000, num2: index) }
-                        .join(' ')
-      post aggregate_report_path, params: { aggregate_report: { source: 'druids', druid_list:, sections: %w[apo] } }
-
-      expect(response).to have_http_status(:unprocessable_content)
-      page = Capybara.string(response.body)
-      expect(page).to have_css('.invalid-feedback',
-                               text: 'The list has 10,001 druids. Shorten it to 10,000 druids or fewer.')
-      expect(DruidList.count).to eq(0)
     end
 
     it 'shows an error without a section' do

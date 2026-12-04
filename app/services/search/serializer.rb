@@ -14,7 +14,7 @@ module Search
     end
 
     def call
-      (query_parts + multi_item_deposit_parts + druid_list_parts + facet_parts).join(' AND ')
+      (query_parts + multi_item_deposit_parts + facet_parts).join(' AND ')
     end
 
     private
@@ -32,11 +32,6 @@ module Search
 
     def multi_item_deposit_parts
       search_form.multi_item_deposit_action_ids.map { |id| "#{facet_label(:multi_item_deposit_action_ids)}: #{id}" }
-    end
-
-    # Druid list names say what they are, so the field label would repeat it.
-    def druid_list_parts
-      DruidList.find(search_form.druid_list_ids).map(&:name)
     end
 
     def facet_parts

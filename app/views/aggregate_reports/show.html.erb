@@ -1,16 +1,13 @@
 <%= page_title(t('aggregate_reports.title')) %>
 
 <%= render Layout::ContainerComponent.new(heading: t('aggregate_reports.title')) do %>
-  <%# A spinner shows while the report is generated (e.g., while a druid list is stored). %>
+  <%# A spinner shows while the report is generated. %>
   <div class="spinner-on-submit">
     <%= form_with model: @aggregate_report_form, url: aggregate_report_path, id: 'aggregate-report-form', class: 'b3-form',
                   data: { controller: 'aggregate-report', action: 'change->aggregate-report#updateSubmit input->aggregate-report#updateSubmit' } do |form| %>
       <%= render BulkActions::SelectSourceComponent.new(
             form:, search_form: @last_search_form, total_results: @total_results, example_druids: @example_druids,
-            label: 'Select source of items for report',
-            druids_radio_data: { aggregate_report_target: 'druidsRadio' },
-            druid_list_data: { aggregate_report_target: 'druidListInput' },
-            all_objects: true
+            label: 'Select source of items for report', sources: %w[results all]
           ) %>
 
       <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: 'Select sections to include in report', classes: 'my-fieldset') do %>

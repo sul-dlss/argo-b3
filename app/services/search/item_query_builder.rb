@@ -39,7 +39,7 @@ module Search
     end
 
     def filter_queries
-      [multi_item_deposit_filter_query, druid_list_filter_query].tap do |queries|
+      [multi_item_deposit_filter_query].tap do |queries|
         Search::Facets::ALL.each do |facet_config|
           if facet_config.dynamic_facet.present?
             queries << dynamic_facet_filter_query(facet_config:)
@@ -65,16 +65,6 @@ module Search
 
       druids = ItemDepositAction.where(multi_item_deposit_action_id: search_form.multi_item_deposit_action_ids)
                                 .distinct.pluck(:druid)
-      return "-#{ID}:[* TO *]" if druids.empty?
-
-      "{!terms f=#{ID}}#{druids.join(',')}"
-    end
-
-    # The terms parser is not subject to the boolean clause limit, so it handles long druid lists.
-    def druid_list_filter_query
-      return if search_form.druid_list_ids.blank?
-
-      druids = DruidList.where(id: search_form.druid_list_ids).pluck(:druids).flatten.uniq
       return "-#{ID}:[* TO *]" if druids.empty?
 
       "{!terms f=#{ID}}#{druids.join(',')}"

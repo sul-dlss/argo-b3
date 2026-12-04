@@ -6,7 +6,7 @@ module AggregateReports
   class ReportComponent < ApplicationComponent
     # @param sections [Array<AggregateReports::Sections::Config>]
     # @param search_form [ResultsSearchForm] the report's search
-    # @param source [String] the report form's source (results, druids, or all)
+    # @param source [String] the report form's source (results or all)
     # @param object_count [Integer] the number of objects matching the report's search
     def initialize(sections:, search_form:, source:, object_count:)
       @sections = sections
@@ -22,16 +22,8 @@ module AggregateReports
       "Report for #{helpers.number_with_delimiter(@object_count)} #{'object'.pluralize(@object_count)}"
     end
 
-    # A druid list's search describes the list (e.g., "Druid list of 3 druids").
     def source_description
-      case @source
-      when 'results'
-        "Last search: #{search_form}"
-      when 'druids'
-        search_form.to_s
-      else
-        'All objects'
-      end
+      @source == 'results' ? "Last search: #{search_form}" : 'All objects'
     end
 
     def section_path(section)

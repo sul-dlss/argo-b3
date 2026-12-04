@@ -30,18 +30,13 @@ module Search
       form_field == 'query'
     end
 
-    # Multi-Item Deposit and druid list names already say what they are, so the field label would repeat it.
+    # Multi-Item Deposit names already say what they are, so the field label would repeat it.
     def field_label?
-      advanced_query? || (!query? && !stored_list?)
+      advanced_query? || (!query? && !multi_item_deposit?)
     end
 
     def multi_item_deposit?
       form_field == 'multi_item_deposit_action_ids'
-    end
-
-    # A filter by the id of a stored list of objects: a Multi-Item Deposit or a druid list.
-    def stored_list?
-      multi_item_deposit? || form_field == 'druid_list_ids'
     end
 
     private
@@ -66,7 +61,7 @@ module Search
     end
 
     def value_label(value)
-      return stored_list_name(value) if stored_list?
+      return multi_item_deposit_name(value) if multi_item_deposit?
 
       facet_config = Search::Facets.find_config_by_form_field(form_field) ||
                      Search::Facets.find_config_by_exclude_form_field(form_field)
@@ -78,9 +73,8 @@ module Search
       value
     end
 
-    # Multi-Item Deposits and druid lists are selected by id, so show their names instead.
-    def stored_list_name(id)
-      (multi_item_deposit? ? MultiItemDepositAction : DruidList).find(id).name
+    def multi_item_deposit_name(id)
+      MultiItemDepositAction.find(id).name
     end
   end
 end

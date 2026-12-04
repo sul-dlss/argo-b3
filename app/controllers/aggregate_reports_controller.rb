@@ -17,7 +17,6 @@ class AggregateReportsController < ApplicationController
 
     @report_search_form = report_search_form
     @object_count = Searchers::SearchCount.call(search_form: @report_search_form, user_scope: current_user_scope)
-    set_druid_list
   end
 
   def create
@@ -57,15 +56,6 @@ class AggregateReportsController < ApplicationController
   # The search is in its own param, so that its attributes don't collide with the report form's.
   def report_search_form
     ResultsSearchForm.new(ResultsSearchForm.params_from(params.fetch(:search, {})))
-  end
-
-  # The druid list is shown as it was entered, so that the report can be changed and generated again.
-  def set_druid_list
-    return unless @aggregate_report_form.druids_source?
-
-    @druid_list = DruidList.find(@report_search_form.druid_list_ids.first)
-    @aggregate_report_form.druid_list = @druid_list.druids.map { |druid| DruidSupport.bare_druid_from(druid) }
-                                                   .join("\n")
   end
 
   def set_example_druids

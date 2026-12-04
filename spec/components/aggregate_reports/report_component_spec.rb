@@ -24,17 +24,6 @@ RSpec.describe AggregateReports::ReportComponent, type: :component do
     expect(page).to have_css('turbo-frame#aggregate-report-totals', text: 'Loading Totals...')
   end
 
-  context 'with a druid list as the source' do
-    let(:source) { 'druids' }
-    let(:search_form) { ResultsSearchForm.new(druid_list_ids: [create(:druid_list).id.to_s]) }
-
-    it 'describes the druid list' do
-      render_inline(component)
-
-      expect(page).to have_css('p', text: 'Druid list of 2 druids')
-    end
-  end
-
   context 'with all objects as the source' do
     let(:source) { 'all' }
     let(:search_form) { ResultsSearchForm.new }

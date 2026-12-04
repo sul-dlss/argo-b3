@@ -7,10 +7,11 @@ module BulkActions
     # @param radio_action [String, nil] Stimulus action added to both radios after radio#toggle
     # @param druids_radio_data [Hash] extra data attributes for the druid list radio
     # @param druid_list_data [Hash] data attributes for the druid list textarea
-    # @param all_objects [Boolean] whether to offer all objects (that the user can read) as a source
+    # @param sources [Array<String>] the sources offered: results (the last search), druids (a druid list),
+    #   and all (all objects that the user can read)
     def initialize(form:, search_form: nil, total_results: nil, example_druids: [], # rubocop:disable Metrics/ParameterLists
                    label: 'Select source of items for bulk action',
-                   radio_action: nil, druids_radio_data: {}, druid_list_data: {}, all_objects: false)
+                   radio_action: nil, druids_radio_data: {}, druid_list_data: {}, sources: %w[results druids])
       @form = form
       @search_form = search_form
       @total_results = total_results
@@ -19,13 +20,15 @@ module BulkActions
       @radio_action = radio_action
       @druids_radio_data = druids_radio_data
       @druid_list_data = druid_list_data
-      @all_objects = all_objects
+      @sources = sources
       super()
     end
 
     attr_reader :form, :search_form, :total_results, :example_druids, :label, :druids_radio_data, :druid_list_data
 
-    def all_objects? = @all_objects
+    def source?(source)
+      @sources.include?(source)
+    end
 
     def last_search?
       search_form.present?

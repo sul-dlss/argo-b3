@@ -4,30 +4,29 @@ require 'rails_helper'
 
 RSpec.describe 'Aggregate report', :solr do
   before do
-    create(:solr_item, druid: 'druid:bc123df4567', content_type: 'map')
-    create(:solr_item, druid: 'druid:cd234fg5678', content_type: 'book')
-    create(:solr_item, druid: 'druid:df345gh6789', content_type: 'map')
+    create(:solr_item, druid: 'druid:bc123df4567', content_type: 'map', apo_druid: 'druid:hv992ry2431')
+    create(:solr_item, druid: 'druid:cd234fg5678', content_type: 'book', apo_druid: 'druid:hv992ry2431')
+    create(:solr_item, druid: 'druid:df345gh6789', content_type: 'map', apo_druid: 'druid:jw357kx0125')
     sign_in(create(:user, :reader))
   end
 
-  it 'reports on a druid list, linking each value to a search for exactly those objects' do
-    visit aggregate_report_path
+  it 'reports on the last search, linking each value to a search for exactly those objects' do
+    visit search_path(admin_policy_druids: ['druid:hv992ry2431'])
+    expect(page).to have_text('(2 found)')
 
-    # Generating needs a druid list and a section.
-    expect(page).to have_button('Generate report', disabled: true)
-    fill_in 'Enter druid list', with: "bc123df4567\ndruid:cd234fg5678"
+    visit aggregate_report_path
+    expect(page).to have_field('From last search', checked: true)
+
+    # Generating needs a section.
     expect(page).to have_button('Generate report', disabled: true)
     check 'Content type'
     expect(page).to have_button('Generate report', disabled: false)
-    fill_in 'Enter druid list', with: ' '
-    expect(page).to have_button('Generate report', disabled: true)
-    fill_in 'Enter druid list', with: "bc123df4567\ndruid:cd234fg5678"
 
     click_button 'Generate report'
 
     expect(page).to have_css('h2', text: 'Report for 2 objects')
     # The form keeps its choices.
-    expect(page).to have_field('Enter druid list', with: "bc123df4567\ncd234fg5678")
+    expect(page).to have_field('From last search', checked: true)
     expect(page).to have_field('Content type', checked: true)
 
     # The section loads in its own frame.
@@ -36,8 +35,7 @@ RSpec.describe 'Aggregate report', :solr do
       click_link 'map'
     end
 
-    # Of the druid list's objects, only the map; not the map outside the list.
-    expect(page).to have_css('li', text: 'Druid list of 2 druids')
+    # Of the last search's objects, only the map; not the map outside the search.
     expect(page).to have_text('(1 found)')
     expect(page).to have_text('bc123df4567')
     expect(page).to have_no_text('df345gh6789')

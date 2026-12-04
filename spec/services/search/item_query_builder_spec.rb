@@ -64,28 +64,6 @@ RSpec.describe Search::ItemQueryBuilder do
     end
   end
 
-  context 'with druid lists' do
-    let(:search_form) { ResultsSearchForm.new(druid_list_ids: [druid_list.id.to_s, other_druid_list.id.to_s]) }
-    let(:druid_list) { create(:druid_list, druids: %w[druid:bc123df4567 druid:cd234fg5678]) }
-    let(:other_druid_list) { create(:druid_list, druids: %w[druid:cd234fg5678 druid:df345gh6789]) }
-
-    it 'filters by the druids of the lists' do
-      result = described_class.call(search_form:, user_scope:)
-      expect(Array(result[:fq]).first).to start_with('{!terms f=id}')
-      expect(Array(result[:fq]).first.delete_prefix('{!terms f=id}').split(','))
-        .to contain_exactly('druid:bc123df4567', 'druid:cd234fg5678', 'druid:df345gh6789')
-    end
-
-    context 'when the lists do not exist' do
-      let(:search_form) { ResultsSearchForm.new(druid_list_ids: ['0']) }
-
-      it 'filters out all objects' do
-        result = described_class.call(search_form:, user_scope:)
-        expect(Array(result[:fq])).to include('-id:[* TO *]')
-      end
-    end
-  end
-
   context 'with object types (facet filter query)' do
     let(:search_form) { ResultsSearchForm.new(object_types: %w[dro collection]) }
 
