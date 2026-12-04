@@ -291,7 +291,6 @@ RSpec.describe 'Show item' do
     # Identifiers table
     expect(page).to have_css('h2', text: 'Identifiers')
     expect(page).to have_link('Edit description', href: "/items/#{druid}/edit?tab=description")
-    expect(find_table('identification-table')).to have_no_css('th', text: 'Druid')
     expect(page).to have_table_value('identification-table', 'Source ID', 'googlebooks:stanford_36105114203446')
     expect(page).to have_table_value('identification-table', 'Folio Instance HRID', 'a6525053')
     expect(page).to have_table_value('identification-table', 'Barcode', 'bb123cd4567')

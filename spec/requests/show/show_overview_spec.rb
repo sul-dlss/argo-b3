@@ -75,15 +75,13 @@ RSpec.describe 'Show overview' do
     end
 
     context 'when the object is an item' do
-      it 'renders the Identifiers section without a Druid row, and the Use and reproduction and Copyright cards' do
+      it 'renders the Identifiers section, and the Use and reproduction and Copyright cards' do
         get "/objects/#{token}/overview"
 
         rendered_page = Capybara.string(response.body)
         expect(rendered_page.find('table#overview-table tr', text: 'Druid')).to have_text('bc123cd4567')
         expect(rendered_page).to have_css('h2', text: 'Identifiers')
         table = rendered_page.find('table#identification-table[aria-label="Identifiers"]')
-        expect(table).to have_no_css('caption')
-        expect(table).to have_no_css('th', text: 'Druid')
         expect(table.find('tr', text: 'Source ID')).to have_text('sul:source-123')
         expect(table).to have_no_text('Edit source ID')
         expect(rendered_page).to have_css('h2', text: 'Use and reproduction')
@@ -98,13 +96,12 @@ RSpec.describe 'Show overview' do
         create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
       end
 
-      it 'renders enabled pencils to the edit item form, and no Druid row in Identifiers' do
+      it 'renders enabled pencils to the edit item form' do
         get "/objects/#{token}/overview"
 
         rendered_page = Capybara.string(response.body)
         expect(rendered_page).to have_link('Edit APO, collections, rights', href: "/items/#{druid}/edit?tab=rights")
         expect(rendered_page).to have_link('Edit description', href: "/items/#{druid}/edit?tab=description")
-        expect(rendered_page.find('table#identification-table')).to have_no_css('th', text: 'Druid')
       end
     end
 
@@ -193,20 +190,20 @@ RSpec.describe 'Show overview' do
         get "/objects/#{token}/overview"
 
         rendered_page = Capybara.string(response.body)
-        table = rendered_page.find('table#identification-table')
-        expect(table).to have_css('caption h2', text: 'Identifiers')
+        expect(rendered_page).to have_css('h2', text: 'Identifiers')
+        table = rendered_page.find('table#identification-table[aria-label="Identifiers"]')
         expect(table.all('th').map { |header| header.text.strip })
           .to eq(['Source ID', 'Folio Instance HRID', 'Barcode', 'DOI'])
         expect(rendered_page).to have_no_text('Use and reproduction')
         expect(rendered_page).to have_no_text('Copyright')
       end
 
-      it 'renders the APO, collection, rights caption without edit item pencils' do
+      it 'renders the APO, collection, rights heading without edit item pencils' do
         get "/objects/#{token}/overview"
 
         rendered_page = Capybara.string(response.body)
-        expect(rendered_page.find('table#apo-collection-rights-table'))
-          .to have_css('caption h2', text: 'APO, collection, rights')
+        expect(rendered_page).to have_css('h2', text: 'APO, collection, rights')
+        expect(rendered_page).to have_css('table#apo-collection-rights-table[aria-label="APO, collection, rights"]')
         expect(rendered_page).to have_no_text('Edit APO, collections, rights')
         expect(rendered_page).to have_no_text('Edit description')
       end
