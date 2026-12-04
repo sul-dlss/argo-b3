@@ -492,6 +492,10 @@ en:
           label: 'Resource type'
         label:
           label: 'Label'
+        new_files:
+          label: 'Add files to resource'
+          validations:
+            exists: '%{filepath}: A file with this name already exists. Remove it first to replace it.'
       toasts:
         deleted: 'Resource deleted'
         moved: 'Resource moved'

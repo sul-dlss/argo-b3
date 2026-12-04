@@ -64,6 +64,11 @@ turbo-frame[aria-busy="true"] .spinner-on-frame-submit .submit-spinner {
   display: flex !important;
 }
 
+// Edit resource form (Edit::FileSetComponent): the error for the added files has one line per file.
+.file-set-new-files-error {
+  white-space: pre-line;
+}
+
 // Edit resource form (Edit::FileSetComponent): a table with one row of inputs per file.
 // Design standard deviation: LAY-6. Column widths are in ch to fit values (e.g., application/pdf); no utility matches.
 .file-set-edit-table {

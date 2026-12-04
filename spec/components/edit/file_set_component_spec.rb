@@ -47,6 +47,30 @@ RSpec.describe Edit::FileSetComponent, type: :component do
               'Accessible', 'Language', 'Actions'])
   end
 
+  it 'renders a file input for adding several files, after the files table' do
+    render_inline(component)
+
+    expect(page).to have_field('Add files to resource', type: 'file')
+    expect(page).to have_css('form[enctype="multipart/form-data"] input[type="file"][multiple]' \
+                             '[name="content_file_set[new_files][]"]')
+    expect(page).to have_css('[data-controller="content-files"] + .row input[type="file"]')
+  end
+
+  context 'when a new file already exists' do
+    before do
+      content_file_set_form.errors.add(:new_files, :exists, message: "a.txt: Exists.\nb.txt: Exists.")
+    end
+
+    it 'renders the error for the file input' do
+      render_inline(component)
+
+      expect(page).to have_css('.invalid-feedback', text: "a.txt: Exists.\nb.txt: Exists.")
+      expect(page).to have_field('Add files to resource', type: 'file') do |field|
+        field['aria-invalid'] == 'true'
+      end
+    end
+  end
+
   it 'renders a row for each file, with inputs labelled by the filepath' do
     render_inline(component)
 

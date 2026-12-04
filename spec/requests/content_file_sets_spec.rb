@@ -110,6 +110,15 @@ RSpec.describe 'Content file sets' do
 
         expect(content_file.reload).to have_attributes(publish: false, preserve: true, shelve: true)
       end
+
+      it 'edits shelve when re-rendering the edit form' do
+        patch content_content_file_set_path(content_token, content_file_set, counter: 0),
+              params: { content_file_set: { content_files_attributes: { '0' => { id: content_file.id,
+                                                                                 mime_type: ' ' } } } }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include('Shelve')
+      end
     end
 
     context 'when webarchive-binary is selected while managing files' do
@@ -261,6 +270,87 @@ RSpec.describe 'Content file sets' do
         expect(response.body).to include('<turbo-stream action="refresh"')
         expect(response.body).to include('Resource deleted')
         expect(ContentFileSet.exists?(content_file_set.id)).to be false
+      end
+    end
+  end
+
+  describe 'update with files to add' do
+    let(:content_type) { Cocina::Models::ObjectType.book }
+    let(:content_file_set) { create(:content_file_set, content:, file_set_type: 'page', label: 'Page 1') }
+
+    before do
+      create(:content_file, content_file_set:, label: 'page1.tif',
+                            content_file_binary: create(:content_file_binary, content:, filepath: 'page1.tif',
+                                                                              mime_type: 'image/tiff'))
+    end
+
+    def upload(filename, text = 'text')
+      Rack::Test::UploadedFile.new(StringIO.new(text), 'application/octet-stream', original_filename: filename)
+    end
+
+    def add_files(*files, label: 'Page 1')
+      patch content_content_file_set_path(content_token, content_file_set, counter: 0),
+            params: { content_file_set: { label:, new_files: ['', *files] } }
+    end
+
+    it 'adds the files after the existing files, with the attributes that appending gives them' do
+      add_files(upload('page1.txt'), upload('page1.xml', '<alto/>'))
+
+      expect(response).to have_http_status(:redirect)
+      expect(content_file_set.content_files.reload.map(&:filepath)).to eq(%w[page1.tif page1.txt page1.xml])
+      expect(content.content_files.find_by(label: 'page1.xml')).to have_attributes(use: 'transcription')
+      content_file_binary = content.content_file_binaries.find_by(filepath: 'page1.xml')
+      expect(content_file_binary).to have_attributes(file_location: 'attached', size: 7)
+      expect(content_file_binary.file.download).to eq('<alto/>')
+    end
+
+    it 'ignores junk files' do
+      add_files(upload('.DS_Store'), upload('Thumbs.db'), upload('page1.txt'))
+
+      expect(response).to have_http_status(:redirect)
+      expect(content.content_file_binaries.pluck(:filepath)).to contain_exactly('page1.tif', 'page1.txt')
+    end
+
+    it 'keeps the resource when its only file is removed while files are added' do
+      patch content_content_file_set_path(content_token, content_file_set, counter: 0),
+            params: { content_file_set: { new_files: [upload('page2.txt')],
+                                          content_files_attributes: {
+                                            '0' => { id: content_file_set.content_files.first.id, _destroy: 'true' }
+                                          } } }
+
+      expect(response).to have_http_status(:redirect)
+      expect(content_file_set.content_files.reload.map(&:filepath)).to eq(['page2.txt'])
+    end
+
+    context 'when the first file is in a folder' do
+      let(:content_type) { Cocina::Models::ObjectType.object }
+
+      before do
+        content_file_set.content_files.first.content_file_binary.update!(filepath: 'folder1/page1.tif')
+      end
+
+      it 'adds the files to the folder' do
+        add_files(upload('notes.txt'))
+
+        expect(content_file_set.content_files.reload.map(&:filepath)).to eq(%w[folder1/page1.tif folder1/notes.txt])
+      end
+    end
+
+    context 'when a filepath is already used in the item' do
+      before do
+        create(:content_file_binary, content:, filepath: 'page1.txt')
+      end
+
+      it 're-renders the edit form with an error for each file and saves nothing' do
+        add_files(upload('page1.tif'), upload('page1.txt'), upload('page1.xml'), label: 'New label')
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include(
+          "page1.tif: A file with this name already exists. Remove it first to replace it.\n" \
+          'page1.txt: A file with this name already exists. Remove it first to replace it.'
+        )
+        expect(content.content_file_binaries.pluck(:filepath)).to contain_exactly('page1.tif', 'page1.txt')
+        expect(content_file_set.reload.label).to eq('Page 1')
       end
     end
   end

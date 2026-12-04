@@ -3,9 +3,11 @@
 require 'rails_helper'
 
 RSpec.describe ContentFileSetForm do
-  subject(:form) { described_class.from_model(content_file_set) }
+  subject(:form) { described_class.from_model(content_file_set).tap { it.saved_cocina_object = cocina_object } }
 
   let(:content) { create(:content, druid: 'druid:bc123df4567') }
+  let(:cocina_object) { build(:dro_with_metadata, id: content.druid, type: content_type) }
+  let(:content_type) { Cocina::Models::ObjectType.object }
   let(:content_file_set) { create(:content_file_set, content:, label: 'Original label', file_set_type: 'file') }
   let!(:content_file) do
     create(:content_file, content_file_set:, position: 1, use: 'transcription',
@@ -205,7 +207,7 @@ RSpec.describe ContentFileSetForm do
     end
 
     context 'when shelve is separate from publish (webarchive-binary)' do
-      before { form.separate_shelve = true }
+      let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
 
       [
         ['0', '1', { publish: false, shelve: true }],

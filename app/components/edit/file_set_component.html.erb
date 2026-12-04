@@ -46,6 +46,14 @@
         </div>
       </div>
 
+      <div class="row">
+        <%# Each file's error is on its own line (see ContentFileSetForm). %>
+        <%= render SdrViewComponents::Forms::FileComponent.new(form:, field_name: :new_files, container_classes: 'my-field col-lg-7',
+                                                               label_text: t('edit.content_file_sets.fields.new_files.label'),
+                                                               label_classes: 'fw-bold', input_multiple: true,
+                                                               error_classes: 'file-set-new-files-error') %>
+      </div>
+
       <%= render Elements::FormFooterComponent.new(cancel_path: path, classes: 'justify-content-end') do %>
         <%= render SdrViewComponents::Forms::SubmitComponent.new(label: 'Save', data: { disable_actions_target: 'disableable' }) %>
       <% end %>
