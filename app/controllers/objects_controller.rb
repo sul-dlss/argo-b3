@@ -309,11 +309,11 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
                 flash: { danger: t('show.warnings.unsaved_content_changes', manage_files: manage_files_label) }
   end
 
-  # For the Details tab's content type pencil and the manage files button on the Files and Structural metadata tabs.
-  # Agreements show it only in the status box, since they have no item details.
-  # @return [ObjectStatusPresenter, nil] nil unless the object is an item or a virtual object
+  # For the Details tab's content type pencil (items and virtual objects) and Source ID pencil (agreements), and the
+  # manage files button on the Files and Structural metadata tabs.
+  # @return [ObjectStatusPresenter, nil] nil unless the object is an item, a virtual object, or an agreement
   def manage_files_object_status_presenter
-    return unless @solr_doc.object_type?('item', 'virtual object')
+    return unless @solr_doc.object_type_with_content?
 
     ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service: Sdr::VersionService.new(druid: @solr_doc.druid),
                               content: Content.latest_staging_activity(druid: @solr_doc.druid))

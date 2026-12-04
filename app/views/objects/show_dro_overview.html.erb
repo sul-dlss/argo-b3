@@ -5,7 +5,8 @@
     <% component.with_row(label: 'Content type') do |row_component| %>
       <% row_component.with_cell do %>
         <%= @solr_doc.content_type.titleize %>
-        <% if @object_status_presenter %>
+        <%# Agreements have no item details, so no content type pencil. %>
+        <% if @object_status_presenter && !@solr_doc.agreement? %>
           <%= render Show::ManageFilesButtonComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc, variant: :pencil, classes: 'ms-2') %>
         <% end %>
       <% end %>
@@ -55,9 +56,20 @@
   <% end %>
 
   <%= render SdrViewComponents::Tables::TableComponent.new(id: 'identification-table', classes: 'mb-5') do |component| %>
-    <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: 'Identification') %><% end %>
-    <% component.with_row(label: 'Druid', value: @solr_doc.id) %>
-    <% component.with_row(label: 'Source ID', value: @solr_doc.source_id) %>
+    <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: 'Identifiers') %><% end %>
+    <% if @solr_doc.agreement? %>
+      <%# The druid is already in the Overview table. %>
+      <% component.with_row(label: 'Source ID') do |row_component| %>
+        <% row_component.with_cell do %>
+          <%= @solr_doc.source_id %>
+          <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                         label: t('show.overview.edit_source_id'), classes: 'ms-2') %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <% component.with_row(label: 'Druid', value: @solr_doc.id) %>
+      <% component.with_row(label: 'Source ID', value: @solr_doc.source_id) %>
+    <% end %>
     <% component.with_row(label: 'Folio Instance HRID', value: @solr_doc.catalog_record_id) %>
     <% component.with_row(label: 'Barcode', value: @solr_doc.barcodes&.join(', ')) %>
     <% component.with_row(label: 'DOI', value: @solr_doc.doi) %>
@@ -84,26 +96,29 @@
     <% end %>
   <% end %>
 
-  <%= render Show::BoxRowComponent.new(classes: 'use-access-copyright-section px-xl-5 mt-4 mb-5') do %>
-    <div>
-      <%= render SdrViewComponents::Elements::CardComponent.new do |card| %>
-        <% card.with_body do %>
-          <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'card-title', text: 'Use and reproduction') %>
-          <p class="card-text">
-            <%= @cocina_model.use_and_reproduction_statement %>
-          </p>
+  <%# Agreements have no use and reproduction statement or copyright. %>
+  <% unless @solr_doc.agreement? %>
+    <%= render Show::BoxRowComponent.new(classes: 'use-access-copyright-section px-xl-5 mt-4 mb-5') do %>
+      <div>
+        <%= render SdrViewComponents::Elements::CardComponent.new do |card| %>
+          <% card.with_body do %>
+            <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'card-title', text: 'Use and reproduction') %>
+            <p class="card-text">
+              <%= @cocina_model.use_and_reproduction_statement %>
+            </p>
+          <% end %>
         <% end %>
-      <% end %>
-    </div>
-    <div>
-      <%= render SdrViewComponents::Elements::CardComponent.new do |card| %>
-        <% card.with_body do %>
-          <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'card-title', text: 'Copyright') %>
-          <p class="card-text">
-            <%= @cocina_model.copyright %>
-          </p>
+      </div>
+      <div>
+        <%= render SdrViewComponents::Elements::CardComponent.new do |card| %>
+          <% card.with_body do %>
+            <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'card-title', text: 'Copyright') %>
+            <p class="card-text">
+              <%= @cocina_model.copyright %>
+            </p>
+          <% end %>
         <% end %>
-      <% end %>
-    </div>
+      </div>
+    <% end %>
   <% end %>
 <% end %>

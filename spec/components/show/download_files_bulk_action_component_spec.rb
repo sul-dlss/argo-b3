@@ -42,4 +42,12 @@ RSpec.describe Show::DownloadFilesBulkActionComponent, type: :component do
       expect(page).to have_text('The files total 12 GB, more than the 10 GB that can be downloaded.')
     end
   end
+
+  context 'with content' do
+    it 'renders the content after the button' do
+      render_inline(component) { 'Edit files and structure' }
+
+      expect(page).to have_text(/Start download files bulk action\s*Edit files and structure/)
+    end
+  end
 end

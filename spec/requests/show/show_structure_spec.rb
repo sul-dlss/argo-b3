@@ -77,6 +77,7 @@ RSpec.describe 'Show structure' do
   end
 
   let(:user) { create(:user) }
+  let(:object_type) { 'item' }
   let(:version_service) { version_service_double(open?: false, closeable?: false, closed?: true, openable?: true) }
 
   before do
@@ -84,7 +85,7 @@ RSpec.describe 'Show structure' do
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: true)
                                             .and_return(cocina_object_without_contains)
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: false).and_return(cocina_object)
-    allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return(build(:solr_item, druid:))
+    allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return(build(:solr_item, druid:, object_type:))
     allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
     allow(Sdr::WorkflowService).to receive(:accessioned?).and_return(true)
   end
@@ -198,12 +199,32 @@ RSpec.describe 'Show structure' do
         create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
       end
 
-      it 'renders an enabled manage files button beside the heading that opens on add and edit files' do
+      it 'renders an enabled manage files button after the download button that opens on add and edit files' do
         get "/objects/#{token}/structure"
 
         page = Capybara.string(response.body)
         expect(page).to have_css('h2', text: 'Resources (1)')
         expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
+        expect(page.all('turbo-frame form button, turbo-frame a.btn').first(2).map { |button| button.text.strip })
+          .to eq(['Start download files bulk action', 'Edit files and structure'])
+      end
+    end
+
+    context 'when the object is an agreement the user can edit' do
+      let(:object_type) { 'agreement' }
+
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders an enabled manage files button after the download button' do
+        get "/objects/#{token}/structure"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('h2', text: 'Resources (1)')
+        expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
+        expect(page.all('turbo-frame form button, turbo-frame a.btn').first(2).map { |button| button.text.strip })
+          .to eq(['Start download files bulk action', 'Edit files and structure'])
       end
     end
 

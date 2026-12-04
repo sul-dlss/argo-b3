@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe Show::EditApoPencilComponent, type: :component do
+RSpec.describe Show::EditObjectPencilComponent, type: :component do
   subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit agreement') }
 
   let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content: nil) }
@@ -44,6 +44,20 @@ RSpec.describe Show::EditApoPencilComponent, type: :component do
 
       expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
       expect(page).to have_no_link('Edit agreement')
+    end
+  end
+
+  context 'when the object is an agreement the user may edit' do
+    subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit source ID') }
+
+    let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_item, :agreement, druid:)) }
+
+    before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
+
+    it 'renders an enabled pencil linking to the Edit agreement page' do
+      render_inline(component)
+
+      expect(page).to have_link('Edit source ID', href: "/agreements/#{druid}/edit")
     end
   end
 end

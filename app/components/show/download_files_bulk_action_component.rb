@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Show
-  # Component for the Files and Structure tabs' button that starts a Download files bulk action.
+  # Component for the Files and Structure tabs' button that starts a Download files bulk action. Its content (e.g., the
+  # manage files button) follows the button on the same row, wrapping onto separate lines on narrow screens.
   class DownloadFilesBulkActionComponent < ApplicationComponent
     # @param druid_token [String] signed druid token for the object
     # @param downloadable_files [DownloadableFiles]

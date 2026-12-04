@@ -128,12 +128,14 @@ RSpec.describe 'Show files' do
         create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
       end
 
-      it 'renders an enabled manage files button beside the heading that opens on add and edit files' do
+      it 'renders an enabled manage files button after the download button that opens on add and edit files' do
         get "/objects/#{token}/files"
 
         page = Capybara.string(response.body)
         expect(page).to have_css('h2', text: 'Files (1)')
         expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
+        expect(page.all('turbo-frame form button, turbo-frame a.btn').first(2).map { |button| button.text.strip })
+          .to eq(['Start download files bulk action', 'Edit files and structure'])
       end
     end
 
@@ -162,15 +164,21 @@ RSpec.describe 'Show files' do
       end
     end
 
-    context 'when the object is an agreement' do
+    context 'when the object is an agreement the user can edit' do
       let(:object_type) { 'agreement' }
 
-      it 'does not render a manage files button' do
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+      end
+
+      it 'renders an enabled manage files button after the download button' do
         get "/objects/#{token}/files"
 
         page = Capybara.string(response.body)
         expect(page).to have_css('h2', text: 'Files (1)')
-        expect(page).to have_no_text('Edit files and structure')
+        expect(page).to have_link('Edit files and structure', href: "/contents/#{druid}/edit?open_on=files")
+        expect(page.all('turbo-frame form button, turbo-frame a.btn').first(2).map { |button| button.text.strip })
+          .to eq(['Start download files bulk action', 'Edit files and structure'])
       end
     end
 
