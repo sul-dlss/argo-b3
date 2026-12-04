@@ -114,7 +114,7 @@ RSpec.describe Search::ConfiguredFacetComponent, type: :component do
 
       expect(page).to have_link('application/pdf')
       expect(page).to have_link('More MIME types', href: '/search/mimetype_facets?facet_page=2')
-      expect(page).to have_field('Search mime type', type: 'text')
+      expect(page).to have_field('Search MIME type', type: 'text')
     end
   end
 end
