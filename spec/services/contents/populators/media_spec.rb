@@ -511,6 +511,24 @@ RSpec.describe Contents::Populators::Media do
       described_class.add(content:, cocina_object:, content_file_set:, content_file_binaries:)
     end
 
+    context 'when files are added to a file Resource' do
+      let(:file_content_file_set) { create(:content_file_set, content:, file_set_type: 'file', label: 'File 1') }
+
+      before do
+        create(:content_file, content_file_set: file_content_file_set, label: 'bd106pj9424_notes.pdf', **published,
+                              content_file_binary: create_binary('bd106pj9424_notes.pdf', 'application/pdf'))
+      end
+
+      it "gives a script for a recording the transcription role, and other files their mime type's attributes" do
+        described_class.add(content:, cocina_object:, content_file_set: file_content_file_set,
+                            content_file_binaries: [create_binary('bd106pj9424_script.pdf', 'application/pdf'),
+                                                    create_binary('bd106pj9424_techmd.xml', 'application/xml')])
+
+        expect(content_file('bd106pj9424_script.pdf')).to have_attributes(**published, use: 'transcription')
+        expect(content_file('bd106pj9424_techmd.xml')).to have_attributes(**preserved_only, use: nil)
+      end
+    end
+
     it 'gives a script added to the recording the transcription role' do
       add(create_binary('bd106pj9424_script.pdf', 'application/pdf'))
 
