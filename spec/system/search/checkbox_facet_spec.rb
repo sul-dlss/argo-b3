@@ -36,4 +36,18 @@ RSpec.describe 'Checkbox facets', :solr do
     expect(page).to have_current_filter('Language exclude', 'German')
     expect(page).to have_excluded_facet_value('German', facet: 'Language')
   end
+
+  it 'removes kept results that the next search does not show without errors' do
+    visit search_path(query: 'test')
+    expect(page).to have_css('turbo-frame#projects-search')
+
+    # The Project, Tag and Ticket results are shown only when no facet is selected.
+    find_facet_section('Language').click
+    within(find_facet_section('Language')) { check('French') }
+
+    expect(page).to have_current_filter('Language', 'French')
+    expect(page).to have_no_css('turbo-frame#projects-search')
+    messages = page.driver.browser.logs.get(:browser).map(&:message)
+    expect(messages.grep(/Uncaught/)).to be_empty
+  end
 end

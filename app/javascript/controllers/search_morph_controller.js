@@ -50,7 +50,9 @@ export default class extends Controller {
 
   beforeMorphElement (event) {
     const { currentElement, newElement } = event.detail
-    if (!currentElement.hasAttribute('data-search-morph-keep') || currentElement.id !== newElement.id) return
+    // newElement is undefined when the element is being removed, which a kept element may be (e.g., the Project
+    // results once a facet is selected).
+    if (!currentElement.hasAttribute('data-search-morph-keep') || currentElement.id !== newElement?.id) return
 
     event.preventDefault()
     if (currentElement.contains(document.activeElement)) {
