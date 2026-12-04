@@ -126,6 +126,8 @@ en:
         heading: "Assembling..."
       deposited:
         heading: "Deposited"
+      deposit_stopped:
+        heading: "Deposit stopped"
       draft:
         heading: "Deposited, in draft"
         unsaved_content_changes: "Files have unsaved changes. Deposit from \"%{manage_files}\"."

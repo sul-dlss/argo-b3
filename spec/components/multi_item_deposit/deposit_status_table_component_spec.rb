@@ -25,4 +25,21 @@ RSpec.describe MultiItemDeposit::DepositStatusTableComponent, type: :component d
     expect(rows[0]).to have_link('bc123df4567', href: '/objects/druid:bc123df4567')
     expect(rows[1]).to have_link('cd234fg5678', href: '/objects/druid:cd234fg5678')
   end
+
+  context 'when a MID Item Deposit stopped' do
+    let(:object_status_presenters) do
+      [ObjectStatusPresenter.new(druid: 'druid:bc123df4567', process_errors: [],
+                                 version_service: version_service_double, content: nil,
+                                 deposit_errors: ['An unexpected error occurred while depositing.'])]
+    end
+
+    it 'renders the deposit stopped status with its errors' do
+      render_inline(component)
+
+      cell = page.find('tbody tr td:nth-child(2)')
+      expect(cell).to have_css('i.bi-exclamation-triangle-fill')
+      expect(cell).to have_text('Deposit stopped')
+      expect(cell).to have_css('div', text: 'An unexpected error occurred while depositing.')
+    end
+  end
 end

@@ -39,10 +39,7 @@ module MultiItemDeposit
 
     attr_reader :item_deposit_actions, :object_status_presenters
 
-    # A Deposit start failure is In Error, though its object's status is its version's (e.g., registered).
     def group_for(item_deposit_action)
-      return :errors if item_deposit_action.deposit_errors.any?
-
       presenters_by_druid.fetch(item_deposit_action.druid).status_group
     end
 

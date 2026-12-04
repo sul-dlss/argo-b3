@@ -21,7 +21,7 @@ module Show
       case status
       when :deposited
         helpers.success_icon(classes: 'text-success me-2', aria: { hidden: true })
-      when :error, :staging_failed
+      when :error, :staging_failed, :deposit_stopped
         helpers.danger_icon(classes: 'text-danger me-2', aria: { hidden: true })
       end
     end

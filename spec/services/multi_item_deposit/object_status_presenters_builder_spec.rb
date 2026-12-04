@@ -60,7 +60,8 @@ RSpec.describe MultiItemDeposit::ObjectStatusPresentersBuilder do
     end
 
     it 'returns initiating for Item Deposits that have not started staging and have no deposit errors' do
-      expect(object_status_presenters.map(&:status)).to eq(%i[error staging initiating])
+      expect(object_status_presenters.map(&:status)).to eq(%i[deposit_stopped staging initiating])
+      expect(object_status_presenters[0].deposit_errors).to eq(['Deposit failed'])
     end
   end
 

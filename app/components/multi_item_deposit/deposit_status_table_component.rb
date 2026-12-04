@@ -25,8 +25,10 @@ module MultiItemDeposit
       helpers.link_to_object(object_status_presenter.bare_druid, object_status_presenter.druid)
     end
 
+    # A stopped MID Item Deposit's errors say why it stopped (e.g., it failed to start, or its draft was discarded).
     def status(object_status_presenter)
-      render(Show::StatusLabelComponent.new(status: object_status_presenter.status))
+      label = render(Show::StatusLabelComponent.new(status: object_status_presenter.status))
+      safe_join([label, *object_status_presenter.deposit_errors.map { |deposit_error| tag.div(deposit_error) }])
     end
   end
 end
