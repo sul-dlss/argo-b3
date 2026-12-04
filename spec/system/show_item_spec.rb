@@ -262,7 +262,8 @@ RSpec.describe 'Show item' do
     expect(page).to have_table_value('overview-table', 'Last deposited', '2026-07-26')
 
     # APO, Collection, Rights table
-    expect(page).to have_table_caption('apo-collection-rights-table', 'APO, collection, rights')
+    expect(page).to have_css('h2', text: 'APO, collection, rights')
+    expect(page).to have_link('Edit APO, collections, rights', href: "/items/#{druid}/edit?tab=rights")
     within(find_table_value_cell('apo-collection-rights-table', 'APO')) do
       expect(page).to have_link('My APO', href: "/objects/#{apo_druid}")
       expect(page).to have_link('All objects with this APO',
@@ -288,8 +289,9 @@ RSpec.describe 'Show item' do
     expect(page).to have_button('Copy registration settings for', disabled: true)
 
     # Identifiers table
-    expect(page).to have_table_caption('identification-table', 'Identifiers')
-    expect(page).to have_table_value('identification-table', 'Druid', druid)
+    expect(page).to have_css('h2', text: 'Identifiers')
+    expect(page).to have_link('Edit description', href: "/items/#{druid}/edit?tab=description")
+    expect(find_table('identification-table')).to have_no_css('th', text: 'Druid')
     expect(page).to have_table_value('identification-table', 'Source ID', 'googlebooks:stanford_36105114203446')
     expect(page).to have_table_value('identification-table', 'Folio Instance HRID', 'a6525053')
     expect(page).to have_table_value('identification-table', 'Barcode', 'bb123cd4567')

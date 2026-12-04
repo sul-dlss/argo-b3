@@ -32,6 +32,9 @@ class ItemsController < ApplicationController
     set_apo_and_collection_options(form: @new_item_form)
   end
 
+  # Renders the form for editing an item.
+  # A tab param (details, description, rights, or deposit) opens the form on that tab; otherwise it opens on details.
+  # @return [void]
   def edit
     authorize! @cocina_object, with: ObjectPolicy
     return redirect_not_editable unless version_service.draft_editable?
@@ -105,6 +108,7 @@ class ItemsController < ApplicationController
     # Computed once, since every pane's footer renders the discard or purge button.
     @draft_actions_presenter = DraftActionsPresenter.new(cocina_version: @cocina_object.version, version_service:)
     @druid_token = generate_token(@druid)
+    @active_tab_name = params.fetch(:tab, :details).to_sym
     set_apo_and_collection_options(form: @edit_item_form)
     @recipient_options = @edit_item_form.recipient_options
   end

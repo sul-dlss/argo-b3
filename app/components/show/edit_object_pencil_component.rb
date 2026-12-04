@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 module Show
-  # Renders a pencil that links to an APO's, agreement's, or collection's edit form, from its show page (e.g., the APO's
-  # Agreement box and Details tab, the agreement's Source ID, and the collection's APO and rights). It is enabled when
-  # the status box's Edit action is (see Show::StatusComponent#editable?), and otherwise disabled (DESIGN_STANDARDS
-  # AVAIL-2).
+  # Renders a pencil that links to an object's edit form, from its show page (e.g., the APO's Agreement box and Details
+  # tab, the agreement's Source ID, the collection's APO and rights, and the item's or virtual object's Identifiers).
+  # It is enabled when the status box's Edit action is (see Show::StatusComponent#editable?), and otherwise disabled
+  # (DESIGN_STANDARDS AVAIL-2).
   class EditObjectPencilComponent < ApplicationComponent
     # @param object_status_presenter [ObjectStatusPresenter]
-    # @param solr_doc [SolrDocPresenter] the APO, agreement, or collection
+    # @param solr_doc [SolrDocPresenter] the APO, agreement, collection, item, or virtual object
     # @param label [String] the pencil's accessible name (e.g., "Edit agreement")
     # @param link [String] the edit form's path (e.g., edit_collection_path(druid, tab: :rights))
     # @param classes [String] classes for the pencil (e.g., its margin)

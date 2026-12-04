@@ -19,8 +19,22 @@
     <% end %>
   <% end %>
 
-  <%= render SdrViewComponents::Tables::TableComponent.new(id: 'apo-collection-rights-table', classes: 'mb-5') do |component| %>
-    <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: t('edit.items.tabs.rights.label')) %><% end %>
+  <%# Items and virtual objects get pencils to the edit item form; agreements are edited elsewhere. %>
+  <% edit_item_pencils = !@solr_doc.agreement? %>
+  <% if edit_item_pencils %>
+    <%# The heading and its pencil precede the table, since a caption may not contain controls (DESIGN_STANDARDS TABLE-3). %>
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: t('edit.items.tabs.rights.label')) %>
+      <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                     label: t('show.overview.edit_apo_collections_rights'),
+                                                     link: edit_item_path(@solr_doc.druid, tab: :rights)) %>
+    </div>
+  <% end %>
+  <%= render SdrViewComponents::Tables::TableComponent.new(id: 'apo-collection-rights-table', label: (t('edit.items.tabs.rights.label') if edit_item_pencils),
+                                                           show_label: !edit_item_pencils, classes: 'mb-5') do |component| %>
+    <% unless edit_item_pencils %>
+      <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: t('edit.items.tabs.rights.label')) %><% end %>
+    <% end %>
     <% component.with_row(label: 'APO') do |row_component| %>
       <% row_component.with_cell do %>
         <%= link_to_object @solr_doc.apo_title, @solr_doc.apo_druid %>
@@ -55,10 +69,21 @@
     <% end %>
   <% end %>
 
-  <%= render SdrViewComponents::Tables::TableComponent.new(id: 'identification-table', classes: 'mb-5') do |component| %>
-    <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: 'Identifiers') %><% end %>
+  <% if edit_item_pencils %>
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: 'Identifiers') %>
+      <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                     label: t('show.overview.edit_description'),
+                                                     link: edit_item_path(@solr_doc.druid, tab: :description)) %>
+    </div>
+  <% end %>
+  <%# The druid is already in the Overview table. %>
+  <%= render SdrViewComponents::Tables::TableComponent.new(id: 'identification-table', label: ('Identifiers' if edit_item_pencils), show_label: !edit_item_pencils,
+                                                           classes: 'mb-5') do |component| %>
+    <% unless edit_item_pencils %>
+      <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: 'Identifiers') %><% end %>
+    <% end %>
     <% if @solr_doc.agreement? %>
-      <%# The druid is already in the Overview table. %>
       <% component.with_row(label: 'Source ID') do |row_component| %>
         <% row_component.with_cell do %>
           <%= @solr_doc.source_id %>
@@ -68,7 +93,6 @@
         <% end %>
       <% end %>
     <% else %>
-      <% component.with_row(label: 'Druid', value: @solr_doc.id) %>
       <% component.with_row(label: 'Source ID', value: @solr_doc.source_id) %>
     <% end %>
     <% component.with_row(label: 'Folio Instance HRID', value: @solr_doc.catalog_record_id) %>
