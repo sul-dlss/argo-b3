@@ -25,18 +25,14 @@ module MultiItemDeposit
                                   process_errors: process_errors.fetch(druid, []),
                                   version_service: Sdr::VersionService.new(druid:, status: version_statuses[druid]),
                                   content: item_deposit_action.content,
-                                  initiating: initiating?(item_deposit_action))
+                                  initiating:,
+                                  deposit_errors: item_deposit_action.deposit_errors)
       end
     end
 
     private
 
     attr_reader :item_deposit_actions, :initiating
-
-    # An Item Deposit with deposit errors has failed rather than waiting to be initiated.
-    def initiating?(item_deposit_action)
-      initiating && item_deposit_action.deposit_errors.empty?
-    end
 
     def druids
       @druids ||= item_deposit_actions.map(&:druid)

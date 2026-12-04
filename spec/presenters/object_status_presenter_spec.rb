@@ -3,7 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe ObjectStatusPresenter do
-  subject(:presenter) { described_class.new(druid:, process_errors:, version_service:, content:, initiating:) }
+  subject(:presenter) do
+    described_class.new(druid:, process_errors:, version_service:, content:, initiating:, deposit_errors:)
+  end
 
   let(:druid) { 'druid:bc123df4567' }
   let(:process_errors) { [] }
@@ -19,6 +21,7 @@ RSpec.describe ObjectStatusPresenter do
   let(:accessioning) { false }
   let(:content) { nil }
   let(:initiating) { false }
+  let(:deposit_errors) { [] }
 
   describe '#status' do
     context 'when the first version is open' do
@@ -84,6 +87,16 @@ RSpec.describe ObjectStatusPresenter do
 
       it 'returns staging' do
         expect(presenter.status).to eq(:staging)
+      end
+    end
+
+    context 'when the MID Item Deposit has deposit errors and the content is staging' do
+      let(:deposit_errors) { ['The deposit stopped before it was complete'] }
+      let(:content) { build(:content, staging_state: 'staging') }
+
+      it 'returns deposit_stopped' do
+        expect(presenter.status).to eq(:deposit_stopped)
+        expect(presenter.status_group).to eq(:errors)
       end
     end
 

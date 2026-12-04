@@ -54,6 +54,14 @@ RSpec.describe MultiItemDeposit::DepositStatus do
       [build(:item_deposit_action, druid: 'druid:bc123df4567'),
        build(:item_deposit_action, druid: 'druid:gh567jk8901', deposit_errors: ['Deposit failed'])]
     end
+    let(:object_status_presenters) do
+      item_deposit_actions.zip([version_service_double(closed?: true), version_service_double])
+                          .map do |item_deposit_action, version_service|
+                            ObjectStatusPresenter.new(druid: item_deposit_action.druid, process_errors: [],
+                                                      version_service:, content: nil,
+                                                      deposit_errors: item_deposit_action.deposit_errors)
+                          end
+    end
 
     it 'counts it with errors and sorts it first, though its object is registered' do
       expect(deposit_status.counts).to eq(errors: 1, not_deposited: 0, in_progress: 0, complete: 1)

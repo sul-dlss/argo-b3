@@ -24,6 +24,13 @@ RSpec.describe Show::StatusLabelComponent, type: :component do
     expect(page).to have_css('i.bi-exclamation-triangle-fill.text-danger')
   end
 
+  it 'renders the deposit stopped label with a danger icon' do
+    render_inline(described_class.new(status: :deposit_stopped))
+
+    expect(page).to have_text('Deposit stopped')
+    expect(page).to have_css('i.bi-exclamation-triangle-fill.text-danger')
+  end
+
   it 'renders the registered label without an icon' do
     render_inline(described_class.new(status: :registered))
 

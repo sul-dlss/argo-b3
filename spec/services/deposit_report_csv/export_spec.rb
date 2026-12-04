@@ -11,7 +11,8 @@ RSpec.describe DepositReportCsv::Export do
       'druid:cd234fg5678' => version_service_double(accessioning?: true),
       'druid:fg456hj7890' => version_service_double }
       .map do |druid, version_service|
-        ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
+        ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil,
+                                  deposit_errors: druid == 'druid:fg456hj7890' ? ['Deposit failed'] : [])
       end
   end
 
@@ -35,7 +36,7 @@ RSpec.describe DepositReportCsv::Export do
       Druid,Folder,Content type,Number of files,Deposit type,Status,Discovery warnings,File Check warnings
       bc123df4567,folder1,file,2,new item,Deposited,,
       cd234fg5678,folder2,book,,redeposit,Depositing...,Empty files: a.txt; Empty folders: b,No displayable image
-      fg456hj7890,folder3,image,,new item,Registered,,
+      fg456hj7890,folder3,image,,new item,Deposit stopped,,
     CSV
   end
 end
