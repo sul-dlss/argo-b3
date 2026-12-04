@@ -78,7 +78,7 @@ RSpec.describe 'Show APO' do
       expect(page).to have_css('h2', text: 'Agreement')
       expect(page).to have_link(agreement_title, href: "/objects/#{agreement_druid}")
       # Disabled, since the user cannot edit the APO.
-      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit Agreement')
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
     end
 
     # No PURL link for admin policies
@@ -112,7 +112,7 @@ RSpec.describe 'Show APO' do
     expect(page).to have_table_value('overview-table', 'Druid', 'bb123cd4567')
     within(find_table_value_cell('overview-table', 'Agreement')) do
       expect(page).to have_link(agreement_title, href: "/objects/#{agreement_druid}")
-      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit Agreement')
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
     end
     expect(page).to have_css('#access-table caption a.disabled[aria-disabled="true"]',
                              text: 'Edit default object rights')
@@ -188,13 +188,13 @@ RSpec.describe 'Show APO' do
       visit "/objects/#{druid}"
 
       within('.show-box', text: 'Agreement') do
-        expect(page).to have_link('Edit Agreement', href: "/apos/#{druid}/edit")
+        expect(page).to have_link('Edit agreement', href: "/apos/#{druid}/edit")
       end
       within('.show-box', text: 'Tags') do
         expect(page).to have_link('Manage tags', href: "/objects/#{druid}/tags/edit")
       end
       within(find_table_value_cell('overview-table', 'Agreement')) do
-        expect(page).to have_link('Edit Agreement', href: "/apos/#{druid}/edit")
+        expect(page).to have_link('Edit agreement', href: "/apos/#{druid}/edit")
       end
       within('#access-table caption') do
         expect(page).to have_link('Edit default object rights', href: "/apos/#{druid}/edit")

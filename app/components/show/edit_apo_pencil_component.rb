@@ -7,7 +7,7 @@ module Show
   class EditApoPencilComponent < ApplicationComponent
     # @param object_status_presenter [ObjectStatusPresenter]
     # @param solr_doc [SolrDocPresenter] the APO
-    # @param label [String] the pencil's accessible name (e.g., "Edit Agreement")
+    # @param label [String] the pencil's accessible name (e.g., "Edit agreement")
     # @param classes [String] classes for the pencil (e.g., its margin)
     def initialize(object_status_presenter:, solr_doc:, label:, classes: nil)
       @object_status_presenter = object_status_presenter

@@ -1,9 +1,7 @@
 <%= render Show::BoxComponent.new(heading:) do |box| %>
-  <% if release? %>
-    <% box.with_heading_action do %>
-      <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: 'Manage release',
-                                                                          link: manage_release_path) %>
-    <% end %>
+  <% box.with_heading_action do %>
+    <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: 'Manage release',
+                                                                        link: manage_release_path, disabled: !release?) %>
   <% end %>
   <% if release_tag_links.any? %>
     <ul class="dotted-underline-links">

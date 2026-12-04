@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Show::EditApoPencilComponent, type: :component do
-  subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit Agreement') }
+  subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit agreement') }
 
   let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content: nil) }
   let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_admin_policy, druid:)) }
@@ -22,7 +22,7 @@ RSpec.describe Show::EditApoPencilComponent, type: :component do
     it 'renders an enabled pencil linking to the Edit APO page' do
       render_inline(component)
 
-      expect(page).to have_link('Edit Agreement', href: "/apos/#{druid}/edit")
+      expect(page).to have_link('Edit agreement', href: "/apos/#{druid}/edit")
       expect(page).to have_no_css('a.disabled')
     end
 
@@ -32,8 +32,8 @@ RSpec.describe Show::EditApoPencilComponent, type: :component do
       it 'renders a disabled pencil' do
         render_inline(component)
 
-        expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit Agreement')
-        expect(page).to have_no_link('Edit Agreement')
+        expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
+        expect(page).to have_no_link('Edit agreement')
       end
     end
   end
@@ -42,8 +42,8 @@ RSpec.describe Show::EditApoPencilComponent, type: :component do
     it 'renders a disabled pencil' do
       render_inline(component)
 
-      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit Agreement')
-      expect(page).to have_no_link('Edit Agreement')
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit agreement')
+      expect(page).to have_no_link('Edit agreement')
     end
   end
 end

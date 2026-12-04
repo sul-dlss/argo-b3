@@ -71,17 +71,19 @@ RSpec.describe Show::ReleasedToComponent, type: :component do
 
     before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
 
-    it 'does not render the manage release button' do
+    it 'renders a disabled manage release pencil' do
       render_inline(component)
 
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Manage release')
       expect(page).to have_no_link('Manage release')
     end
   end
 
   context 'when the user cannot release an item' do
-    it 'does not render the manage release button' do
+    it 'renders a disabled manage release pencil' do
       render_inline(component)
 
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Manage release')
       expect(page).to have_no_link('Manage release')
     end
   end
