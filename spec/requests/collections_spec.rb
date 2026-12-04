@@ -272,6 +272,22 @@ RSpec.describe 'Collections' do
       expect(page).to have_no_button('Save as draft')
     end
 
+    it 'opens on the Description tab' do
+      get "/collections/#{druid}/edit"
+
+      expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
+    end
+
+    context 'with a tab param' do
+      it 'opens on that tab' do
+        get "/collections/#{druid}/edit?tab=rights"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'APO and rights')
+        expect(page).to have_css('[role="tab"][aria-selected="false"]', text: 'Description')
+      end
+    end
+
     context 'when the user cannot edit the current APO' do
       let(:user) { create(:user, groups: ['sdr:collection-workgroup']) }
 

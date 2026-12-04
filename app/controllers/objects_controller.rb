@@ -288,6 +288,8 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @item_count = Searchers::CollectionItemCount.call(collection_druid: @solr_doc.druid,
                                                       user_scope: current_user_scope)
     @permission_types_by_workgroup = permission_types_by_workgroup
+    # For the Details tab's edit collection pencils.
+    @object_status_presenter = edit_object_status_presenter
     render :show_collection_overview, layout: false
   end
 
@@ -296,9 +298,22 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
                                                              user_scope: current_user_scope)
     @permission_types_by_workgroup = permission_types_by_workgroup
     # For the Details tab's Edit APO pencils.
-    version_service = Sdr::VersionService.new(druid: @solr_doc.druid)
-    @object_status_presenter = ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service:, content: nil)
+    @object_status_presenter = edit_object_status_presenter
     render :show_admin_policy_overview, layout: false
+  end
+
+  # For Show::EditObjectPencilComponent on objects without content (APOs and collections).
+  # @return [ObjectStatusPresenter]
+  def edit_object_status_presenter
+    details_object_status_presenter(content: nil)
+  end
+
+  # @param content [Content, nil] the object's latest staging activity
+  # @return [ObjectStatusPresenter] for pencils and buttons on the Details, Files, and Structure tabs
+  def details_object_status_presenter(content:)
+    druid = @solr_doc.druid
+    ObjectStatusPresenter.new(druid:, process_errors: Sdr::WorkflowService.process_errors_for(druid:),
+                              version_service: Sdr::VersionService.new(druid:), content:)
   end
 
   # Depositing from the status box with unsaved changes opens managing files on structure files (see
@@ -315,8 +330,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
   def manage_files_object_status_presenter
     return unless @solr_doc.object_type_with_content?
 
-    ObjectStatusPresenter.new(solr_doc: @solr_doc, version_service: Sdr::VersionService.new(druid: @solr_doc.druid),
-                              content: Content.latest_staging_activity(druid: @solr_doc.druid))
+    details_object_status_presenter(content: Content.latest_staging_activity(druid: @solr_doc.druid))
   end
 
   def permission_types_by_workgroup

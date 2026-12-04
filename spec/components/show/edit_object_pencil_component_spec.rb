@@ -5,7 +5,9 @@ require 'rails_helper'
 RSpec.describe Show::EditObjectPencilComponent, type: :component do
   subject(:component) { described_class.new(object_status_presenter:, solr_doc:, label: 'Edit agreement') }
 
-  let(:object_status_presenter) { ObjectStatusPresenter.new(solr_doc:, version_service:, content: nil) }
+  let(:object_status_presenter) do
+    ObjectStatusPresenter.new(druid:, process_errors: [], version_service:, content: nil)
+  end
   let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_admin_policy, druid:)) }
   let(:druid) { 'druid:bc123df4567' }
   let(:version_service) do
@@ -58,6 +60,22 @@ RSpec.describe Show::EditObjectPencilComponent, type: :component do
       render_inline(component)
 
       expect(page).to have_link('Edit source ID', href: "/agreements/#{druid}/edit")
+    end
+  end
+
+  context 'when the object is a collection the user may edit' do
+    subject(:component) do
+      described_class.new(object_status_presenter:, solr_doc:, label: 'Edit APO and rights', tab: :rights)
+    end
+
+    let(:solr_doc) { SolrDocPresenter.new(solr_doc: build(:solr_collection, druid:)) }
+
+    before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
+
+    it 'renders an enabled pencil linking to the edit collection form on the tab' do
+      render_inline(component)
+
+      expect(page).to have_link('Edit APO and rights', href: "/collections/#{druid}/edit?tab=rights")
     end
   end
 end

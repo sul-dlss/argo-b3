@@ -106,13 +106,22 @@ RSpec.describe 'Show collection' do
     end
 
     # Access table
-    expect(page).to have_table_caption('access-table', 'APO and rights')
+    expect(page).to have_css('h2', text: 'APO and rights')
+    expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit APO and rights')
     expect(page).to have_table_value('access-table', 'Access rights', 'View: Dark')
     expect(page).to have_table_value('access-table', 'Copyright', 'My copyright statement')
     expect(page).to have_table_value('access-table', 'License', 'CC Attribution 4.0 International')
     expect(page).to have_table_value('access-table', 'Use and reproduction', 'My use statement')
 
+    # Identifiers table
+    expect(page).to have_table_value('identifiers-table', 'Source ID', 'googlebooks:stanford_36105114203446')
+    within(find_table_value_cell('identifiers-table', 'FOLIO Instance HRID')) do
+      expect(page).to have_text('a6525053')
+      expect(page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit description')
+    end
+
     # Permissions table, visible to non-admins
+    expect(page).to have_no_link('Edit permissions')
     within('#permissions-table tbody tr') do
       expect(page).to have_css('td', text: 'sdr:map-staff')
       expect(page).to have_css('td', text: 'Edit')

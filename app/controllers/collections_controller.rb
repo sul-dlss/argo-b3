@@ -25,6 +25,7 @@ class CollectionsController < ApplicationController
   end
 
   # Renders the form for editing and depositing a collection.
+  # A tab param (description, rights, or deposit) opens the form on that tab; otherwise it opens on description.
   # @return [void]
   def edit
     authorize! @cocina_object, with: ObjectPolicy
@@ -115,5 +116,6 @@ class CollectionsController < ApplicationController
   def set_edit_view
     @title = CocinaSupport.title(@cocina_object)
     @druid_token = generate_token(@druid)
+    @active_tab_name = params.fetch(:tab, :description).to_sym
   end
 end

@@ -87,6 +87,7 @@ RSpec.describe 'Show structure' do
     allow(Sdr::Repository).to receive(:find).with(druid:, without_structural_contains: false).and_return(cocina_object)
     allow(Sdr::Repository).to receive(:find_solr).with(druid:).and_return(build(:solr_item, druid:, object_type:))
     allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
+    allow(Sdr::WorkflowService).to receive(:process_errors_for).with(druid:).and_return([])
     allow(Sdr::WorkflowService).to receive(:accessioned?).and_return(true)
   end
 

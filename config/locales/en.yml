@@ -148,8 +148,10 @@ en:
       no_files_available: "No files are available to download."
     overview:
       edit_agreement: "Edit agreement"
+      edit_apo_and_rights: "Edit APO and rights"
       edit_content_type: "Edit content type"
       edit_default_object_rights: "Edit default object rights"
+      edit_description: "Edit description"
       edit_permissions: "Edit permissions"
       edit_source_id: "Edit source ID"
     released_to:

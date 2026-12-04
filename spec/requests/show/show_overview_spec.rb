@@ -31,6 +31,7 @@ RSpec.describe 'Show overview' do
     sign_in(user)
     allow(Sdr::Repository).to receive_messages(find: cocina_object, find_solr: solr_doc)
     allow(Sdr::VersionService).to receive(:new).with(druid:).and_return(version_service)
+    allow(Sdr::WorkflowService).to receive(:process_errors_for).with(druid:).and_return([])
   end
 
   describe 'GET /objects/:druid/overview' do
@@ -191,6 +192,108 @@ RSpec.describe 'Show overview' do
           row = Capybara.string(response.body).find('table#identification-table tr', text: 'Source ID')
           expect(row).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit source ID')
           expect(row).to have_no_link('Edit source ID')
+        end
+      end
+    end
+
+    context 'when the object is a collection' do
+      let(:object_type) { 'collection' }
+      let(:cocina_object) { build(:collection_with_metadata, id: druid) }
+      let(:catalog_record_id) { ['a6525053'] }
+      let(:solr_doc) do
+        {
+          Search::Fields::ID => druid,
+          Search::Fields::OBJECT_TYPES => ['collection'],
+          Search::Fields::APO_DRUID => ['druid:mx456pq7890'],
+          Search::Fields::APO_TITLE => ['My APO'],
+          Search::Fields::SOURCE_ID => source_id,
+          Search::Fields::CATALOG_RECORD_ID => catalog_record_id
+        }
+      end
+      let(:source_id) { 'sulcollection:1234' }
+
+      before do
+        allow(Searchers::CollectionItemCount).to receive(:call).and_return(3)
+      end
+
+      it 'renders the Identifiers table between APO and rights and Permissions, without the HRID in Overview' do
+        get "/objects/#{token}/overview"
+
+        rendered_page = Capybara.string(response.body)
+        expect(rendered_page.all('h2').map { |heading| heading.text.strip })
+          .to eq(['Overview', 'APO and rights', 'Identifiers', 'Permissions'])
+        table = rendered_page.find('table#identifiers-table')
+        expect(table.all('th').map { |header| header.text.strip }).to eq(['Source ID', 'FOLIO Instance HRID'])
+        expect(table.find('tr', text: 'Source ID')).to have_text('sulcollection:1234')
+        expect(table.find('tr', text: 'FOLIO Instance HRID')).to have_text('a6525053')
+        expect(rendered_page.find('table#overview-table')).to have_no_text('HRID')
+      end
+
+      context 'without a source ID or FOLIO Instance HRID' do
+        let(:source_id) { nil }
+        let(:catalog_record_id) { nil }
+
+        it 'renders a blank FOLIO Instance HRID row with its pencil, and no Source ID row' do
+          get "/objects/#{token}/overview"
+
+          table = Capybara.string(response.body).find('table#identifiers-table')
+          expect(table.all('th').map { |header| header.text.strip }).to eq(['FOLIO Instance HRID'])
+          expect(table.find('td').text.strip).to eq('Edit description')
+        end
+      end
+
+      context 'when the user can edit the collection' do
+        before do
+          create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+        end
+
+        it 'renders enabled pencils to the edit collection form, and no Edit permissions pencil' do
+          get "/objects/#{token}/overview"
+
+          rendered_page = Capybara.string(response.body)
+          expect(rendered_page).to have_link('Edit APO and rights', href: "/collections/#{druid}/edit?tab=rights")
+          expect(rendered_page.find('table#identifiers-table tr', text: 'FOLIO Instance HRID'))
+            .to have_link('Edit description', href: "/collections/#{druid}/edit?tab=description")
+          expect(rendered_page).to have_no_text('Edit permissions')
+        end
+      end
+
+      context 'when the user can edit the collection but its version is not editable' do
+        let(:version_service) { version_service_double(druid:, editable?: false) }
+
+        before do
+          create(:permission, :edit, workgroup: user.groups.first, target_druid: druid)
+        end
+
+        it 'renders disabled pencils' do
+          get "/objects/#{token}/overview"
+
+          rendered_page = Capybara.string(response.body)
+          expect(rendered_page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit APO and rights')
+          expect(rendered_page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit description')
+          expect(rendered_page).to have_no_link('Edit APO and rights')
+          expect(rendered_page).to have_no_link('Edit description')
+        end
+      end
+
+      context 'when the user cannot edit the collection' do
+        it 'renders disabled pencils' do
+          get "/objects/#{token}/overview"
+
+          rendered_page = Capybara.string(response.body)
+          expect(rendered_page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit APO and rights')
+          expect(rendered_page).to have_css('a.disabled[aria-disabled="true"]', text: 'Edit description')
+        end
+      end
+
+      context 'when the user is an admin' do
+        let(:user) { create(:user, :admin) }
+
+        it 'renders the Edit permissions pencil' do
+          get "/objects/#{token}/overview"
+
+          expect(Capybara.string(response.body))
+            .to have_link('Edit permissions', href: "/admin/objects/#{druid}/permissions")
         end
       end
     end
