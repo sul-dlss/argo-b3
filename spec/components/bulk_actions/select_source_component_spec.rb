@@ -44,8 +44,8 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
     end
   end
 
-  context 'when the search is carried by the form' do
-    let(:component) { described_class.new(form:, search_form:, total_results: 3, carry_search: true) }
+  context 'when a search is provided' do
+    let(:component) { described_class.new(form:, search_form:, total_results: 3) }
     let(:search_form) { ResultsSearchForm.new(query: 'maps', collection_druids: ['druid:bc123df4567']) }
 
     it 'renders the search as hidden fields' do
@@ -58,7 +58,8 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
     end
   end
 
-  context 'when the last search is not carried by the form' do
+  context 'when the form does not carry the search' do
+    let(:component) { described_class.new(form:, search_form:, carry_search: false) }
     let(:search_form) { ResultsSearchForm.new(query: 'maps') }
 
     it 'does not render the search as hidden fields' do

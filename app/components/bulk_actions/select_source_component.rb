@@ -7,12 +7,13 @@ module BulkActions
     #   search, or a search page's search carried by the form; without one, the option is disabled
     # @param total_results [Integer, nil] the number of items the search matches
     # @param example_druids [Array<String>] druids from the search to show as examples
-    # @param carry_search [Boolean] whether the form carries the search in hidden fields (the search param), so that
-    #   it is submitted with the search rather than using the last search
+    # @param carry_search [Boolean] whether the form carries the search in hidden fields (the search param), so that it
+    #   is submitted with the search it shows (a bulk action form); false for a form that reads the last search when
+    #   submitted (the report form)
     # @param radio_action [String, nil] Stimulus action added to both radios after radio#toggle
     # @param druids_radio_data [Hash] extra data attributes for the druid list radio
     # @param druid_list_data [Hash] data attributes for the druid list textarea
-    def initialize(form:, search_form: nil, total_results: nil, example_druids: [], carry_search: false, # rubocop:disable Metrics/ParameterLists
+    def initialize(form:, search_form: nil, total_results: nil, example_druids: [], carry_search: true, # rubocop:disable Metrics/ParameterLists
                    label: 'Select source of items for bulk action',
                    radio_action: nil, druids_radio_data: {}, druid_list_data: {})
       @form = form
