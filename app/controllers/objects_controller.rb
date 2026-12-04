@@ -288,6 +288,10 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     @item_count = Searchers::CollectionItemCount.call(collection_druid: @solr_doc.druid,
                                                       user_scope: current_user_scope)
     @permission_types_by_workgroup = permission_types_by_workgroup
+    # For the Details tab's edit collection pencils.
+    druid = @solr_doc.druid
+    @object_status_presenter = ObjectStatusPresenter.new(druid:, process_errors: Sdr::WorkflowService.process_errors_for(druid:),
+                                                         version_service: Sdr::VersionService.new(druid:), content: nil)
     render :show_collection_overview, layout: false
   end
 
