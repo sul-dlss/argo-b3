@@ -97,8 +97,15 @@ module BulkActions # rubocop:disable Metrics/ModuleLength
       form.present?
     end
 
-    def new_path
-      Rails.application.routes.url_helpers.public_send(:"new_bulk_actions_#{key}_path")
+    # Whether the bulk action runs on a list of druids, which can come from a search ("From last search"), rather
+    # than on an uploaded CSV.
+    def takes_druids?
+      routable? && form.ancestors.include?(BulkActions::BasicForm)
+    end
+
+    # @param params [Hash] query parameters for the path (e.g., a search for the form to use)
+    def new_path(**params)
+      Rails.application.routes.url_helpers.public_send(:"new_bulk_actions_#{key}_path", **params)
     end
 
     def create_path

@@ -44,6 +44,31 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
     end
   end
 
+  context 'when a search is provided' do
+    let(:component) { described_class.new(form:, search_form:, total_results: 3) }
+    let(:search_form) { ResultsSearchForm.new(query: 'maps', collection_druids: ['druid:bc123df4567']) }
+
+    it 'renders the search as hidden fields' do
+      render_inline(component)
+
+      expect(page).to have_css('p', text: '3 items for:')
+      expect(page).to have_css('input[type="hidden"][name="search[query]"][value="maps"]', visible: :hidden)
+      expect(page).to have_css('input[type="hidden"][name="search[collection_druids][]"][value="druid:bc123df4567"]',
+                               visible: :hidden)
+    end
+  end
+
+  context 'when the form does not carry the search' do
+    let(:component) { described_class.new(form:, search_form:, carry_search: false) }
+    let(:search_form) { ResultsSearchForm.new(query: 'maps') }
+
+    it 'does not render the search as hidden fields' do
+      render_inline(component)
+
+      expect(page).to have_no_field('search[query]', type: :hidden)
+    end
+  end
+
   context 'when a label and Stimulus options are provided' do
     let(:component) do
       described_class.new(form:, label: 'Select source of items for report', radio_action: 'report#update',

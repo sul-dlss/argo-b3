@@ -7,7 +7,7 @@
                                                              label_text: 'Upload a CSV or Excel file',
                                                              label_classes: 'fw-bold') %>
     <% else %>
-      <%= render BulkActions::SelectSourceComponent.new(form:, search_form: @last_search_form, total_results: @total_results, example_druids: @example_druids) %>
+      <%= render BulkActions::SelectSourceComponent.new(form:, search_form: @source_search_form, total_results: @total_results, example_druids: @example_druids) %>
     <% end %>
   <% end %>
 <% end %>

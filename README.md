@@ -421,6 +421,7 @@ Currently, excluding is only available for basic facets, including checkbox face
 The workflow grid (labeled "Workflow status") is a view of the current search. It displays workflow process counts for the objects matching the search, and renders the same layout, current filters, and facet sidebar as the search results view - so the search can be refined from the grid exactly as it can from the results.
 
 * The grid's search is `WorkflowGridSearchForm`.
+* The "Bulk actions" menu beside the view toggle loads in its own turbo frame, since it is shown only when the search has results, and the grid's frame reloads periodically.
 * The grid loads in two phases: `/workflow_grid` renders placeholders, then a turbo frame requests `/workflow_grid?...&placeholder=false` for the real data.
 * The facets in the sidebar come from `Search::ItemsController#secondary_facets`. The two primary facets (object types and content types) normally ride along with the item results query, which the grid does not render, so `Searchers::SecondaryFacet` adds them for any form where `item_results?` is false.
 
@@ -434,6 +435,8 @@ The workflow grid (labeled "Workflow status") is a view of the current search. I
 ### Adding a bulk action
 
 A bulk action is defined by its configuration in `services/bulk_actions.rb`. Each configuration with a form gets `new` and `create` routes (generated in `routes.rb`) handled by `BulkActions::FormsController`, and is listed in its section of the new bulk actions page. A configuration with `expires_after` is destroyed, with its files, by a recurring job once it has expired.
+
+A form's "From last search" source is the user's last search when the form is opened, or, when it is opened from a search page's "Bulk actions" menu, that page's search. That menu lists only the bulk actions whose form runs on a list of druids (a `BulkActions::BasicForm`). Either way, the form carries the search until it is submitted, so a search in another tab doesn't change what the bulk action runs on.
 
 1. Add a job that is a subclass of `DruidsJob` (or other bulk action superclasses) and a test. Each job item checks the user's permission for its object (see `CODING_STANDARDS.md`). A job item that changes a cocina model saves it with `BaseJobItem#save_model_and_deposit!`, which opens a version if needed and deposits when the user chose to close versions.
 2. Add configuration to `services/bulk_actions.rb`, in the order it is listed within its section. Set `close_version` if the form offers depositing once the action is complete, and `admin_policy_rule` if only some users may run it.

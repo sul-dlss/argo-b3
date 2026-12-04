@@ -61,6 +61,21 @@ RSpec.describe BulkActions do
   end
 
   describe BulkActions::Config do
+    describe '#takes_druids?' do
+      it 'is true for a bulk action whose form takes a druid list or a search' do
+        expect(BulkActions::REINDEX.takes_druids?).to be true
+        expect(BulkActions::MANAGE_RELEASE.takes_druids?).to be true
+      end
+
+      it 'is false for a bulk action whose form takes a CSV' do
+        expect(BulkActions::REGISTER_CSV.takes_druids?).to be false
+      end
+
+      it 'is false for a bulk action without a form' do
+        expect(described_class.new.takes_druids?).to be false
+      end
+    end
+
     describe '#cancellable?' do
       it 'returns true by default' do
         expect(described_class.new.cancellable?).to be true

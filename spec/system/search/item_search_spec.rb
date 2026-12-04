@@ -150,7 +150,7 @@ RSpec.describe 'Item search', :solr do
         visit search_path(query: 'Item')
 
         within('turbo-frame#items-search') do
-          expect(page).to have_css('nav[aria-label="Pagination and sorting controls"] ' \
+          expect(page).to have_css('nav[aria-label="Pagination, sorting, and bulk actions controls"] ' \
                                    'nav[aria-label="Previous and next page"]')
           expect(page).to have_css('nav[aria-label="Pagination links"]')
         end
