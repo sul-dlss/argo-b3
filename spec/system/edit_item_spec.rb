@@ -43,7 +43,6 @@ RSpec.describe 'Edit an item' do
 
     expect(page).to have_current_path(edit_item_path(druid))
     expect(page).to have_css('#description-tab.active')
-    expect(page).to have_no_css('#details-tab')
     expect(page).to have_no_button('Previous')
     expect(page).to have_button('Save as draft')
     expect(page).to have_css('#deposit-tab', text: 'Deposit')

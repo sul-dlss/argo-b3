@@ -22,16 +22,7 @@
                                                                           label: t('edit.items.tabs.description.label'),
                                                                           mark_required: true)) do |pane| %>
 
-        <%= render Edit::DescriptionComponent.new(form:, druid_token: @druid_token) do |description| %>
-          <% description.with_leading_field do %>
-            <%= render SdrViewComponents::Forms::TextFieldComponent.new(
-                  form:,
-                  field_name: :source_id,
-                  label_text: t('edit.items.fields.source_id.label'),
-                  label_mark_required: true
-                ) %>
-          <% end %>
-        <% end %>
+        <%= render Edit::DescriptionComponent.new(form:, druid_token: @druid_token, source_id_field: true) %>
 
         <% pane.with_footer do %>
           <%= render Item::EditTabFooterComponent.new(pane:, form_id: form.id, cancel_path: object_path(@druid), druid: @druid, draft_actions_presenter: @draft_actions_presenter, show_previous: false) %>

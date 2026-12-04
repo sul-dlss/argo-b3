@@ -54,13 +54,23 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
     expect(page.find(:fieldset, 'FOLIO information')[:class]).to include('mt-0')
   end
 
-  context 'with a leading field' do
-    it 'renders the leading field before the FOLIO information fieldset, which keeps its top margin' do
-      render_inline(component) do |description|
-        description.with_leading_field { '<input name="item[source_id]">'.html_safe }
-      end
+  it 'does not render the Source ID field' do
+    render_inline(component)
 
-      expect(page).to have_css('input[name="item[source_id]"] + [data-controller="disable-when-checked"] > fieldset')
+    expect(page).to have_no_field('item[source_id]')
+  end
+
+  context 'with the Source ID field' do
+    let(:component) { described_class.new(form:, druid_token: 'abc123', source_id_field: true) }
+    let(:edit_item_form) { EditItemForm.new(source_id: 'sul:123', catalog_record_id: 'in11403803') }
+
+    it 'renders the Source ID field before the FOLIO information fieldset, which keeps its top margin' do
+      render_inline(component)
+
+      expect(page).to have_field('Source ID', type: 'text', with: 'sul:123')
+      expect(page.find('label[for="item_source_id"]')[:class]).to include('fw-bold')
+      expect(page).to have_css('div:has(> input[name="item[source_id]"]) + ' \
+                               '[data-controller="disable-when-checked"] > fieldset')
       expect(page.find(:fieldset, 'FOLIO information')[:class]).not_to include('mt-0')
     end
   end

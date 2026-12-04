@@ -116,8 +116,7 @@ class ItemsController < ApplicationController
 
   # Any other tab param (e.g., details, from before the Item details tab was removed) opens on description.
   def edit_tab_name
-    tab_name = params[:tab]&.to_sym
-    EDIT_TAB_NAMES.include?(tab_name) ? tab_name : :description
+    EDIT_TAB_NAMES.find { |tab_name| tab_name.to_s == params[:tab] } || :description
   end
 
   def set_apo_and_collection_options(form:)
