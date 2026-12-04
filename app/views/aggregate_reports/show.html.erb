@@ -5,7 +5,7 @@
   <div class="spinner-on-submit">
     <%= form_with model: @aggregate_report_form, url: aggregate_report_path, id: 'aggregate-report-form', class: 'b3-form',
                   data: { controller: 'aggregate-report', action: 'change->aggregate-report#updateSubmit input->aggregate-report#updateSubmit' } do |form| %>
-      <%= render BulkActions::SelectSourceComponent.new(
+      <%= render Elements::Forms::SelectSourceComponent.new(
             form:, search_form: @last_search_form, total_results: @total_results, example_druids: @example_druids,
             label: 'Select source of items for report', sources: %w[results all]
           ) %>
