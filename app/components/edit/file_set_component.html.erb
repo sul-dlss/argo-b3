@@ -44,14 +44,16 @@
         <div role="alert">
           <p class="text-danger" hidden data-content-files-target="allRemovedNote"><%= t('edit.content_file_sets.all_files_removed') %></p>
         </div>
-      </div>
 
-      <div class="row">
-        <%# Each file's error is on its own line (see ContentFileSetForm). %>
-        <%= render SdrViewComponents::Forms::FileComponent.new(form:, field_name: :new_files, container_classes: 'my-field col-lg-7',
-                                                               label_text: t('edit.content_file_sets.fields.new_files.label'),
-                                                               label_classes: 'fw-bold', input_multiple: true,
-                                                               error_classes: 'file-set-new-files-error') %>
+        <div class="row">
+          <%# Each file's error is on its own line (see ContentFileSetForm). %>
+          <%= render SdrViewComponents::Forms::FileComponent.new(form:, field_name: :new_files, container_classes: 'my-field col-lg-7',
+                                                                 label_text: t('edit.content_file_sets.fields.new_files.label'),
+                                                                 label_classes: 'fw-bold', input_multiple: true,
+                                                                 error_classes: 'file-set-new-files-error',
+                                                                 input_data: { content_files_target: 'newFiles',
+                                                                               action: 'content-files#updateAllRemovedNote' }) %>
+        </div>
       </div>
 
       <%= render Elements::FormFooterComponent.new(cancel_path: path, classes: 'justify-content-end') do %>

@@ -53,7 +53,8 @@ RSpec.describe Edit::FileSetComponent, type: :component do
     expect(page).to have_field('Add files to resource', type: 'file')
     expect(page).to have_css('form[enctype="multipart/form-data"] input[type="file"][multiple]' \
                              '[name="content_file_set[new_files][]"]')
-    expect(page).to have_css('[data-controller="content-files"] + .row input[type="file"]')
+    expect(page).to have_css('[data-controller="content-files"] > div:has(table) ~ .row ' \
+                             'input[type="file"][data-content-files-target="newFiles"]')
   end
 
   context 'when a new file already exists' do

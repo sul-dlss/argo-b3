@@ -3,8 +3,9 @@ import { Controller } from '@hotwired/stimulus'
 // Marks files of a file set (resource) for deletion. Deletion takes effect when the form is saved.
 // Each row has data-content-files-target="row" and contains a hidden _destroy field
 // (data-content-files-target="destroy") and a Remove button (data-action="content-files#remove").
+// Files chosen to add to the resource (data-content-files-target="newFiles") keep the resource when every row is removed.
 export default class extends Controller {
-  static targets = ['row', 'destroy', 'allRemovedNote']
+  static targets = ['row', 'destroy', 'allRemovedNote', 'newFiles']
 
   // Hides rows already marked for deletion, e.g., when the form is re-rendered after a failed save.
   connect () {
@@ -36,7 +37,9 @@ export default class extends Controller {
   }
 
   updateAllRemovedNote () {
-    const allRemoved = this.rowTargets.length > 0 && this.rowTargets.every((row) => row.classList.contains('d-none'))
+    const filesAdded = this.hasNewFilesTarget && this.newFilesTarget.files.length > 0
+    const allRemoved = !filesAdded && this.rowTargets.length > 0 &&
+      this.rowTargets.every((row) => row.classList.contains('d-none'))
     this.allRemovedNoteTarget.hidden = !allRemoved
   }
 }
