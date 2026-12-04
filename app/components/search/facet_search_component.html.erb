@@ -5,13 +5,13 @@
       <span class="visually-hidden"><%= label %></span>
     <% end %>
 
-    <%= tag.input id:, type: 'text', autocomplete: 'off', data: { autocomplete_target: 'input' }, class: 'form-control border-start-0', placeholder: label, aria: { autocomplete: 'list' } %>
+    <%= tag.input id:, type: 'text', autocomplete: 'off', data: { facet_autocomplete_target: 'input' }, class: 'form-control border-start-0', placeholder: label, aria: { autocomplete: 'list' } %>
   </div>
 
   <%= helpers.form_with model: search_form, scope: '', url: url_for(search_form.cleared), method: :get do |form| %>
     <%= render Search::FormHiddenFieldsComponent.new(form_builder: form, search_form:) %>
-    <%= form.hidden_field form_field, multiple: true, data: { autocomplete_target: 'hidden', action: 'change->form-submit#submit' } %>
+    <%= form.hidden_field form_field, multiple: true, data: { facet_autocomplete_target: 'hidden', action: 'change->form-submit#submit' } %>
   <% end %>
 
-  <ul class="list-group facet-values" data-autocomplete-target="results"></ul>
+  <ul class="list-group facet-values" data-facet-autocomplete-target="results"></ul>
 <% end %>

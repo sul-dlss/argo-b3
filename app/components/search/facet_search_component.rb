@@ -22,7 +22,7 @@ module Search
     end
 
     def data
-      { controller: 'autocomplete form-submit', autocomplete_url_value: path }
+      { controller: 'facet-autocomplete form-submit', facet_autocomplete_url_value: path }
     end
 
     def classes

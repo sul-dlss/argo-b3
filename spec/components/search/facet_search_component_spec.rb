@@ -10,7 +10,8 @@ RSpec.describe Search::FacetSearchComponent, type: :component do
   it 'renders the facet search input' do
     render_inline(component)
 
-    expect(page).to have_css('div[data-controller="autocomplete form-submit"][data-autocomplete-url-value=' \
+    expect(page).to have_css('div[data-controller="facet-autocomplete form-submit"]' \
+                             '[data-facet-autocomplete-url-value=' \
                              '"/search/tag_facets/search?query=test&tags%5B%5D=test+%3A+tag"]')
     expect(page).to have_field('Search tag', type: 'text')
     expect(page).to have_css('label[for="tags-facet-search"] .visually-hidden', text: 'Search tag')

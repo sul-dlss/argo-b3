@@ -1,4 +1,7 @@
-<%= tag.li class: 'list-group-item', role: 'option', data: { autocomplete_value: value } do %>
-  <span class="facet-label"><%= label %></span>
+<%= tag.li class: 'list-group-item', role: 'option', aria: option_aria, data: { autocomplete_value: value } do %>
+  <span class="facet-label"><%= excluded? ? tag.del(label) : label %></span>
   <span class="facet-count"><%= number_with_delimiter(count) %></span>
+  <% if marker %>
+    <span class="ms-2 text-nowrap"><strong><%= marker %></strong></span>
+  <% end %>
 <% end %>
