@@ -97,6 +97,9 @@ en:
       wps_workflows: "Workflow > Process > Status"
     facet_plurals:
       wps_workflows: "Workflows"
+    facet_search_labels:
+      admin_policy_druids: "Search APO"
+      mimetypes: "Search MIME type"
     facet_values:
       ever: "Currently released"
       never: "Not released"

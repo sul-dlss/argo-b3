@@ -14,6 +14,10 @@
         input_data: { disable_when_checked_target: 'checkbox', action: 'disable-when-checked#toggle' }
       ) %>
 
+  <% if item_fields? %>
+    <%= render Edit::SerialsComponent.new(form:) %>
+  <% end %>
+
   <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.additional_catalog_record_ids.label')) do %>
     <%= render Elements::Forms::HasManyComponent.new(form:, field_name: :additional_folio_catalog_links,
                                                      form_component: Edit::AdditionalCatalogRecordIdComponent,
@@ -23,8 +27,6 @@
 
   <% if item_fields? %>
     <%= render Edit::BarcodeComponent.new(form:, label_classes: 'fw-bold') %>
-
-    <%= render Edit::SerialsComponent.new(form:) %>
   <% end %>
 
   <%= render Edit::DescriptionCsvFileComponent.new(form:, druid_token:,

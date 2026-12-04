@@ -46,6 +46,23 @@ RSpec.describe Search::FacetSearchComponent, type: :component do
     end
   end
 
+  context 'when the facet search label is set in the locale' do
+    let(:component) { described_class.new(search_form:, form_field:, facet_search_path_helper:) }
+    let(:facet_search_path_helper) { ->(_search_form) { '/search/facets/search' } }
+
+    [%i[admin_policy_druids APO], [:mimetypes, 'MIME type']].each do |field, facet_label|
+      context "when the facet is #{field}" do
+        let(:form_field) { field }
+
+        it 'uses the locale label' do
+          render_inline(component)
+
+          expect(page).to have_field("Search #{facet_label}", type: 'text')
+        end
+      end
+    end
+  end
+
   context 'when no facet_search_path_helper is provided' do
     let(:facet_search_path_helper) { nil }
 
