@@ -19,7 +19,8 @@
   <div class="d-flex align-items-center gap-2 mb-3">
     <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: 'APO and rights') %>
     <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                   label: t('show.overview.edit_apo_and_rights'), tab: :rights) %>
+                                                   label: t('show.overview.edit_apo_and_rights'),
+                                                   link: edit_collection_path(@solr_doc.druid, tab: :rights)) %>
   </div>
   <%= render SdrViewComponents::Tables::TableComponent.new(id: 'access-table', label: 'APO and rights', show_label: false, classes: 'mb-5') do |component| %>
     <% component.with_row(label: 'APO') do |row_component| %>
@@ -44,7 +45,8 @@
         <% catalog_record_ids = Array(@solr_doc.catalog_record_id).join(', ') %>
         <%= catalog_record_ids %>
         <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                       label: t('show.overview.edit_description'), tab: :description,
+                                                       label: t('show.overview.edit_description'),
+                                                       link: edit_collection_path(@solr_doc.druid, tab: :description),
                                                        classes: catalog_record_ids.present? ? 'ms-2' : nil) %>
       <% end %>
     <% end %>

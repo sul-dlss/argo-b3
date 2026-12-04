@@ -63,7 +63,8 @@
         <% row_component.with_cell do %>
           <%= @solr_doc.source_id %>
           <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                         label: t('show.overview.edit_source_id'), classes: 'ms-2') %>
+                                                         label: t('show.overview.edit_source_id'), link: edit_agreement_path(@solr_doc.druid),
+                                                         classes: 'ms-2') %>
         <% end %>
       <% end %>
     <% else %>

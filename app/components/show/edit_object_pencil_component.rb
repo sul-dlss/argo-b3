@@ -9,20 +9,20 @@ module Show
     # @param object_status_presenter [ObjectStatusPresenter]
     # @param solr_doc [SolrDocPresenter] the APO, agreement, or collection
     # @param label [String] the pencil's accessible name (e.g., "Edit agreement")
+    # @param link [String] the edit form's path (e.g., edit_collection_path(druid, tab: :rights))
     # @param classes [String] classes for the pencil (e.g., its margin)
-    # @param tab [Symbol, nil] the collection edit form's tab to open on (e.g., :rights); its first tab if nil
-    def initialize(object_status_presenter:, solr_doc:, label:, classes: nil, tab: nil)
+    def initialize(object_status_presenter:, solr_doc:, label:, link:, classes: nil)
       @object_status_presenter = object_status_presenter
       @solr_doc = solr_doc
       @label = label
+      @link = link
       @classes = classes
-      @tab = tab
       super()
     end
 
     def call
       render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label:,
-                                                                      link: edit_path,
+                                                                      link:,
                                                                       classes:, disabled: !enabled?)
     end
 
@@ -33,13 +33,6 @@ module Show
 
     private
 
-    attr_reader :object_status_presenter, :solr_doc, :label, :classes, :tab
-
-    def edit_path
-      return edit_agreement_path(solr_doc.druid) if solr_doc.agreement?
-      return edit_collection_path(solr_doc.druid, tab:) if solr_doc.collection?
-
-      edit_apo_path(solr_doc.druid)
-    end
+    attr_reader :object_status_presenter, :solr_doc, :label, :link, :classes
   end
 end

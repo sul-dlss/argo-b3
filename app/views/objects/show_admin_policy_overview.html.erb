@@ -6,7 +6,8 @@
         <% row_component.with_cell do %>
           <%= link_to_object @solr_doc.agreement_title, @solr_doc.agreement_druid %>
           <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                         label: t('show.overview.edit_agreement'), classes: 'ms-2') %>
+                                                         label: t('show.overview.edit_agreement'), link: edit_apo_path(@solr_doc.druid),
+                                                         classes: 'ms-2') %>
         <% end %>
       <% end %>
       <% component.with_row(label: 'Status', value: @solr_doc.status) %>
@@ -33,7 +34,8 @@
         <div class="d-flex align-items-center gap-2 mb-3">
           <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: 'Default object rights') %>
           <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                         label: t('show.overview.edit_default_object_rights')) %>
+                                                         label: t('show.overview.edit_default_object_rights'),
+                                                         link: edit_apo_path(@solr_doc.druid)) %>
         </div>
       <% end %>
       <% component.with_row(label: 'View access', value: @cocina_model.access_view) %>
