@@ -42,6 +42,41 @@ RSpec.describe 'Search facets', :solr do
     end
   end
 
+  describe 'facet search suggestions' do
+    before do
+      create(:solr_item, genres: ['Books'])
+      create(:solr_item, genres: %w[Books Maps])
+    end
+
+    # Maps: 2 items; Books: 2 items; 1 item has only Maps, 1 has only Books.
+    def suggestion_counts
+      Nokogiri::HTML.fragment(response.body).css('li').to_h do |li|
+        [li['data-autocomplete-value'], li.at_css('.facet-count').text.to_i]
+      end
+    end
+
+    it 'counts suggestions under Or without narrowing by the checked values' do
+      get search_search_genre_facets_path, params: { query: 'test', q: 's', genres: ['Maps'] }
+
+      expect(suggestion_counts).to eq('Books' => 2, 'Maps' => 2)
+    end
+
+    it 'narrows suggestions under And by the checked values' do
+      get search_search_genre_facets_path, params: { query: 'test', q: 's', genres: ['Maps'], genres_operator: 'and' }
+
+      expect(suggestion_counts).to eq('Books' => 1, 'Maps' => 2)
+    end
+
+    it 'suggests excluded values under Or and And' do
+      get search_search_genre_facets_path, params: { query: 'test', q: 's', genres_exclude: ['Maps'] }
+      expect(suggestion_counts).to eq('Books' => 2, 'Maps' => 2)
+
+      get search_search_genre_facets_path, params: { query: 'test', q: 's', genres_exclude: ['Maps'],
+                                                     genres_operator: 'and' }
+      expect(suggestion_counts).to eq('Books' => 2, 'Maps' => 2)
+    end
+  end
+
   describe 'a composite facet' do
     it 'displays the label and filters and searches on the druid' do
       get search_admin_policy_facets_path, params: { query: 'test', facet_page: 1 }
