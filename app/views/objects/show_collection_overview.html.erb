@@ -15,13 +15,13 @@
     <% end %>
   <% end %>
 
-  <%# The heading and its pencil precede the table, since a caption may not contain controls (DESIGN_STANDARDS TABLE-3). %>
-  <div class="d-flex align-items-center gap-2 mb-3">
-    <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: 'APO and rights') %>
-    <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
-                                                   label: t('show.overview.edit_apo_and_rights'),
-                                                   link: edit_collection_path(@solr_doc.druid, tab: :rights)) %>
-  </div>
+  <%= render Show::SectionHeadingComponent.new(text: 'APO and rights') do |heading| %>
+    <% heading.with_action do %>
+      <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                     label: t('show.overview.edit_apo_and_rights'),
+                                                     link: edit_collection_path(@solr_doc.druid, tab: :rights)) %>
+    <% end %>
+  <% end %>
   <%= render SdrViewComponents::Tables::TableComponent.new(id: 'access-table', label: 'APO and rights', show_label: false, classes: 'mb-5') do |component| %>
     <% component.with_row(label: 'APO') do |row_component| %>
       <% row_component.with_cell do %>

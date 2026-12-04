@@ -162,6 +162,7 @@ en:
     overview:
       edit_agreement: "Edit agreement"
       edit_apo_and_rights: "Edit APO and rights"
+      edit_apo_collections_rights: "Edit APO, collections, rights"
       edit_content_type: "Edit content type"
       edit_default_object_rights: "Edit default object rights"
       edit_description: "Edit description"

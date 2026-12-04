@@ -182,6 +182,22 @@ RSpec.describe 'Items' do
     context 'when the version is open' do
       let(:open) { true }
 
+      it 'opens on the Item details tab' do
+        get "/items/#{druid}/edit"
+
+        expect(Capybara.string(response.body)).to have_css('[role="tab"][aria-selected="true"]', text: 'Item details')
+      end
+
+      context 'with a tab param' do
+        it 'opens on that tab' do
+          get "/items/#{druid}/edit?tab=rights"
+
+          page = Capybara.string(response.body)
+          expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'APO, collection, rights')
+          expect(page).to have_css('[role="tab"][aria-selected="false"]', text: 'Item details')
+        end
+      end
+
       it 'renders the purge button for a first version' do
         get "/items/#{druid}/edit"
 
