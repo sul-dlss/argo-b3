@@ -8,7 +8,8 @@ module FolioCatalogLinksFormConcern
 
   included do
     # Replaces rather than merges, since removed rows are only removed in the browser.
-    has_many :additional_folio_catalog_links, class_name: 'AdditionalCatalogRecordIdForm', on_assign: :replace
+    has_many :additional_folio_catalog_links, class_name: 'AdditionalCatalogRecordIdForm', on_assign: :replace,
+                                              prepopulate: true
     before_validation :sync_folio_catalog_links
     validate :catalog_record_id_present_with_catalog_link_fields
   end

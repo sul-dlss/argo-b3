@@ -46,7 +46,7 @@ class ItemsRegistrationForm < ApplicationForm
   before_validation :build_item_registrations_from_csv
   validate :csv_must_be_valid, if: -> { items_choice == UPLOAD_CSV_CHOICE }
 
-  has_many :item_registrations, class_name: 'ItemRegistrationForm'
+  has_many :item_registrations, class_name: 'ItemRegistrationForm', prepopulate: true
   before_validation :remove_blank_item_registrations
   validate :item_registrations_presence
 
