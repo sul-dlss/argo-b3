@@ -7,16 +7,10 @@ module FolioCatalogLinksFormConcern
   extend ActiveSupport::Concern
 
   included do
-    has_many :additional_folio_catalog_links, class_name: 'AdditionalCatalogRecordIdForm'
+    # Replaces rather than merges, since removed rows are only removed in the browser.
+    has_many :additional_folio_catalog_links, class_name: 'AdditionalCatalogRecordIdForm', on_assign: :replace
     before_validation :sync_folio_catalog_links
     validate :catalog_record_id_present_with_catalog_link_fields
-
-    # Defined here to override the writer defined by has_many.
-    # Replaces rather than appends, since removed rows are only removed in the browser.
-    def additional_folio_catalog_links_attributes=(attributes) # rubocop:disable ArgoB3/ConcernIncludedMethods
-      additional_folio_catalog_links.clear
-      assign_nested_attributes_for_collection_association(:additional_folio_catalog_links, attributes)
-    end
   end
 
   private
