@@ -3,7 +3,8 @@
 module Edit
   # Component for editing a file set (resource): a header with its type and label, then a table of its files,
   # one row per file (see Edit::ContentFileComponent).
-  # The content file set form must provide file_set_type, label, and content_files (with allow_destroy).
+  # Below the files, a file input adds files to the resource.
+  # The content file set form must provide file_set_type, label, content_files (with allow_destroy), and new_files.
   class FileSetComponent < ApplicationComponent
     # @param separate_shelve [Boolean] provide true to edit Shelve (see Contents::SeparateShelve)
     def initialize(content_file_set_form:, counter:, content_token:, classes: [], separate_shelve: false)

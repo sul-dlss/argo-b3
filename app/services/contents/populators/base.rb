@@ -21,6 +21,11 @@ module Contents
         new(...).append
       end
 
+      # Adds files to an existing file set (e.g., from the Edit resource form), after its files. See #add.
+      def self.add(content:, cocina_object:, content_file_set:, content_file_binaries:)
+        new(content:, cocina_object:).add(content_file_set:, content_file_binaries:)
+      end
+
       # @return [String] the label shown to users, e.g., Book (resource per page)
       def self.label
         I18n.t("edit.contents.structure.populators.#{name.demodulize.underscore}")
@@ -47,9 +52,37 @@ module Contents
         raise NotImplementedError
       end
 
+      # Adds the binaries to the file set, giving each new file the attributes that appending would give it in
+      # that file set (see #added_file_attributes). Unlike appending, the file set's existing files are left
+      # unchanged.
+      # @param [ContentFileSet] content_file_set
+      # @param [Array<ContentFileBinary>] content_file_binaries unassociated binaries to add
+      def add(content_file_set:, content_file_binaries:)
+        existing_content_file_binaries = content_file_set.content_files.includes(:content_file_binary)
+                                                         .map(&:content_file_binary)
+        all_content_file_binaries = existing_content_file_binaries + content_file_binaries
+        content_file_binaries.each do |content_file_binary|
+          content_file_set.content_files.create!(
+            content_file_binary:,
+            label: content_file_binary.filepath,
+            **added_file_attributes(content_file_set:, content_file_binary:, all_content_file_binaries:),
+            **file_access_attributes
+          )
+        end
+      end
+
       private
 
       attr_reader :content, :cocina_object
+
+      # Subclasses override when a file's attributes depend on the other files in its file set.
+      # @param [ContentFileSet] content_file_set the file set the file is added to
+      # @param [ContentFileBinary] content_file_binary the binary of the added file
+      # @param [Array<ContentFileBinary>] all_content_file_binaries the file set's existing and added binaries
+      # @return [Hash] the attributes of the added file (e.g., preserve, shelve, publish, use, label)
+      def added_file_attributes(content_file_binary:, **)
+        Contents::FileAttributes.call(mime_type: content_file_binary.mime_type, dark: dark?)
+      end
 
       def unassociated_content_file_binaries
         content.content_file_binaries.unassociated

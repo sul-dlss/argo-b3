@@ -7,7 +7,7 @@ module Contents
     # It uses a strategy for creating media: audio and video files that share a stem (see MediaFilenames), along with
     # their captions, are grouped into a video or audio file set, followed by image file sets and then a file file set
     # per other file. See MediaFileAttributes for which files are published.
-    class Media < Base
+    class Media < Base # rubocop:disable Metrics/ClassLength
       VIDEO_MIME_TYPES = [MimeTypes::MP4_VIDEO, MimeTypes::MOV, MimeTypes::MKV].freeze
       AUDIO_MIME_TYPES = [MimeTypes::MP4_AUDIO, MimeTypes::MP3, MimeTypes::WAV, MimeTypes::X_WAV].freeze
       MEDIA_MIME_TYPES = (VIDEO_MIME_TYPES + AUDIO_MIME_TYPES).freeze
@@ -17,6 +17,7 @@ module Contents
 
       MEDIA_LABEL_NAMES = { FileSetTypes::VIDEO => 'Video file', FileSetTypes::AUDIO => 'Audio file' }.freeze
       TRANSCRIPT_LABEL_SUFFIX = ' transcript'
+      TRANSCRIPT = { use: 'transcription' }.freeze
 
       # DSA rejects hierarchical filepaths for media.
       # @return [Array<Symbol>] the reasons that the content cannot be structured as media.
@@ -102,6 +103,18 @@ module Contents
         media_file_attributes.update!(existing_content_files)
       end
 
+      # In a video or audio file set, a file gets the attributes for that file set's files; elsewhere, as when
+      # appending. In either, a script for a recording is a transcript.
+      def added_file_attributes(content_file_set:, content_file_binary:, all_content_file_binaries:)
+        attributes = if MEDIA_LABEL_NAMES.key?(content_file_set.file_set_type)
+                       media_file_attributes_for(all_content_file_binaries).attributes_for(content_file_binary)
+                     else
+                       super
+                     end
+        transcript = transcript_media_content_file_set_for(content_file_binary).present?
+        attributes.merge(language_tag: language_tag_for(content_file_binary), **(transcript ? TRANSCRIPT : {}))
+      end
+
       # @param [Array<ContentFileBinary>] content_file_binaries all of the binaries in the file set
       def media_file_attributes_for(content_file_binaries)
         Contents::MediaFileAttributes.new(content_file_binaries:, smpl: smpl?, dark: dark?)
@@ -147,7 +160,7 @@ module Contents
                 end
         content_file_set = content.content_file_sets.create!(file_set_type: FileSetTypes::FILE, label:)
         attributes = Contents::FileAttributes.call(mime_type: content_file_binary.mime_type, dark: dark?)
-        attributes = attributes.merge(use: 'transcription') if media_content_file_set
+        attributes = attributes.merge(TRANSCRIPT) if media_content_file_set
         create_content_file(content_file_set:, content_file_binary:, attributes:)
       end
 

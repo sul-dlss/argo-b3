@@ -478,4 +478,57 @@ RSpec.describe Contents::Populators::Image do
       end
     end
   end
+
+  describe '.add' do
+    subject(:add) do
+      described_class.add(content:, cocina_object:, content_file_set:,
+                          content_file_binaries: [added_content_file_binary])
+    end
+
+    let(:content_file_set) { create(:content_file_set, content:, file_set_type: 'object', label: 'Image 1') }
+    let(:added_content_file_binary) do
+      create(:content_file_binary, content:, filepath: 'image_0001.tif', mime_type: 'image/tiff')
+    end
+
+    before do
+      # A PDF in a file set without an image, as structuring gives it.
+      create(:content_file, content_file_set:, label: 'image_0001.pdf', preserve: true, shelve: true, publish: true,
+                            content_file_binary: create(:content_file_binary, content:, filepath: 'image_0001.pdf',
+                                                                              mime_type: 'application/pdf'))
+    end
+
+    it 'adds the file after the existing files, with the attributes for its mime type' do
+      add
+
+      expect(content_file_set.content_files.reload.map(&:label)).to eq(%w[image_0001.pdf image_0001.tif])
+      expect(content_file_set.content_files.last)
+        .to have_attributes(preserve: true, shelve: false, publish: false, use: nil,
+                            view: 'world', download: 'world')
+    end
+
+    it 'leaves the existing file unchanged, unlike appending' do
+      add
+
+      expect(content.content_files.find_by(label: 'image_0001.pdf')).to have_attributes(use: nil)
+    end
+
+    context 'when OCR is added beside an image' do
+      let(:added_content_file_binary) do
+        create(:content_file_binary, content:, filepath: 'image_0001.xml', mime_type: 'application/xml')
+      end
+
+      before do
+        create(:content_file, content_file_set:, label: 'image_0001.tif',
+                              content_file_binary: create(:content_file_binary, content:, filepath: 'image_0001.tif',
+                                                                                mime_type: 'image/tiff'))
+      end
+
+      it 'gives the OCR the transcription role' do
+        add
+
+        expect(content.content_files.find_by(label: 'image_0001.xml'))
+          .to have_attributes(preserve: true, shelve: true, publish: true, use: 'transcription')
+      end
+    end
+  end
 end
