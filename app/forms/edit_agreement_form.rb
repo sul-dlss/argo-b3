@@ -6,7 +6,7 @@ class EditAgreementForm < CocinaModels::Dro
   # Keeps the "agreement" param key and field names (e.g., agreement[title]) rather than "edit_agreement".
   model_name_for :agreement
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include TitleFormConcern
   include EditCocinaObjectFormConcern
   include LockFormConcern

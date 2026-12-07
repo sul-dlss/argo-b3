@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe PermittedParamsConcern do
+RSpec.describe Voids::PermittedParams do
   describe '.params_from' do
     subject(:form_params) { ContentFileSetForm.params_from(ActionController::Parameters.new(params)) }
 

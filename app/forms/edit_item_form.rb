@@ -6,7 +6,7 @@ class EditItemForm < CocinaModels::Dro
   # Keeps the "item" param key and field names (e.g., item[title]) rather than "edit_item".
   model_name_for :item
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include EditCocinaObjectFormConcern
   include LockFormConcern
   include DescriptionCsvFormConcern

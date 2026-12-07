@@ -2,7 +2,7 @@
 
 # Form object for registering multiple Items (DROs)
 class ItemsRegistrationForm < ApplicationForm
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include PrevalidationConcern
   include CocinaModels::AccessConcern
   include CocinaModels::ContentTypeConcern
@@ -70,7 +70,7 @@ class ItemsRegistrationForm < ApplicationForm
   def invalid_item_registrations
     return [] if items_entry_error?
 
-    @invalid_item_registrations ||= item_registrations.to_a.select { |item_registration| item_registration.errors.any? }
+    @invalid_item_registrations ||= item_registrations.select { |item_registration| item_registration.errors.any? }
   end
 
   private
@@ -117,9 +117,7 @@ class ItemsRegistrationForm < ApplicationForm
     blank_item_registrations = item_registrations.select(&:empty?)
     return if blank_item_registrations.empty? || blank_item_registrations.size == item_registrations.size
 
-    present_item_registrations = item_registrations.to_a - blank_item_registrations
-    item_registrations.clear
-    present_item_registrations.each { |item_registration| item_registrations.push(item_registration) }
+    self.item_registrations = item_registrations - blank_item_registrations
   end
 
   # Errors are reported for csv_file rather than csv since csv_file is the field the user provides.
@@ -147,7 +145,7 @@ class ItemsRegistrationForm < ApplicationForm
   def item_registrations_presence
     # When the CSV is missing or invalid, csv_must_be_valid reports the error instead.
     return if errors[:csv_file].any?
-    return if item_registrations.to_a.any? { |item_registration| !item_registration.empty? }
+    return if item_registrations.any? { |item_registration| !item_registration.empty? }
 
     errors.add(items_choice_error_attribute, I18n.t('edit.multiple_items.validations.no_items'))
   end
@@ -156,7 +154,7 @@ class ItemsRegistrationForm < ApplicationForm
   # at all) rather than with the individual items. csv_must_be_valid or item_registrations_presence
   # reports the error in that case, and the view shows the item entry fields rather than the items.
   def items_entry_error?
-    errors[:csv_file].any? || errors[:tab_delimited_items].any? || item_registrations.to_a.all?(&:empty?)
+    errors[:csv_file].any? || errors[:tab_delimited_items].any? || item_registrations.all?(&:empty?)
   end
 
   def items_choice_error_attribute

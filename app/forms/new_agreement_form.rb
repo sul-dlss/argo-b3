@@ -6,7 +6,7 @@ class NewAgreementForm < CocinaModels::Dro
   # Keeps the "agreement" param key and field names (e.g., agreement[title]) rather than "new_agreement".
   model_name_for :agreement
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include TitleFormConcern
   include TagsFormConcern
 

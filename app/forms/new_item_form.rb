@@ -6,7 +6,7 @@ class NewItemForm < CocinaModels::Dro
   # Keeps the "item" param key and field names (e.g., item[title]) rather than "new_item".
   model_name_for :item
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include EmbargoFormConcern
   include TitleFormConcern
   include TagsFormConcern
