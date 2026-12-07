@@ -138,4 +138,45 @@ RSpec.describe 'Exclude facets', :solr do
       expect(page).to have_current_filter('Year exclude', '1999')
     end
   end
+
+  context 'with a dynamic facet' do
+    context 'when an object has identifiers' do
+      let!(:doi_item_doc) do
+        create(:solr_item, title: 'Test survey', dois: ['10.80343/bc123df4567'], barcodes: ['36105010000001'])
+      end
+
+      it 'excludes the value and hides values with no objects left in the results' do
+        visit search_path(query: 'test')
+
+        expect(page).to have_result_count(6)
+        find_facet_section('Identifier').click
+        expect(page).to have_facet_value('Has DOI', count: 1, facet: 'Identifier')
+        expect(page).to have_facet_value('Has barcode', count: 1, facet: 'Identifier')
+
+        within(find_facet_section('Identifier')) { click_link('Exclude Has DOI') }
+
+        expect(page).to have_result_count(5)
+        expect(page).not_to have_item_result(doi_item_doc, wait: 0)
+        expect(page).to have_current_filter('Identifier exclude', 'Has DOI')
+        # The excluded value shows how many objects it removes.
+        expect(page).to have_excluded_facet_value('Has DOI', facet: 'Identifier')
+        expect(page).to have_facet_value('Has DOI', count: 1, facet: 'Identifier')
+        # The only object with a barcode was excluded.
+        expect(page).not_to have_facet_value('Has barcode', facet: 'Identifier', wait: 0)
+      end
+    end
+
+    context 'when no object in the results has identifiers' do
+      it 'moves focus to the next facet when removing its last value hides the facet' do
+        visit search_path(query: 'test', identifiers_exclude: ['has_doi'])
+
+        expect(page).to have_result_count(5)
+        within(find_facet_section('Identifier')) { find_link('Remove exclude Has DOI').send_keys(:enter) }
+
+        expect(page).not_to have_current_filter('Identifier exclude', 'Has DOI')
+        expect(page).not_to have_facet('Identifier')
+        expect(page).to have_button('Language', focused: true)
+      end
+    end
+  end
 end

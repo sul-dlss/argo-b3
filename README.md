@@ -395,6 +395,8 @@ Note:
 ### Making a dynamic facet
 Dynamic facets have facet values that are the result of a specified query. Add `dynamic_facet` to the configuration constant in `Search::Facets`.
 
+A dynamic facet hides a value with no objects in the current results unless it is selected or excluded, except that a facet with a date range (see below) lists all of its values.
+
 ### Making a dynamic facet support a user-supplied date range
 Dynamic facets may optionally have a date range filter (where the user specifies a date from and/or date to). See, for example, the "Earliest accessioned" facet.
 
@@ -406,7 +408,7 @@ Dynamic facets may optionally have a date range filter (where the user specifies
 2. Add `date_from_form_field`, `date_to_form_field`, and `field` to the configuration constant in `Search::Facets`.
 
 ### Adding exclude (query negation) to a facet
-Currently, excluding is only available for basic facets, including checkbox facets (i.e., not hierarchical or dynamic). Excluding a selected value deselects it, and selecting an excluded value stops excluding it.
+Excluding is available for basic facets, including checkbox facets, and for dynamic facets (e.g., Identifier), but not for hierarchical facets. Excluding a selected value deselects it, and selecting an excluded value stops excluding it.
 
 1. Add an attribute (`*_exclude`) for the facet exclude to `SearchForm`.
 2. Assign the attribute name to `exclude_form_field` for the configuration constant in `Search::Facets`.

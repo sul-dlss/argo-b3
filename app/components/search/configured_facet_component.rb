@@ -26,7 +26,7 @@ module Search
 
     def facet_component # rubocop:disable Metrics/AbcSize
       if facet_config.dynamic_facet.present?
-        Search::DynamicFacetComponent.new(facet_counts:, search_form:, form_field:,
+        Search::DynamicFacetComponent.new(facet_counts:, search_form:, form_field:, exclude_form_field:,
                                           date_from_form_field:, date_to_form_field:)
       elsif facet_config.hierarchical?
         Search::HierarchicalFacetComponent.new(facet_counts:, search_form:, form_field:,
