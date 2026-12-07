@@ -3,6 +3,8 @@
 # Form object for registering a new Item (DRO)
 # Note that this is a subclass of CocinaModels::Dro, not ApplicationForm. See README for explanation.
 class NewItemForm < CocinaModels::Dro
+  RELEASE_TAGS_ATTRIBUTES = :release_tags_attributes
+
   # Keeps the "item" param key and field names (e.g., item[title]) rather than "new_item".
   model_name_for :item
 
@@ -35,6 +37,16 @@ class NewItemForm < CocinaModels::Dro
     build_release_tags unless release_tags
     derive_with_embargo
   end
+
+  def self.permitted_params
+    super.reject { |param| nested_release_tags_attributes?(param) } +
+      [{ RELEASE_TAGS_ATTRIBUTES => ReleaseTagsForm.permitted_params }]
+  end
+
+  def self.nested_release_tags_attributes?(param)
+    param.is_a?(Hash) && param.key?(RELEASE_TAGS_ATTRIBUTES)
+  end
+  private_class_method :nested_release_tags_attributes?
 
   def create!(user_name:)
     super

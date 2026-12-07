@@ -3,6 +3,8 @@
 # Form object for registering and depositing a new Collection
 # Note that this is a subclass of CocinaModels::Collection, not ApplicationForm. See README for explanation.
 class NewCollectionForm < CocinaModels::Collection
+  RELEASE_TAGS_ATTRIBUTES = :release_tags_attributes
+
   # Keeps the "collection" param key and field names (e.g., collection[title]) rather than "new_collection".
   model_name_for :collection
 
@@ -33,6 +35,16 @@ class NewCollectionForm < CocinaModels::Collection
     super
     build_release_tags unless release_tags
   end
+
+  def self.permitted_params
+    super.reject { |param| nested_release_tags_attributes?(param) } +
+      [{ RELEASE_TAGS_ATTRIBUTES => CollectionReleaseTagsForm.permitted_params }]
+  end
+
+  def self.nested_release_tags_attributes?(param)
+    param.is_a?(Hash) && param.key?(RELEASE_TAGS_ATTRIBUTES)
+  end
+  private_class_method :nested_release_tags_attributes?
 
   # Registers the collection, creates its release tags, and then starts accessioning, so that the
   # release tags apply to the first deposit.

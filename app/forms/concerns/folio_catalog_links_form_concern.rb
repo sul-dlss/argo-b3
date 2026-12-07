@@ -6,12 +6,27 @@
 module FolioCatalogLinksFormConcern
   extend ActiveSupport::Concern
 
+  ADDITIONAL_FOLIO_CATALOG_LINKS_ATTRIBUTE = :additional_folio_catalog_links_attributes
+
   included do
     # Replaces rather than merges, since removed rows are only removed in the browser.
     has_many :additional_folio_catalog_links, class_name: 'AdditionalCatalogRecordIdForm', on_assign: :replace,
                                               prepopulate: true
     before_validation :sync_folio_catalog_links
     validate :catalog_record_id_present_with_catalog_link_fields
+  end
+
+  class_methods do
+    def permitted_params
+      super.reject { |param| nested_additional_folio_catalog_links_attributes?(param) } +
+        [{ ADDITIONAL_FOLIO_CATALOG_LINKS_ATTRIBUTE => AdditionalCatalogRecordIdForm.permitted_params }]
+    end
+
+    private
+
+    def nested_additional_folio_catalog_links_attributes?(param)
+      param.is_a?(Hash) && param.key?(ADDITIONAL_FOLIO_CATALOG_LINKS_ATTRIBUTE)
+    end
   end
 
   private

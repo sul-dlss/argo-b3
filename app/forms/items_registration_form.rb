@@ -2,6 +2,8 @@
 
 # Form object for registering multiple Items (DROs)
 class ItemsRegistrationForm < ApplicationForm
+  ITEM_REGISTRATIONS_ATTRIBUTES = :item_registrations_attributes
+
   include Voids::PermittedParams
   include PrevalidationConcern
   include CocinaModels::AccessConcern
@@ -57,6 +59,16 @@ class ItemsRegistrationForm < ApplicationForm
   def self.immutable_attributes
     %i[csv csv_error tags]
   end
+
+  def self.permitted_params
+    super.reject { |param| nested_item_registrations_attributes?(param) } +
+      [{ ITEM_REGISTRATIONS_ATTRIBUTES => ItemRegistrationForm.permitted_params }]
+  end
+
+  def self.nested_item_registrations_attributes?(param)
+    param.is_a?(Hash) && param.key?(ITEM_REGISTRATIONS_ATTRIBUTES)
+  end
+  private_class_method :nested_item_registrations_attributes?
 
   def initialize(attributes = {})
     super
