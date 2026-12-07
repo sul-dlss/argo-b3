@@ -48,6 +48,33 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
                              text: 'Serials metadata')
   end
 
+  it 'renders the FOLIO information fieldset first, without a top margin' do
+    render_inline(component)
+
+    expect(page.find(:fieldset, 'FOLIO information')[:class]).to include('mt-0')
+  end
+
+  it 'does not render the Source ID field' do
+    render_inline(component)
+
+    expect(page).to have_no_field('item[source_id]')
+  end
+
+  context 'with the Source ID field' do
+    let(:component) { described_class.new(form:, druid_token: 'abc123', source_id_field: true) }
+    let(:edit_item_form) { EditItemForm.new(source_id: 'sul:123', catalog_record_id: 'in11403803') }
+
+    it 'renders the Source ID field before the FOLIO information fieldset, which keeps its top margin' do
+      render_inline(component)
+
+      expect(page).to have_field('Source ID', type: 'text', with: 'sul:123')
+      expect(page.find('label[for="item_source_id"]')[:class]).to include('fw-bold')
+      expect(page).to have_css('div:has(> input[name="item[source_id]"]) + ' \
+                               '[data-controller="disable-when-checked"] > fieldset')
+      expect(page.find(:fieldset, 'FOLIO information')[:class]).not_to include('mt-0')
+    end
+  end
+
   context 'without the item fields' do
     let(:component) { described_class.new(form:, druid_token: 'abc123', item_fields: false) }
     let(:form) { ActionView::Helpers::FormBuilder.new(:collection, edit_collection_form, vc_test_view_context, {}) }

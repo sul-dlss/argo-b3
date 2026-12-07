@@ -1,8 +1,17 @@
+<% if source_id_field? %>
+  <%= render SdrViewComponents::Forms::TextFieldComponent.new(
+        form:,
+        field_name: :source_id,
+        label_text: t('edit.items.fields.source_id.label'),
+        label_classes: 'fw-bold',
+        label_mark_required: true
+      ) %>
+<% end %>
+
 <%# A description spreadsheet cannot be uploaded while the description is refreshed from FOLIO. %>
 <div data-controller="disable-when-checked">
-  <%# No top margin, so the gap below the pane heading matches the other tabs. %>
   <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.folio_information.label'),
-                                                             classes: 'my-fieldset mt-0') do %>
+                                                             classes: folio_information_classes) do %>
     <%# The FOLIO Instance HRID and Barcode labels are regular weight, set apart from the bold fieldset legend,
         rather than bold as DESIGN_STANDARDS FORM-2 says (issue #1753). %>
     <%= render Edit::CatalogRecordIdComponent.new(form:) %>

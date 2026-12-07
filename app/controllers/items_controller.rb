@@ -18,6 +18,7 @@ class ItemsController < ApplicationController
   DRAFT_VALUE = 'draft'
   DRAFT_TO_ADD_FILES_VALUE = 'add_files'
   DEPOSIT_VALUE = 'deposit'
+  EDIT_TAB_NAMES = %i[description rights deposit].freeze
 
   # The form is prefilled with the settings of the from_druid item, if given, which the user must be able to
   # register with.
@@ -33,7 +34,7 @@ class ItemsController < ApplicationController
   end
 
   # Renders the form for editing an item.
-  # A tab param (details, description, rights, or deposit) opens the form on that tab; otherwise it opens on details.
+  # A tab param (description, rights, or deposit) opens the form on that tab; otherwise it opens on description.
   # @return [void]
   def edit
     authorize! @cocina_object, with: ObjectPolicy
@@ -108,9 +109,14 @@ class ItemsController < ApplicationController
     # Computed once, since every pane's footer renders the discard or purge button.
     @draft_actions_presenter = DraftActionsPresenter.new(cocina_version: @cocina_object.version, version_service:)
     @druid_token = generate_token(@druid)
-    @active_tab_name = params.fetch(:tab, :details).to_sym
+    @active_tab_name = edit_tab_name
     set_apo_and_collection_options(form: @edit_item_form)
     @recipient_options = @edit_item_form.recipient_options
+  end
+
+  # Any other tab param (e.g., details, from before the Item details tab was removed) opens on description.
+  def edit_tab_name
+    EDIT_TAB_NAMES.find { |tab_name| tab_name.to_s == params[:tab] } || :description
   end
 
   def set_apo_and_collection_options(form:)
