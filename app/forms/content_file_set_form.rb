@@ -2,24 +2,12 @@
 
 # Form object for editing a ContentFileSet (resource) and its ContentFiles (files)
 class ContentFileSetForm < ApplicationForm
-  CONTENT_FILES_ATTRIBUTES = :content_files_attributes
-
   inherit_attributes_from ContentFileSet, only: %i[id label file_set_type]
   has_many :content_files, allow_destroy: true
 
   def self.immutable_attributes
     [:id]
   end
-
-  def self.permitted_params
-    super.reject { |param| nested_content_files_attributes?(param) } +
-      [{ CONTENT_FILES_ATTRIBUTES => ContentFileForm.permitted_params }]
-  end
-
-  def self.nested_content_files_attributes?(param)
-    param.is_a?(Hash) && param.key?(CONTENT_FILES_ATTRIBUTES)
-  end
-  private_class_method :nested_content_files_attributes?
 
   attr_reader :content_file_set
 

@@ -14,7 +14,6 @@ module TagsFormConcern
   # project tag rather than as an other tag.
   MULTIPLE_PROJECT_TAG_PATTERN = /\Aproject\s*:\s*/i
   MULTIPLE_TICKET_TAG_PATTERN = /\Aticket\s*:\s*/i
-  NESTED_TAG_ATTRIBUTES = %i[other_tags_attributes project_tags_attributes ticket_tags_attributes].freeze
 
   included do
     has_many :other_tags, :project_tags, :ticket_tags, prepopulate: true
@@ -22,24 +21,6 @@ module TagsFormConcern
     validate :multiple_tags_valid
 
     after_validation :populate_tags
-  end
-
-  class_methods do
-    def permitted_params
-      super.reject { |param| nested_tag_attributes?(param) } + explicit_nested_tag_params
-    end
-
-    private
-
-    def nested_tag_attributes?(param)
-      param.is_a?(Hash) && NESTED_TAG_ATTRIBUTES.any? { |attribute| param.key?(attribute) }
-    end
-
-    def explicit_nested_tag_params
-      [{ other_tags_attributes: OtherTagForm.permitted_params },
-       { project_tags_attributes: ProjectTagForm.permitted_params },
-       { ticket_tags_attributes: TicketTagForm.permitted_params }]
-    end
   end
 
   # @param [Array<String>] tags an object's tags
