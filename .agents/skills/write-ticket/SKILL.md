@@ -33,7 +33,7 @@ Run `mattpocock-skills:grilling`, focused on:
 
 - who the user is and their goal; where this happens and how they get there; what they see and do; labels and wording; empty, error, and edge cases; permissions; existing objects and data; what's excluded; how to check it works.
 - **The unseen** (`DESIGN_STANDARDS.md` "Accessibility"): names of icon-only controls, alt text, words announced on changes without a page load, where focus lands, text equivalents for color or position, keyboard alternatives to drag or hover. Propose wording and let the user confirm it.
-- **Consistency**: name the similar feature and recommend its pattern; ask why when the user departs from it; point out where similar features disagree.
+- **Consistency**: if a similar feature was identified in step 2, name the similar feature and recommend its pattern; ask why when the user departs from it; point out where similar features disagree.
 - **Not** classes, tables, jobs, or how to build it. Raise behavioural consequences the code shows (e.g., it also affects bulk actions).
 - When rewriting, don't re-ask what the ticket settles; spend the rounds on its gaps.
 - Use GLOSSARY terms, and correct ambiguous ones gently.
