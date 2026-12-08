@@ -58,7 +58,8 @@ export default class extends Controller {
   // morph leaves Turbo nothing to copy: it just moves the element back.
   detachPermanentElements (currentElement, newElement) {
     newElement.querySelectorAll('meta[name="turbo-permanent-placeholder"]').forEach((placeholder) => {
-      currentElement.querySelector(`#${window.CSS.escape(placeholder.content)}`)?.replaceWith(placeholder.cloneNode())
+      const id = window.CSS.escape(placeholder.content)
+      currentElement.querySelector(`#${id}[data-turbo-permanent]`)?.replaceWith(placeholder.cloneNode())
     })
   }
 

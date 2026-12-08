@@ -31,13 +31,23 @@ RSpec.describe 'Notification toasts', :solr do
     find_current_filter(query, nil)
   end
 
-  it 'shows a broadcast toast once after searches on the search page, refreshes, and visits' do
+  def refresh_with_morph
+    # The refresh morphs away this attribute, which the new page doesn't have.
+    page.execute_script("document.body.dataset.beforeRefresh = ''; Turbo.session.refresh(window.location.href)")
+    expect(page).to have_no_css('body[data-before-refresh]')
+  end
+
+  it 'shows a broadcast toast once after searches on the search page, a refresh, and visits to other pages' do
     visit notifications_path
     search_from_header('Map')
     # Searching again on the search page morphs it.
     search_from_header('California')
     search_from_header('Oregon')
-    page.execute_script('Turbo.session.refresh(window.location.href)')
+    refresh_with_morph
+    click_link('Notifications')
+    expect(page).to have_css('h1', text: 'Notifications')
+    search_from_header('Map')
+    search_from_header('California')
 
     expect(page).to have_css('#notifications-stream[connected]', count: 1, visible: :all)
     expect(notifications_subscription_count).to eq 1
