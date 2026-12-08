@@ -43,18 +43,4 @@ RSpec.describe Elements::Navigation::MegaMenuComponent, type: :component do
     expect(page).to have_no_css('[role="heading"]')
     expect(page).to have_css('a.dropdown-item[data-turbo-frame="_top"][href="/workflow_grid"]', exact_text: 'First')
   end
-
-  it 'renders the button variant as a button outside the navigation, with its panel aligned to its right edge' do
-    render_inline(described_class.new(text: 'My menu', variant: :button)) do |menu|
-      menu.with_section(label: 'First section') do |section|
-        section.with_link(label: 'First', link: '/workflow_grid')
-      end
-    end
-
-    expect(page).to have_no_css('.nav-item')
-    expect(page).to have_css('div.dropdown button.btn.btn-outline-primary.dropdown-toggle[data-bs-toggle="dropdown"]',
-                             exact_text: 'My menu')
-    expect(page).to have_css('.dropdown-menu.dropdown-menu-end .col', count: 1)
-    expect(page).to have_link('First', href: '/workflow_grid')
-  end
 end

@@ -2,7 +2,8 @@
 
 module Elements
   module Navigation
-    # A section of links in a MegaMenuComponent, with a heading; a featured section stands out from the others.
+    # A section of links in a MegaMenuComponent or MegaMenuButtonComponent, with a heading; a featured section stands
+    # out from the others.
     class MegaMenuSectionComponent < ApplicationComponent
       # A link to the current page is marked for assistive technology only.
       renders_many :links, lambda { |label:, link:, data: {}|

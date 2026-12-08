@@ -4,7 +4,6 @@
   <%= form_with model: @report_form, url: download_report_path do |form| %>
     <%= render BulkActions::SelectSourceComponent.new(
           form:, search_form: @last_search_form, total_results: @total_results, example_druids: @example_druids,
-          carry_search: false,
           label: 'Select source of items for report',
           radio_action: 'report#update',
           druids_radio_data: { report_target: 'sourceRadio' },

@@ -26,7 +26,7 @@
   <% end %>
 <% end %>
 
-<% if carry_search? %>
+<% if search? %>
   <%= fields :search, model: search_form do |search_form_builder| %>
     <%= render Search::FormHiddenFieldsComponent.new(form_builder: search_form_builder, search_form:) %>
   <% end %>

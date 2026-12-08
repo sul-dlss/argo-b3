@@ -1,5 +1,5 @@
-// Mega menus (Elements::Navigation::MegaMenuComponent): in the header (the nav variant) and in page content (the
-// button variant)
+// Mega menus: in the header (Elements::Navigation::MegaMenuComponent) and in page content
+// (Elements::Navigation::MegaMenuButtonComponent)
 .mega-menu {
   .mega-menu-heading {
     padding-left: 0;
@@ -58,7 +58,7 @@
   }
 }
 
-// The button variant's panel, which Popper positions below its button.
+// The panel of a mega menu in page content (MegaMenuButtonComponent), which Popper positions below its button.
 .mega-menu-button-panel {
   // Design standard deviation: LAY-6. As in the header, a width keeps three columns readable; it is capped by the
   // viewport so the panel fits on narrow screens.
