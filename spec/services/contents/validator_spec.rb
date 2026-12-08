@@ -90,6 +90,17 @@ RSpec.describe Contents::Validator do
         expect(result.errors).to eq([])
       end
     end
+
+    context 'when the saved content type is webarchive-binary' do
+      subject(:result) do
+        described_class.call(content:, cocina_object:, content_type:,
+                             saved_content_type: Cocina::Models::ObjectType.webarchive_binary)
+      end
+
+      it 'has no error, since saving makes shelve follow publish' do
+        expect(result.errors).to eq([])
+      end
+    end
   end
 
   context 'with the document content type' do

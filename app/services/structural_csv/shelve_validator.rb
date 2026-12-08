@@ -18,9 +18,8 @@ module StructuralCsv
 
     # @return [Array<String>] the reasons the shelve value is not valid
     def call
-      return [] unless %w[shelve publish preserve].all? { |column| row.boolean?(column) }
       return shelve_matches_publish_errors unless separate_shelve
-
+      return [] unless %w[shelve publish preserve].all? { |column| row.boolean?(column) }
       return [] unless shelve? && !row.boolean('publish') && !row.boolean('preserve')
 
       ["Value for \"shelve\" (\"#{row.value('shelve')}\") requires publish or preserve"]
@@ -35,6 +34,7 @@ module StructuralCsv
     end
 
     def shelve_matches_publish_errors
+      return [] unless %w[shelve publish].all? { |column| row.boolean?(column) }
       return [] if shelve? == row.boolean('publish')
 
       [[row.filename.presence, 'shelve must match publish'].compact.join(': ')]

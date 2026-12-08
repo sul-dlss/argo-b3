@@ -122,6 +122,27 @@ RSpec.describe EditItemForm do
     end
   end
 
+  describe 'shelve validation' do
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: 'druid:bc123df4567', type: Cocina::Models::ObjectType.webarchive_binary)
+        .new(access: { view: 'world', download: 'world' })
+    end
+
+    before do
+      content = create(:content, druid: cocina_object.externalIdentifier, lock: cocina_object.lock)
+      # A webarchive-binary item's files are usually shelved but not published.
+      create(:content_file, content_file_set: create(:content_file_set, content:, file_set_type: 'file'),
+                            publish: false, shelve: true, preserve: true)
+      edit_item_form.version_description = 'Redeposit'
+    end
+
+    it 'is valid when depositing as another content type, since saving makes shelve follow publish' do
+      edit_item_form.update(content_type: Cocina::Models::ObjectType.object)
+
+      expect(edit_item_form.valid?(:deposit)).to be true
+    end
+  end
+
   describe 'existing text validation' do
     let(:cocina_object) { unembargoed_cocina_object.new(access: { view: 'world', download: 'world' }) }
 

@@ -42,12 +42,14 @@ module ContentDepositFormConcern
 
   # Depositing deposits the cocina structure, not the mutable Content, so the immutable Content is validated
   # against the object as edited (since the form may change its content type and access), and with the text
-  # extraction the deposit requests.
+  # extraction the deposit requests. The saved access and content type are passed since saving applies changes to them
+  # to the files (e.g., Overwrite File Access).
   # Skipped when the edited object cannot be built, since the invalid fields have their own errors.
   def structure_valid_for_content_type
     immutable_content = Contents::Builder.find_or_create(cocina_object: previous_cocina_object)
     result = Contents::Validator.call(content: immutable_content, cocina_object: mutated_cocina_object,
-                                      saved_access: previous_cocina_object.access, workflow_context:)
+                                      saved_access: previous_cocina_object.access,
+                                      saved_content_type: previous_cocina_object.type, workflow_context:)
     return if result.valid?
 
     invalid_content_messages(result).each { |message| errors.add(:content, message) }

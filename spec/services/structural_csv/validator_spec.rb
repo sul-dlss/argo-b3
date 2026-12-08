@@ -182,6 +182,7 @@ RSpec.describe StructuralCsv::Validator do
         bc123df4567,Image 1,image,1,image1.tif,,no,yes,yes,world,world,,image/tiff,,,,
         bc123df4567,Image 2,image,2,image2.tif,,yes,no,yes,world,world,,image/tiff,,,,
         bc123df4567,Image 3,image,3,image1.tif,,maybe,yes,yes,world,world,,image/tiff,,,,
+        bc123df4567,Image 4,image,4,image2.tif,,no,yes,maybe,world,world,,image/tiff,,,,
       CSV
     end
 
@@ -190,7 +191,9 @@ RSpec.describe StructuralCsv::Validator do
         [
           [2, 'image1.tif: shelve must match publish'],
           [3, 'image2.tif: shelve must match publish'],
-          [4, 'Value for "publish" ("maybe") must be yes, no, true, or false']
+          [4, 'Value for "publish" ("maybe") must be yes, no, true, or false'],
+          [5, 'Value for "preserve" ("maybe") must be yes, no, true, or false'],
+          [5, 'image2.tif: shelve must match publish']
         ]
       )
     end
@@ -198,8 +201,9 @@ RSpec.describe StructuralCsv::Validator do
     context 'when shelve may differ from publish' do
       let(:separate_shelve) { true }
 
-      it 'returns only the boolean error' do
-        expect(reasons).to eq([[4, 'Value for "publish" ("maybe") must be yes, no, true, or false']])
+      it 'returns only the boolean errors' do
+        expect(reasons).to eq([[4, 'Value for "publish" ("maybe") must be yes, no, true, or false'],
+                               [5, 'Value for "preserve" ("maybe") must be yes, no, true, or false']])
       end
     end
   end

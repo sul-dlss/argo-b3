@@ -37,13 +37,17 @@ module Contents
     #   when blank, the content type of the cocina object is used
     # @param [Cocina::Models::DROAccess, nil] saved_access the object's saved access, when cocina_object has
     #   access that has not been saved yet; when nil, the access of the cocina object is used
+    # @param [String, nil] saved_content_type the object's saved content type, when cocina_object has a content type
+    #   that has not been saved yet; when nil, the content type of the cocina object is used
     # @param [Hash] workflow_context the context the content is deposited with (see Content.workflow_context), which
     #   says whether OCR or speech to text is requested
-    def initialize(content:, cocina_object:, content_type: nil, saved_access: nil, workflow_context: {})
+    def initialize(content:, cocina_object:, content_type: nil, saved_access: nil, saved_content_type: nil, # rubocop:disable Metrics/ParameterLists
+                   workflow_context: {})
       @content = content
       @cocina_object = cocina_object
       @content_type = content_type.presence || cocina_object.type
       @saved_access = saved_access || cocina_object.access
+      @saved_content_type = saved_content_type || cocina_object.type
       @workflow_context = workflow_context
     end
 
@@ -57,7 +61,7 @@ module Contents
 
     private
 
-    attr_reader :content, :cocina_object, :content_type, :saved_access, :workflow_context
+    attr_reader :content, :cocina_object, :content_type, :saved_access, :saved_content_type, :workflow_context
 
     # @return [Array<Array<String>>] the errors of each validator that applies regardless of the content type
     def shared_errors
@@ -87,8 +91,10 @@ module Contents
       end
     end
 
+    # Saving an object changed away from webarchive-binary makes each file's Shelve follow its Publish.
     def separate_shelve?
-      Contents::SeparateShelve.content_type?(content_type)
+      Contents::SeparateShelve.content_type?(content_type) ||
+        Contents::SeparateShelve.new(previous_content_type: saved_content_type, content_type:).apply?
     end
 
     def hierarchical_content_type?
