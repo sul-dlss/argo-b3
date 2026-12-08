@@ -63,9 +63,10 @@ RSpec.describe Contents::StacksStager do
       stub_request(:get, stacks_url).to_return(status: 404)
     end
 
-    it 'keeps the staged file without trying Stacks' do
+    it 'keeps the staged file without checking preservation or trying Stacks' do
       expect { stage }.not_to raise_error
 
+      expect(objects_client).not_to have_received(:signature_catalog)
       expect(a_request(:get, stacks_url)).not_to have_been_made
       expect(File.read(staged_filepath)).to eq('staged content')
     end
