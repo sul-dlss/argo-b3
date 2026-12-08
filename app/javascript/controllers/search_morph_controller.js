@@ -42,10 +42,24 @@ export default class extends Controller {
     if (!this.morphing || !event.detail.newBody.querySelector('[data-controller~="search-morph"]')) return
 
     this.reloadingFrames = 0
-    event.detail.render = (currentElement, newElement) => Turbo.morphElements(currentElement, newElement)
+    event.detail.render = (currentElement, newElement) => {
+      this.detachPermanentElements(currentElement, newElement)
+      Turbo.morphElements(currentElement, newElement)
+    }
     // An advance visit scrolls to the top after rendering; the page loads within the same task, so this runs first.
     const { scrollX, scrollY } = window
     document.addEventListener('turbo:load', () => window.scrollTo(scrollX, scrollY), { once: true })
+  }
+
+  // Once the new body is rendered, Turbo moves each permanent element (data-turbo-permanent, e.g., the notifications
+  // stream and the toast container) to its placeholder in the new body, leaving a copy in its old place. A replaced
+  // body drops that copy, but a morph keeps it, so each search on the page would add another notifications stream
+  // (each showing every toast) and toast container. Swapping each permanent element for its placeholder before the
+  // morph leaves Turbo nothing to copy: it just moves the element back.
+  detachPermanentElements (currentElement, newElement) {
+    newElement.querySelectorAll('meta[name="turbo-permanent-placeholder"]').forEach((placeholder) => {
+      currentElement.querySelector(`#${window.CSS.escape(placeholder.content)}`)?.replaceWith(placeholder.cloneNode())
+    })
   }
 
   beforeMorphElement (event) {
