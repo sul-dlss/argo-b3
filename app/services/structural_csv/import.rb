@@ -58,17 +58,20 @@ module StructuralCsv
     #   row number (used in error messages). Rows for an object need not be contiguous in the spreadsheet.
     # @param content [Content] the mutable Content to update, whose ContentFileBinaries the rows are matched against
     #   by filename
+    # @param content_type [String] the cocina type URI the Content is for, which may not have been saved yet; it decides
+    #   whether shelve may differ from publish (see Contents::SeparateShelve)
     # @param allow_file_deletion [Boolean] whether files omitted from the rows may be deleted (otherwise, a validation
     #   error)
     # @param default_file_access [Hash, nil] the view, download, and location for files when the rights columns are
     #   left out (see Contents::DefaultFileAccess), or nil if the rights columns are required
     # @raise [ArgumentError] if the Content is immutable
-    def initialize(rows:, content:, allow_file_deletion: true, default_file_access: nil)
+    def initialize(rows:, content:, content_type:, allow_file_deletion: true, default_file_access: nil)
       raise ArgumentError, 'Content must be mutable' if content.immutable?
 
       # Build StructuralCsv:Rows (not CSV:Rows)
       @rows = rows.map { |number, csv_row| Row.new(number:, csv_row:) }
       @content = content
+      @separate_shelve = Contents::SeparateShelve.content_type?(content_type)
       @allow_file_deletion = allow_file_deletion
       @default_file_access = default_file_access
     end
@@ -79,7 +82,7 @@ module StructuralCsv
     def call
       # Validates the rows without building or saving anything (e.g., to report the rows' errors together with other
       # problems that prevent the import). Returns an array of ValidationError instances(empty if the rows are valid).
-      errors = Validator.call(rows:, content_file_binaries_by_filepath:, allow_file_deletion:,
+      errors = Validator.call(rows:, content_file_binaries_by_filepath:, separate_shelve:, allow_file_deletion:,
                               rights_optional: default_file_access.present?)
       return Failure(errors) if errors.any?
 
@@ -93,7 +96,7 @@ module StructuralCsv
 
     private
 
-    attr_reader :rows, :content, :allow_file_deletion, :default_file_access
+    attr_reader :rows, :content, :separate_shelve, :allow_file_deletion, :default_file_access
 
     # Entirely blank rows are ignored (as they are by the Validator).
     def build_content_file_sets

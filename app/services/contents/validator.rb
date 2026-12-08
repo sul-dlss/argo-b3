@@ -83,7 +83,12 @@ module Contents
       [].tap do |validators|
         validators << Contents::Validators::HierarchicalFilepaths unless hierarchical_content_type?
         validators << Contents::Validators::DarkFiles if validate_dark_files?
+        validators << Contents::Validators::ShelveMatchesPublish unless separate_shelve?
       end
+    end
+
+    def separate_shelve?
+      Contents::SeparateShelve.content_type?(content_type)
     end
 
     def hierarchical_content_type?

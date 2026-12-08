@@ -3,7 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe StructuralCsv::Validator do
-  subject(:errors) { described_class.call(rows:, content_file_binaries_by_filepath:) }
+  subject(:errors) { described_class.call(rows:, content_file_binaries_by_filepath:, separate_shelve:) }
+
+  let(:separate_shelve) { false }
 
   let(:rows) do
     CSV.parse(csv_string, headers: true).each.with_index(2).map do |csv_row, number|
@@ -173,7 +175,37 @@ RSpec.describe StructuralCsv::Validator do
     end
   end
 
+  context 'when shelve does not match publish' do
+    let(:csv_string) do
+      <<~CSV
+        #{headers}
+        bc123df4567,Image 1,image,1,image1.tif,,no,yes,yes,world,world,,image/tiff,,,,
+        bc123df4567,Image 2,image,2,image2.tif,,yes,no,yes,world,world,,image/tiff,,,,
+        bc123df4567,Image 3,image,3,image1.tif,,maybe,yes,yes,world,world,,image/tiff,,,,
+      CSV
+    end
+
+    it 'returns an error, except when publish is not a boolean' do
+      expect(reasons).to eq(
+        [
+          [2, 'image1.tif: shelve must match publish'],
+          [3, 'image2.tif: shelve must match publish'],
+          [4, 'Value for "publish" ("maybe") must be yes, no, true, or false']
+        ]
+      )
+    end
+
+    context 'when shelve may differ from publish' do
+      let(:separate_shelve) { true }
+
+      it 'returns only the boolean error' do
+        expect(reasons).to eq([[4, 'Value for "publish" ("maybe") must be yes, no, true, or false']])
+      end
+    end
+  end
+
   context 'when a file is shelved without being published or preserved' do
+    let(:separate_shelve) { true }
     let(:csv_string) do
       <<~CSV
         #{headers}
@@ -230,7 +262,9 @@ RSpec.describe StructuralCsv::Validator do
   end
 
   context 'when there are problems in several rows and of several kinds' do
-    subject(:errors) { described_class.call(rows:, content_file_binaries_by_filepath:, allow_file_deletion: false) }
+    subject(:errors) do
+      described_class.call(rows:, content_file_binaries_by_filepath:, separate_shelve:, allow_file_deletion: false)
+    end
 
     let(:csv_string) do
       <<~CSV
@@ -330,7 +364,9 @@ RSpec.describe StructuralCsv::Validator do
   end
 
   context 'when files would be deleted and deletion is not allowed' do
-    subject(:errors) { described_class.call(rows:, content_file_binaries_by_filepath:, allow_file_deletion: false) }
+    subject(:errors) do
+      described_class.call(rows:, content_file_binaries_by_filepath:, separate_shelve:, allow_file_deletion: false)
+    end
 
     let(:csv_string) do
       <<~CSV
@@ -364,7 +400,9 @@ RSpec.describe StructuralCsv::Validator do
   end
 
   context 'when files are moved between file sets and deletion is not allowed' do
-    subject(:errors) { described_class.call(rows:, content_file_binaries_by_filepath:, allow_file_deletion: false) }
+    subject(:errors) do
+      described_class.call(rows:, content_file_binaries_by_filepath:, separate_shelve:, allow_file_deletion: false)
+    end
 
     let(:csv_string) do
       <<~CSV
@@ -397,7 +435,9 @@ RSpec.describe StructuralCsv::Validator do
   end
 
   context 'when the rights are optional' do
-    subject(:errors) { described_class.call(rows:, content_file_binaries_by_filepath:, rights_optional: true) }
+    subject(:errors) do
+      described_class.call(rows:, content_file_binaries_by_filepath:, separate_shelve:, rights_optional: true)
+    end
 
     context 'when the rights columns are left out' do
       let(:csv_string) do

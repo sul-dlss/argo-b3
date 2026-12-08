@@ -71,6 +71,27 @@ RSpec.describe Contents::Validator do
     end
   end
 
+  context 'when a file is shelved but not published' do
+    let(:content_type) { Cocina::Models::ObjectType.object }
+    let(:shelve_error) do
+      "Resource 1 (File 1) file #{content.content_files.first.filepath} must have the same publish and shelve settings"
+    end
+
+    before { ContentFile.update_all(publish: false, shelve: true) } # rubocop:disable Rails/SkipsModelValidations
+
+    it 'has an error' do
+      expect(result.errors).to eq([shelve_error])
+    end
+
+    context 'with the webarchive-binary content type' do
+      let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+
+      it 'has no error, since shelve is set separately from publish' do
+        expect(result.errors).to eq([])
+      end
+    end
+  end
+
   context 'with the document content type' do
     let(:content_type) { Cocina::Models::ObjectType.document }
 

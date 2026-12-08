@@ -59,7 +59,7 @@ module MultiItemDeposit
 
       return add_missing_files_errors if missing_filepaths.any?
 
-      StructuralCsv::Import.call(rows:, content:, default_file_access:).or { |errors| add_import_errors(errors) }
+      StructuralCsv::Import.call(rows:, content:, content_type:, default_file_access:).or { |errors| add_import_errors(errors) }
     end
 
     # Validates the rows (without importing them), then adds the missing files error.
@@ -68,6 +68,7 @@ module MultiItemDeposit
       content_file_binaries_by_filepath = content.content_file_binaries.index_by(&:filepath)
       add_import_errors(
         StructuralCsv::Validator.call(rows: structural_csv_rows, content_file_binaries_by_filepath:,
+                                      separate_shelve: Contents::SeparateShelve.content_type?(content_type),
                                       rights_optional: true)
       )
       add_error(:files_not_in_csv, filepaths: missing_filepaths.sort.join(', '))

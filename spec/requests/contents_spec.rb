@@ -1349,6 +1349,33 @@ RSpec.describe 'Contents' do
       end
     end
 
+    context 'when shelve does not match publish' do
+      let(:csv_string) do
+        table = CSV.parse(StructuralCsv::Export.as_csv(content:), headers: true)
+        table.first['shelve'] = 'no'
+        table.to_csv
+      end
+
+      it 'renders the error without changing the structure' do
+        upload
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include('Row 2: page_0001.tif: shelve must match publish')
+        expect(content_file_set.content_files.sole.reload.shelve).to be true
+      end
+
+      context 'when webarchive-binary is the selected content type' do
+        before { content.update!(content_type: Cocina::Models::ObjectType.webarchive_binary) }
+
+        it 'updates the structure' do
+          upload
+
+          expect(response).to redirect_to(edit_content_path(druid))
+          expect(content.content_files.reload.sole.shelve).to be false
+        end
+      end
+    end
+
     context 'when rows have problems of different kinds' do
       let(:csv_string) do
         table = CSV.parse(StructuralCsv::Export.as_csv(content:), headers: true)

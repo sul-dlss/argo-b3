@@ -112,6 +112,7 @@ class ContentsController < ContentsApplicationController # rubocop:disable Metri
   # Replaces the structure with the uploaded CSV.
   def upload_structural_csv(cocina_object:, content:)
     @structural_csv_form = StructuralCsvForm.new(StructuralCsvForm.params_from(params))
+    @structural_csv_form.content_type = Contents::ItemDetails.new(content:).selected_content_type(cocina_object)
     upload_csv(form: @structural_csv_form, toast: t('edit.contents.structure.toasts.csv'), cocina_object:, content:)
   end
 

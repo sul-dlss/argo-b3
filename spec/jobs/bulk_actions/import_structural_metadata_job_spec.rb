@@ -156,6 +156,22 @@ RSpec.describe BulkActions::ImportStructuralMetadataJob do
     end
   end
 
+  context 'when shelve does not match publish' do
+    let(:csv_file) do
+      table = CSV.parse(exported_csv, headers: true)
+      table.first['shelve'] = 'no'
+      table.to_csv
+    end
+
+    it 'does not update the object and logs the error' do
+      job.perform_now
+
+      expect(Sdr::Repository).not_to have_received(:update)
+      expect(log.string).to include('Error: Row 2: image1.tif: shelve must match publish')
+      expect(bulk_action.reload.druid_count_fail).to eq(1)
+    end
+  end
+
   context 'when there are rows for multiple druids and rows without a druid' do
     let(:other_druid) { 'druid:fg123hj4589' }
     let(:other_cocina_object) { build(:dro_with_metadata, id: other_druid).new(access:, structural:) }
