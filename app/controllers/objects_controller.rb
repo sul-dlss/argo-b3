@@ -3,8 +3,6 @@
 # Controller for objects (DRO, collection, adminPolicy)
 class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassLength
   RECENT_OBJECTS_LIMIT = 5
-  # Incremented when Contents::Validator changes, so that cached content validation results are not used.
-  CONTENT_VALIDATION_CACHE_VERSION = 2
 
   skip_verify_authorized only: %i[show_json show_workflows show_overview show_versions show_events show_releases
                                   show_purl_preview show_solr_doc show_files show_structure show_constituents
@@ -548,11 +546,9 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
       Contents::Builder.find_or_create(cocina_object: CocinaSupport.build_from_cocina_hash(full_cocina_hash.dup))
   end
 
-  # The immutable Content is fixed for a lock, so its validation result for a content type is too, until the
-  # validation changes (when CONTENT_VALIDATION_CACHE_VERSION is incremented).
+  # The immutable Content is fixed for a lock, so its validation result for a content type is too.
   def fetch_content_validation_result(content:)
-    cache_key = "objects/content-validation/v#{CONTENT_VALIDATION_CACHE_VERSION}/" \
-                "#{content.druid}/#{content.lock}/#{cocina_hash[:type]}"
+    cache_key = "objects/content-validation/#{content.druid}/#{content.lock}/#{cocina_hash[:type]}"
     result_hash = Rails.cache.fetch(cache_key, expires_in: 1.hour) do
       Contents::Validator.call(content:, cocina_object:).to_h
     end
