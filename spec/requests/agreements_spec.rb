@@ -37,6 +37,15 @@ RSpec.describe 'Agreements' do
       allow(Sdr::Repository).to receive_messages(register: registered_cocina_object, source_id_exists?: false)
     end
 
+    context 'when the form params are missing' do
+      it 'responds with a bad request' do
+        post '/agreements'
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Sdr::Repository).not_to have_received(:register)
+      end
+    end
+
     context 'when registering only' do
       it 'registers a dark agreement governed by the ur APO' do
         # The content type, governing APO, and access cannot be set by the user.

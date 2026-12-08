@@ -70,7 +70,7 @@ class CollectionsController < ApplicationController
 
   # @return [ActionController::Parameters]
   def new_collection_form_params
-    NewCollectionForm.params_from(params)
+    NewCollectionForm.params_from(params, required: true)
   end
 
   # @return [void]

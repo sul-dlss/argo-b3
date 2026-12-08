@@ -24,6 +24,6 @@ class ContentMountController < ContentsApplicationController
   private
 
   def mount_form_params
-    MountForm.params_from(params)
+    MountForm.params_from(params, required: true)
   end
 end

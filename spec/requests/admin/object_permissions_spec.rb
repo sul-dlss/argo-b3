@@ -118,6 +118,13 @@ RSpec.describe 'Admin object permissions' do
           .to eq([%w[sdr:alpha edit]])
       end
 
+      it 'responds with a bad request when the form params are missing' do
+        post admin_object_permissions_path(druid)
+
+        expect(response).to have_http_status(:bad_request)
+        expect(object_permissions).to be_empty
+      end
+
       it 'ignores a submitted target druid' do
         post admin_object_permissions_path(druid),
              params: { admin_object_permission: { workgroup: 'sdr:alpha', permission_type: 'edit',

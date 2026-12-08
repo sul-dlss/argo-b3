@@ -63,7 +63,7 @@ class AgreementsController < ApplicationController
   private
 
   def new_agreement_form_params
-    NewAgreementForm.params_from(params)
+    NewAgreementForm.params_from(params, required: true)
   end
 
   def deposit?

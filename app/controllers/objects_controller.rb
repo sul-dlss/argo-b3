@@ -244,7 +244,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
     cocina_object = Sdr::Repository.find(druid: druid_param)
     authorize! cocina_object, to: :update?, with: ObjectPolicy
 
-    deposit_form = DepositDraftForm.new(DepositDraftForm.params_from(params))
+    deposit_form = DepositDraftForm.new(DepositDraftForm.params_from(params, required: true))
     deposit_and_respond(deposit_form:, cocina_object:)
   end
 

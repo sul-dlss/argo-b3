@@ -76,7 +76,7 @@ class MultipleItemsController < ApplicationController
   end
 
   def items_registration_form_params
-    ItemsRegistrationForm.params_from(params)
+    ItemsRegistrationForm.params_from(params, required: true)
   end
 
   def bulk_action_config
