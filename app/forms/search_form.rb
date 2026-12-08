@@ -9,8 +9,6 @@
 # objects are presented (e.g., page, sort) belong on a subclass.
 # rubocop:disable-next Metrics/ClassLength
 class SearchForm < ApplicationForm
-  include NormalizationConcern
-
   # Attributes that do not contribute to the query. Subclasses that add presentation attributes
   # should append to this.
   def self.non_query_attributes

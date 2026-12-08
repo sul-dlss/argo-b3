@@ -2,5 +2,4 @@
 
 class ApplicationForm < Voids::Base
   include Voids::PermittedParams
-  include NormalizationConcern
 end
