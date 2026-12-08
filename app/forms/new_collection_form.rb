@@ -14,10 +14,11 @@ class NewCollectionForm < CocinaModels::Collection
   include DescriptionChoiceFormConcern
   include SelectableApoFormConcern
 
-  # Not permitted as params, since the collection form has no fields for them.
+  # Not permitted as params, since the collection form has no fields for them (tags are derived from
+  # the tag fields).
   # @return [Array<Symbol>]
   def self.immutable_attributes
-    %i[source_id description_hash catalog_link_refresh catalog_link_part_label catalog_link_sort_key]
+    %i[source_id description_hash tags catalog_link_refresh catalog_link_part_label catalog_link_sort_key]
   end
 
   # Entered with the title; ignored when the description is retrieved from FOLIO.

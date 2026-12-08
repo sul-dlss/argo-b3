@@ -6,6 +6,11 @@ class EditItemForm < CocinaModels::Dro
   # Keeps the "item" param key and field names (e.g., item[title]) rather than "edit_item".
   model_name_for :item
 
+  # description_hash and tags are derived from other fields rather than submitted.
+  def self.immutable_attributes
+    %i[description_hash tags]
+  end
+
   include Voids::PermittedParams
   include EditCocinaObjectFormConcern
   include LockFormConcern

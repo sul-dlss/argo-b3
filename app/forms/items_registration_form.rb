@@ -47,7 +47,8 @@ class ItemsRegistrationForm < ApplicationForm
   validate :csv_must_be_valid, if: -> { items_choice == UPLOAD_CSV_CHOICE }
 
   has_many :item_registrations, class_name: 'ItemRegistrationForm', prepopulate: true
-  before_validation :remove_blank_item_registrations
+  # Unless every one is blank, in which case item_registrations_presence reports the error instead.
+  prunes_blank :item_registrations, keep_all_if_all_blank: true
   validate :item_registrations_presence
 
   attribute :tags, default: -> { [] }
@@ -109,15 +110,6 @@ class ItemsRegistrationForm < ApplicationForm
     CSV.parse(csv, headers: true).each do |row|
       item_registrations.build(CSV_FIELDS.to_h { |header, field| [field, row[header]] })
     end
-  end
-
-  # Discards item registrations left blank by the user, unless every one of them is blank
-  # (in which case item_registrations_presence should report the error instead).
-  def remove_blank_item_registrations
-    blank_item_registrations = item_registrations.select(&:empty?)
-    return if blank_item_registrations.empty? || blank_item_registrations.size == item_registrations.size
-
-    self.item_registrations = item_registrations - blank_item_registrations
   end
 
   # Errors are reported for csv_file rather than csv since csv_file is the field the user provides.

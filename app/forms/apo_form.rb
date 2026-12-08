@@ -9,8 +9,9 @@ class ApoForm < CocinaModels::AdminPolicy
   # All APOs registered here are governed by the ur APO.
   attribute :apo_druid, :string, default: -> { Settings.ur_apo_druid }
 
+  # description_hash and tags are derived from other fields rather than submitted.
   def self.immutable_attributes
-    [:apo_druid]
+    %i[apo_druid description_hash tags]
   end
 
   validates :title, presence: true
