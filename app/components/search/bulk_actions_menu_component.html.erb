@@ -1,0 +1,10 @@
+<%= render Elements::Navigation::MegaMenuButtonComponent.new(text: 'Bulk actions') do |menu| %>
+  <% bulk_action_sections.each do |section, bulk_action_configs| %>
+    <% menu.with_section(label: section_label(section), heading_level: :h3) do |menu_section| %>
+      <%# Full page visit, since the menu is inside a turbo frame. %>
+      <% bulk_action_configs.each do |bulk_action_config| %>
+        <% menu_section.with_link(label: bulk_action_config.label, link: new_path(bulk_action_config), data: { turbo_frame: '_top' }) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

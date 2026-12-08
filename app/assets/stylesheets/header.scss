@@ -1,4 +1,5 @@
-// The header's mega menus (Elements::Navigation::MegaMenuComponent)
+// Mega menus: in the header (Elements::Navigation::MegaMenuComponent) and in page content
+// (Elements::Navigation::MegaMenuButtonComponent)
 .mega-menu {
   .mega-menu-heading {
     padding-left: 0;
@@ -55,4 +56,11 @@
     // narrow; 40rem fits within the container at the md breakpoint.
     width: max(100%, 40rem);
   }
+}
+
+// The panel of a mega menu in page content (MegaMenuButtonComponent), which Popper positions below its button.
+.mega-menu-button-panel {
+  // Design standard deviation: LAY-6. As in the header, a width keeps three columns readable; it is capped by the
+  // viewport so the panel fits on narrow screens.
+  width: min(40rem, calc(100vw - 2rem));
 }

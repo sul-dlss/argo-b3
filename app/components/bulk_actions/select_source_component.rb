@@ -3,7 +3,10 @@
 module BulkActions
   # Component for selecting the source of items for a bulk action or report.
   class SelectSourceComponent < ApplicationComponent
-    # @param example_druids [Array<String>] druids from the last search to show as examples
+    # @param search_form [SearchForm, nil] the search that the "From last search" option runs on: the user's last
+    #   search, or a search page's search carried by the form; without one, the option is disabled
+    # @param total_results [Integer, nil] the number of items the search matches
+    # @param example_druids [Array<String>] druids from the search to show as examples
     # @param radio_action [String, nil] Stimulus action added to both radios after radio#toggle
     # @param druids_radio_data [Hash] extra data attributes for the druid list radio
     # @param druid_list_data [Hash] data attributes for the druid list textarea
@@ -23,7 +26,10 @@ module BulkActions
 
     attr_reader :form, :search_form, :total_results, :example_druids, :label, :druids_radio_data, :druid_list_data
 
-    def last_search?
+    # Whether there is a search for the "From last search" option to run on (the user's last search, or a search
+    # page's search carried by the form). The carried one may not be the last search.
+    # @return [Boolean]
+    def search?
       search_form.present?
     end
 

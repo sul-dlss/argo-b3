@@ -21,6 +21,7 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
       expect(page).to have_field('From druid list', type: 'radio', checked: true)
       expect(page).to have_field('Enter druid list', type: 'textarea')
       expect(page).to have_no_text('including')
+      expect(page).to have_no_field('search[query]', type: :hidden)
     end
   end
 
@@ -41,6 +42,20 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
 
       expect(page).to have_field('From druid list', type: 'radio', checked: false)
       expect(page).to have_field('Enter druid list', type: 'textarea')
+    end
+  end
+
+  context 'when a search is provided' do
+    let(:component) { described_class.new(form:, search_form:, total_results: 3) }
+    let(:search_form) { ResultsSearchForm.new(query: 'maps', collection_druids: ['druid:bc123df4567']) }
+
+    it 'renders the search as hidden fields' do
+      render_inline(component)
+
+      expect(page).to have_css('p', text: '3 items for:')
+      expect(page).to have_css('input[type="hidden"][name="search[query]"][value="maps"]', visible: :hidden)
+      expect(page).to have_css('input[type="hidden"][name="search[collection_druids][]"][value="druid:bc123df4567"]',
+                               visible: :hidden)
     end
   end
 

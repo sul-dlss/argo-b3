@@ -2,12 +2,13 @@
 
 module Elements
   module Navigation
-    # A header navigation dropdown whose menu is a wide panel of sections of links, laid out in columns that read
-    # row by row (one column in the collapsed navigation).
+    # An item of the header's navigation: a dropdown whose menu is a MegaMenuPanelComponent of sections of links.
+    # For a mega menu in the page's content, see MegaMenuButtonComponent.
     # A candidate to move into SDR View Components, alongside its DropdownMenuComponent.
     class MegaMenuComponent < ApplicationComponent
       renders_many :sections, Elements::Navigation::MegaMenuSectionComponent
 
+      # @param text [String] the toggle's label
       def initialize(text:)
         @text = text
         super()

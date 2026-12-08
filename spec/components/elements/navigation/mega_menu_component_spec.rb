@@ -31,4 +31,16 @@ RSpec.describe Elements::Navigation::MegaMenuComponent, type: :component do
     expect(second_section).to have_css('.mega-menu-section.mega-menu-section-featured')
     expect(second_section).to have_css('li a.dropdown-item.fw-bold[href="/report"]', exact_text: 'Third')
   end
+
+  it 'renders section headings at the given level and data attributes on links' do
+    render_inline(described_class.new(text: 'My menu')) do |menu|
+      menu.with_section(label: 'First section', heading_level: :h3) do |section|
+        section.with_link(label: 'First', link: '/workflow_grid', data: { turbo_frame: '_top' })
+      end
+    end
+
+    expect(page).to have_css('h3', exact_text: 'First section')
+    expect(page).to have_no_css('[role="heading"]')
+    expect(page).to have_css('a.dropdown-item[data-turbo-frame="_top"][href="/workflow_grid"]', exact_text: 'First')
+  end
 end

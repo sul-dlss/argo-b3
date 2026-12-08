@@ -7,7 +7,7 @@
                                                                   label_mark_required: true,
                                                                   input_data: { controller: 'searchable-select' }) %>
 
-    <%= render BulkActions::SelectSourceComponent.new(form:, search_form: @last_search_form,
+    <%= render BulkActions::SelectSourceComponent.new(form:, search_form: @source_search_form,
                                                       total_results: @total_results, example_druids: @example_druids) %>
   <% end %>
 <% end %>
