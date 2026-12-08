@@ -317,6 +317,23 @@ RSpec.describe MultiItemDeposit::StructureJob do
     end
   end
 
+  context 'when shelve does not match publish in the structural metadata CSV' do
+    let(:structural_metadata_csv) do
+      <<~CSV
+        druid,sequence,filename,publish,shelve,preserve,rights_view,rights_download,rights_location
+        #{druid},1,page1.tif,yes,no,yes,world,world,
+        #{druid},2,page2.tif,yes,yes,yes,world,world,
+      CSV
+    end
+
+    it 'records the error and does not structure' do
+      perform
+
+      expect(item_deposit_action.structural_csv_errors).to eq(['Row 2: page1.tif: shelve must match publish'])
+      expect(content.reload.content_file_sets).to be_empty
+    end
+  end
+
   context 'when the structural metadata CSV has no rows for the object' do
     let(:structural_metadata_csv) do
       <<~CSV

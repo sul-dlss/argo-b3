@@ -3,7 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe StructuralCsv::Import do
-  subject(:result) { described_class.call(rows:, content:) }
+  subject(:result) { described_class.call(rows:, content:, content_type:) }
+
+  let(:content_type) { Cocina::Models::ObjectType.image }
 
   let(:rows) { CSV.parse(csv_string, headers: true).each.with_index(2).map { |row, number| [number, row] } }
 
@@ -127,7 +129,7 @@ RSpec.describe StructuralCsv::Import do
   end
 
   context 'when a file is omitted and deletion is not allowed' do
-    subject(:result) { described_class.call(rows:, content:, allow_file_deletion: false) }
+    subject(:result) { described_class.call(rows:, content:, content_type:, allow_file_deletion: false) }
 
     let(:csv_string) do
       <<~CSV
@@ -169,6 +171,24 @@ RSpec.describe StructuralCsv::Import do
     end
 
     it 'shelves according to publish' do
+      expect(result).to be_success
+
+      expect(file_sets.map { |file_set| file_set.content_files.first.shelve }).to eq([true, false, true])
+    end
+  end
+
+  context 'when shelve differs from publish for a webarchive-binary item' do
+    let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+    let(:csv_string) do
+      <<~CSV
+        #{headers}
+        bc123df4567,Image 1,image,1,image1.tif,,no,yes,yes,world,world,,image/tiff,,,no,no
+        bc123df4567,Image 2,image,2,image2.tif,,yes,no,yes,world,world,,image/tiff,,,no,no
+        bc123df4567,Image 3,image,3,image3.tif,,yes,yes,yes,world,world,,image/tiff,,,no,no
+      CSV
+    end
+
+    it 'imports the shelve values' do
       expect(result).to be_success
 
       expect(file_sets.map { |file_set| file_set.content_files.first.shelve }).to eq([true, false, true])
@@ -277,7 +297,7 @@ RSpec.describe StructuralCsv::Import do
       expect(result.failure).to eq(
         [
           StructuralCsv::ValidationError.new(2, 'Value for "resource_type" ("bogus") is not a valid resource type'),
-          StructuralCsv::ValidationError.new(3, 'Value for "shelve" ("yes") requires publish or preserve'),
+          StructuralCsv::ValidationError.new(3, 'image2.tif: shelve must match publish'),
           StructuralCsv::ValidationError.new(
             4, 'Access rights (view "location-based", download "none", location blank) are not a valid combination'
           )
@@ -322,7 +342,7 @@ RSpec.describe StructuralCsv::Import do
     end
 
     context 'with a default file access' do
-      subject(:result) { described_class.call(rows:, content:, default_file_access:) }
+      subject(:result) { described_class.call(rows:, content:, content_type:, default_file_access:) }
 
       let(:default_file_access) { { view: 'location-based', download: 'location-based', location: 'music' } }
 
@@ -346,7 +366,8 @@ RSpec.describe StructuralCsv::Import do
 
   context 'when the rights columns are present with a default file access' do
     subject(:result) do
-      described_class.call(rows:, content:, default_file_access: { view: 'dark', download: 'none', location: nil })
+      described_class.call(rows:, content:, content_type:,
+                           default_file_access: { view: 'dark', download: 'none', location: nil })
     end
 
     let(:csv_string) do

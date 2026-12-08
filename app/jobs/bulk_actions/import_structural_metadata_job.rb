@@ -77,7 +77,7 @@ module BulkActions
         return unless check_existing_content?
 
         @content = Contents::Builder.call(cocina_object:, immutable: false, purpose: 'structural_import')
-        import_result = StructuralCsv::Import.call(rows:, content:)
+        import_result = StructuralCsv::Import.call(rows:, content:, content_type: cocina_object.type)
         return failure!(message: error_message(import_result.failure)) if import_result.failure?
 
         Contents::ExternalIdentifierMinter.call(content:)

@@ -27,9 +27,12 @@ module StructuralCsv
     # @param content_file_binaries_by_filepath [Hash<String, ContentFileBinary>] the Content's binaries
     # @param allow_file_deletion [Boolean] whether files omitted from the rows may be deleted
     # @param rights_optional [Boolean] whether the rights columns may be left out (see required_columns)
-    def initialize(rows:, content_file_binaries_by_filepath:, allow_file_deletion: true, rights_optional: false)
+    # @param separate_shelve [Boolean] whether shelve may differ from publish (see Contents::SeparateShelve)
+    def initialize(rows:, content_file_binaries_by_filepath:, separate_shelve:, allow_file_deletion: true,
+                   rights_optional: false)
       @all_rows = rows
       @content_file_binaries_by_filepath = content_file_binaries_by_filepath
+      @separate_shelve = separate_shelve
       @allow_file_deletion = allow_file_deletion
       @rights_optional = rights_optional
       @errors = []
@@ -48,7 +51,8 @@ module StructuralCsv
 
     private
 
-    attr_reader :all_rows, :content_file_binaries_by_filepath, :allow_file_deletion, :rights_optional, :errors
+    attr_reader :all_rows, :content_file_binaries_by_filepath, :separate_shelve, :allow_file_deletion, :rights_optional,
+                :errors
 
     def add_error(row, reason)
       errors << ValidationError.new(row.number, reason)
@@ -112,13 +116,9 @@ module StructuralCsv
       AccessValidator.call(row:).each { |reason| add_error(row, reason) }
     end
 
-    # Validates that a shelved file is published or preserved. Without a shelve column, shelve follows publish.
+    # Without a shelve column, shelve follows publish, so there is nothing to validate.
     def validate_shelve(row)
-      return unless column?('shelve')
-      return unless %w[shelve publish preserve].all? { |column| row.boolean?(column) }
-      return unless row.boolean('shelve') && !row.boolean('publish') && !row.boolean('preserve')
-
-      add_error(row, "Value for \"shelve\" (\"#{row.value('shelve')}\") requires publish or preserve")
+      ShelveValidator.call(row:, separate_shelve:).each { |reason| add_error(row, reason) } if column?('shelve')
     end
 
     # Validates that the sequence is a positive integer (e.g., not blank, 0, 01, or 1.0).
