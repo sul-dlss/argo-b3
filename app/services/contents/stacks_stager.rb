@@ -56,12 +56,18 @@ module Contents
 
     delegate :druid, to: :content
 
+    # A file of the open version can be in the cocina object but still staged, not yet accessioned (e.g., when its
+    # deposit's assembly stopped with an error), so its staged copy is kept rather than taken from Stacks.
     def unpreserved_content_file_binaries
       candidates = content.content_file_binaries.associated.file_location_deposited
-                          .where(content_files: { preserve: true }).to_a
+                          .where(content_files: { preserve: true }).reject { |binary| staged?(binary) }
       return [] if candidates.empty?
 
       candidates.reject { |content_file_binary| preserved_md5s.include?(content_file_binary.md5_digest) }
+    end
+
+    def staged?(content_file_binary)
+      File.file?(StagingSupport.staging_filepath(druid:, filepath: content_file_binary.filepath, staging_location:))
     end
 
     # Preservation de-duplicates by signature, so a file is preserved if any preserved content file has its MD5.

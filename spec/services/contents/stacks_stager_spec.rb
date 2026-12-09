@@ -56,6 +56,22 @@ RSpec.describe Contents::StacksStager do
     end
   end
 
+  context 'when a deposited, preserved file is already staged (e.g., by a deposit whose assembly stopped)' do
+    before do
+      FileUtils.mkdir_p(File.dirname(staged_filepath))
+      File.write(staged_filepath, 'staged content')
+      stub_request(:get, stacks_url).to_return(status: 404)
+    end
+
+    it 'keeps the staged file without checking preservation or trying Stacks' do
+      expect { stage }.not_to raise_error
+
+      expect(objects_client).not_to have_received(:signature_catalog)
+      expect(a_request(:get, stacks_url)).not_to have_been_made
+      expect(File.read(staged_filepath)).to eq('staged content')
+    end
+  end
+
   context 'when the file is in preservation' do
     let(:catalog_md5) { stacks_md5 }
 
