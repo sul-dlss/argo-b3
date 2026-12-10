@@ -21,6 +21,28 @@ class StagingSupport
     stages_to_assembly?(cocina_object) ? Settings.assembly_location : Settings.staging_location
   end
 
+  # Seconds to wait before each retry of writing into a staging directory that vanished.
+  DIRECTORY_RETRY_DELAYS = [0.1, 0.5, 1].freeze
+
+  # Creates the directory, then yields to write into it. SDR's cleanup of other objects deletes druid tree directories
+  # left empty (e.g., /dor/assembly/cb), from other hosts sharing the mount, so a directory can vanish while it is
+  # being created or before it is written into; that raises Errno::ENOENT, and both are retried.
+  # @param [String] directory the directory to create
+  # @yield optionally, to write into the directory
+  def self.create_directory(directory)
+    attempts = 0
+    begin
+      FileUtils.mkdir_p(directory)
+      yield if block_given?
+    rescue Errno::ENOENT
+      raise if attempts == DIRECTORY_RETRY_DELAYS.size
+
+      sleep(DIRECTORY_RETRY_DELAYS[attempts])
+      attempts += 1
+      retry
+    end
+  end
+
   def self.staging_filepath(druid:, filepath:, staging_location: Settings.staging_location)
     File.join(staging_content_path(druid:, staging_location:), filepath)
   end
@@ -49,7 +71,7 @@ class StagingSupport
     druid = cocina_object.externalIdentifier
     return if locations.any? { |staging_location| File.directory?(DruidTools::Druid.new(druid, staging_location).path) }
 
-    FileUtils.mkdir_p(staging_content_path(druid:, staging_location: location_for(cocina_object:)))
+    create_directory(staging_content_path(druid:, staging_location: location_for(cocina_object:)))
   end
 
   # Deletes the staging content directory for the druid in every staging location.
@@ -98,8 +120,9 @@ class StagingSupport
 
     assembly_druid_path = DruidTools::Druid.new(druid, Settings.assembly_location).path
     FileUtils.rm_rf(assembly_druid_path)
-    FileUtils.mkdir_p(File.dirname(assembly_druid_path))
-    FileUtils.mv(DruidTools::Druid.new(druid, Settings.staging_location).path, assembly_druid_path)
+    create_directory(File.dirname(assembly_druid_path)) do
+      FileUtils.mv(DruidTools::Druid.new(druid, Settings.staging_location).path, assembly_druid_path)
+    end
   end
 
   def self.staged_files_in?(druid:, staging_location:)

@@ -101,6 +101,27 @@ RSpec.describe StageFilesJob do
       expect(File.exist?(staged_filepath('image2.tif'))).to be false
     end
 
+    context 'when SDR cleanup deletes a staging directory while it is being created' do
+      before do
+        allow(StagingSupport).to receive(:sleep)
+        # As when another host prunes an empty druid tree directory (e.g., /dor/assembly/cb) on the shared mount.
+        calls = 0
+        allow(FileUtils).to receive(:mkdir_p).and_wrap_original do |original, *args, **kwargs|
+          calls += 1
+          raise Errno::ENOENT, args.first if calls == 1
+
+          original.call(*args, **kwargs)
+        end
+      end
+
+      it 'creates the directory again and stages the files' do
+        job.perform(content:, user:)
+
+        expect(File.binread(staging_filepath)).to eq(attached_content_file_binary.file.download)
+        expect(content.reload.staging_state).to eq('staging_not_in_progress')
+      end
+    end
+
     it 'updates the file location of staged content file binaries to stage' do
       job.perform(content:, user:)
 

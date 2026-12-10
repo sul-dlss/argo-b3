@@ -104,8 +104,18 @@ module Contents
 
     # Downloads to a temporary file, moved into place only once its MD5 is verified.
     def download(content_file_binary:, staging_filepath:)
-      FileUtils.mkdir_p(File.dirname(staging_filepath))
       temp_filepath = "#{staging_filepath}.stacks-download"
+      md5 = StagingSupport.create_directory(File.dirname(staging_filepath)) do
+        write_download(content_file_binary:, temp_filepath:)
+      end
+      verify_md5!(content_file_binary:, md5:)
+      File.rename(temp_filepath, staging_filepath)
+    ensure
+      FileUtils.rm_f(temp_filepath)
+    end
+
+    # @return [String] the MD5 of the downloaded file
+    def write_download(content_file_binary:, temp_filepath:)
       md5 = Digest::MD5.new
       File.open(temp_filepath, 'wb') do |file|
         Sdr::StacksFile.stream(druid:, filepath: content_file_binary.filepath) do |chunk|
@@ -113,10 +123,7 @@ module Contents
           file.write(chunk)
         end
       end
-      verify_md5!(content_file_binary:, md5: md5.hexdigest)
-      File.rename(temp_filepath, staging_filepath)
-    ensure
-      FileUtils.rm_f(temp_filepath)
+      md5.hexdigest
     end
 
     def verify_md5!(content_file_binary:, md5:)
