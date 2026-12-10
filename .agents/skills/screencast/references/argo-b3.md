@@ -2,7 +2,7 @@
 
 ## Running the app
 
-Follow README "Development": `docker compose up -d` (Postgres, Redis, Solr, DSA, SURI), `bin/rails db:prepare`, then `PORT=<free port> bin/dev` from this checkout. If Docker isn't running, start it first.
+Follow README "Development": `docker compose up -d` (Postgres, Redis, Solr, DSA), `bin/rails db:prepare`, then `PORT=<free port> bin/dev` from this checkout. If Docker isn't running, start it first.
 
 **In a Claude Code cloud session**, just run `PORT=<free port> bin/dev`: it starts the stack on first use (see AGENTS.md "Testing notes"), which can take a few minutes.
 
