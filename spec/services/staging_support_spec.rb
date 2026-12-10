@@ -125,6 +125,40 @@ RSpec.describe StagingSupport do
     end
   end
 
+  describe '.create_directory' do
+    let(:directory) { File.join(described_class.staging_content_path(druid:), 'folder1') }
+
+    before { allow(described_class).to receive(:sleep) }
+
+    it 'creates the directory and returns what the block returns' do
+      expect(described_class.create_directory(directory) { File.directory?(directory) }).to be true
+    end
+
+    context 'when the directory vanishes before it is written into' do
+      it 'creates it again and retries the block' do
+        attempts = 0
+        described_class.create_directory(directory) do
+          attempts += 1
+          # As when SDR cleanup on another host deletes the empty directory.
+          FileUtils.rm_rf(directory) if attempts == 1
+          FileUtils.touch(File.join(directory, 'image1.tif'))
+        end
+
+        expect(attempts).to eq(2)
+        expect(File.file?(File.join(directory, 'image1.tif'))).to be true
+      end
+    end
+
+    context 'when creating the directory keeps failing' do
+      before { allow(FileUtils).to receive(:mkdir_p).and_raise(Errno::ENOENT) }
+
+      it 'raises after the retries' do
+        expect { described_class.create_directory(directory) }.to raise_error(Errno::ENOENT)
+        expect(FileUtils).to have_received(:mkdir_p).exactly(described_class::DIRECTORY_RETRY_DELAYS.size + 1).times
+      end
+    end
+  end
+
   describe '.ensure_staging_folder' do
     # A druid of its own, since its folders are deleted while other specs may stage files in parallel.
     let(:druid) { 'druid:zy987wx6543' }

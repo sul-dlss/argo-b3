@@ -109,8 +109,7 @@ class StageFilesJob < ApplicationJob
       filepath = content_file_binary.filepath_on_disk
       staging_filepath = StagingSupport.staging_filepath(druid:, filepath: content_file_binary.filepath,
                                                          staging_location:)
-      create_directory(staging_filepath)
-      FileUtils.cp filepath, staging_filepath
+      StagingSupport.create_directory(File.dirname(staging_filepath)) { FileUtils.cp filepath, staging_filepath }
       content_file_binary.file_location_stage!
     end
     # Before SDR is updated, so that a failure leaves the cocina object unchanged.
@@ -121,10 +120,6 @@ class StageFilesJob < ApplicationJob
   def delete_unreferenced_staged_files!
     StagingSupport.delete_staged_files_except(druid:, staging_location:,
                                               filepaths: content.content_file_binaries.pluck(:filepath))
-  end
-
-  def create_directory(filepath)
-    FileUtils.mkdir_p File.dirname(filepath)
   end
 
   def perform_broadcast
