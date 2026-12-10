@@ -4,7 +4,7 @@
 # prebuilt Ruby and Node at the versions named in the Dockerfile, installs
 # playwright-cli for screencasts and a ChromeDriver matching Chrome, and prepares the
 # development and parallel test databases. It doesn't start Docker or pull images:
-# bin/cloud-services starts Solr, Redis, SURI, and DSA when specs or bin/dev first
+# bin/cloud-services starts Solr, Redis, and DSA when specs or bin/dev first
 # need them, so a session pulls only what it uses.
 #
 # Call it from the cloud environment's setup script, which starts one directory
@@ -164,7 +164,7 @@ step "Starting Postgres"
 service postgresql start
 wait_for "Postgres" 30 pg_isready --host localhost
 su postgres --command "psql --quiet --command \"ALTER USER postgres PASSWORD 'postgres'\""
-# DSA and SURI run in containers (compose.cloud.yaml) and use this Postgres, so
+# DSA runs in a container (compose.cloud.yaml) and uses this Postgres, so
 # listen on the Docker network too and accept password logins from it.
 su postgres --command "psql --quiet --command \"ALTER SYSTEM SET listen_addresses = '*'\""
 hba_file="$(su postgres --command "psql --tuples-only --no-align --command 'SHOW hba_file'")"

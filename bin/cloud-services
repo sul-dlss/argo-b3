@@ -4,7 +4,7 @@
 # spec suite (spec/support/solr.rb) and bin/dev; safe to run by hand.
 #
 #   bin/cloud-services solr-test2   # one test Solr (solr, solr-test1 ... solr-test4)
-#   bin/cloud-services app          # what bin/dev needs: Solr, Redis, SURI, and DSA
+#   bin/cloud-services app          # what bin/dev needs: Solr, Redis, and DSA
 #
 # Postgres runs natively (see bin/setup-claude-cloud-env and the session-start hook),
 # so the containers use compose.cloud.yaml and are started without the db service.
@@ -47,12 +47,11 @@ solr_port() {
 
 solr_up() { curl -fsS --noproxy '*' "http://localhost:$1/solr/argo/admin/ping"; }
 redis_up() { (: </dev/tcp/localhost/6379); }
-suri_up() { curl -fsS --noproxy '*' http://localhost:3002/; }
 dsa_up() { curl -fsS --noproxy '*' http://localhost:3003/status; }
 
 service_up() {
   case "$1" in
-    app) solr_up 8983 && redis_up && suri_up && dsa_up ;;
+    app) solr_up 8983 && redis_up && dsa_up ;;
     *) solr_up "$(solr_port "$1")" ;;
   esac
 } >/dev/null 2>&1
@@ -95,10 +94,9 @@ start_solr() {
 
 start_app() {
   solr_up 8983 >/dev/null 2>&1 || start_solr solr
-  say "Starting Redis, SURI, and DSA (DSA can take a few minutes on first start)."
-  "${compose[@]}" up --detach --no-deps redis suri dor-services-app >/dev/null
+  say "Starting Redis and DSA (DSA can take a few minutes on first start)."
+  "${compose[@]}" up --detach --no-deps redis dor-services-app >/dev/null
   wait_for "Redis on port 6379" 60 redis_up
-  wait_for "SURI on port 3002" 120 suri_up
   wait_for "DSA on port 3003" 180 dsa_up
 }
 

@@ -8,11 +8,6 @@ services:
       WORKFLOW_DATABASE_HOSTNAME: host.docker.internal
     extra_hosts:
       - host.docker.internal:host-gateway
-  suri:
-    environment:
-      DATABASE_HOSTNAME: host.docker.internal
-    extra_hosts:
-      - host.docker.internal:host-gateway
   # bin/cloud-services builds the Solr image once and runs every Solr service from it.
   solr:
     image: argo-b3-solr
