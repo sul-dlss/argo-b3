@@ -26,9 +26,9 @@ module LinkHelper
 
   # @return [ActiveSupport::SafeBuffer] the label with the external-link icon and "(opens in new tab)"
   # The icon is spaced by a margin (matching the gap-1 between a tag and its pin) rather than a space,
-  # so it cannot wrap onto a line by itself.
+  # and new-tab-icon keeps it from wrapping onto a line by itself.
   def new_tab_label(label)
-    safe_join([label, external_link_icon(classes: 'ms-1', aria: { hidden: true }),
+    safe_join([label, external_link_icon(classes: 'ms-1 new-tab-icon', aria: { hidden: true }),
                tag.span(' (opens in new tab)', class: 'visually-hidden')])
   end
 

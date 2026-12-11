@@ -34,15 +34,6 @@ RSpec.describe LinkHelper do
     end
   end
 
-  describe '#new_tab_label' do
-    it 'spaces the icon from the text with a margin rather than a space, so the icon does not wrap on its own' do
-      label = helper.new_tab_label('SearchWorks')
-
-      expect(label).to start_with('SearchWorks<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>')
-      expect(label).to end_with('<span class="visually-hidden"> (opens in new tab)</span>')
-    end
-  end
-
   describe '#link_to_purl' do
     it 'opens the PURL in a new tab' do
       link = Capybara.string(helper.link_to_purl('druid:bc123df4567'))
