@@ -175,3 +175,10 @@ $search-color: rgb(#{$search-color-rgb});
 .flash-below-page-header #flash-alerts > .alert:first-child {
   margin-top: $spacer;
 }
+
+// The external link icon after a new-tab link's text (LinkHelper#new_tab_label). Bootstrap Icons
+// renders the glyph as an inline-block, which allows a line break before it; an inline glyph keeps
+// the icon on the same line as the link's last word.
+.new-tab-icon::before {
+  display: inline;
+}
