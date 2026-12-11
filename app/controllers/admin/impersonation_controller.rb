@@ -20,8 +20,8 @@ module Admin
         redirect_to admin_impersonate_path
       else
         Impersonation::Workgroups.update_cookie(cookies:, groups: impersonated_workgroups)
-        flash[:success] = I18n.t('admin.impersonation.start')
-        redirect_to root_path
+        # flash[:dismissible] gives the alert a close button (see the application layout).
+        redirect_to root_path, flash: { success: I18n.t('admin.impersonation.start'), dismissible: ['success'] }
       end
     end
 
