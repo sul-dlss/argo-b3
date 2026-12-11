@@ -3,6 +3,8 @@
 module BulkActions
   # New and create for the bulk action named by the route's bulk_action_type (see BulkActions).
   class FormsController < ApplicationController
+    include PriorSearchConcern
+
     skip_verify_authorized
     before_action :set_source_search
     before_action :set_example_druids

@@ -6,9 +6,11 @@
 # so the report can be bookmarked and shared. Each section loads in its own turbo frame.
 #
 # As on a bulk action form, "From last search" is the search the form showed when opened, which it carries (see
-# ApplicationController#set_source_search). A report's page carries its own search, so generating the report again
+# PriorSearchConcern#set_source_search). A report's page carries its own search, so generating the report again
 # from it keeps that search.
 class AggregateReportsController < ApplicationController
+  include PriorSearchConcern
+
   # Reports don't require authorization; they cover only the objects the user can read.
   skip_verify_authorized
 

@@ -11,7 +11,7 @@ class AggregateReportForm < ApplicationForm
 
   # The search whose objects the report covers.
   # @param source_search_form [ResultsSearchForm, nil] the search for "From last search" (see
-  #   ApplicationController#set_source_search)
+  #   PriorSearchConcern#set_source_search)
   # @return [ResultsSearchForm]
   def report_search_form(source_search_form:)
     return ResultsSearchForm.new unless source == 'results'

@@ -8,6 +8,7 @@ class ObjectsController < ApplicationController # rubocop:disable Metrics/ClassL
                                   show_purl_preview show_solr_doc show_files show_structure show_constituents
                                   show_structural_csv show_descriptive_csv show_virtual_object_csv track]
 
+  include PriorSearchConcern
   include TokenConcern
   include ToastAndRefreshConcern
   include VersionsTableConcern

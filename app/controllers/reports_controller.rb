@@ -4,6 +4,7 @@
 class ReportsController < ApplicationController
   # Sends report chunks to the client as they are received from Solr, rather than buffering the whole report.
   include ActionController::Live
+  include PriorSearchConcern
 
   before_action :set_report_form, only: %i[download preview]
 
@@ -114,7 +115,7 @@ class ReportsController < ApplicationController
     end
   end
 
-  # The search the form carries, as on a bulk action form (see ApplicationController#source_search_form).
+  # The search the form carries, as on a bulk action form (see PriorSearchConcern#source_search_form).
   def generate_report_from_last_search(stream: nil)
     search_form = (source_search_form || ResultsSearchForm.new).without(:page)
 
