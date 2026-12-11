@@ -66,8 +66,10 @@
       <%= tag.div class: ['container', content_for?(:page_header) ? 'flash-below-page-header' : 'mt-3'] do %>
         <%# This prevents the flash from being cached by turbo. The preserve-flash-alerts controller keeps alerts across morphs. %>
         <div id="flash-alerts" data-turbo-temporary="true">
-          <% flash.filter { |type, _| type.to_sym != :toast }.each do |flash_type, msg| %>
-            <%= render SdrViewComponents::Elements::AlertComponent.new(variant: flash_type, title: msg) %>
+          <%# flash[:dismissible] lists the flash types whose alerts have a close button (e.g., ['success']). %>
+          <% dismissible_types = Array(flash[:dismissible]).map(&:to_s) %>
+          <% flash.reject { |type, _| %w[toast dismissible].include?(type.to_s) }.each do |flash_type, msg| %>
+            <%= render SdrViewComponents::Elements::AlertComponent.new(variant: flash_type, title: msg, dismissible: dismissible_types.include?(flash_type.to_s)) %>
           <% end %>
         </div>
       <% end %>
