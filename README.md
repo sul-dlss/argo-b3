@@ -434,13 +434,20 @@ The workflow grid (labeled "Workflow status") is a view of the current search. I
 2. Add a sort constant for the sort config to `Search::SortOptions`
 3. Add the new search, in the expected order to the `sort_options` in `Search::SortComponent`
 
+### Aggregate report
+The aggregate report (Reports menu) profiles the objects of a search: how many have each value of a field (e.g., APO, collection), linking each value to a search for exactly those objects. Its source (the last search or all objects) becomes a search form, and the report's page carries that search in its URL, so a report can be bookmarked and shared. As on a bulk action form (see "Bulk actions"), the form carries the last search it showed when opened, so a search in another tab doesn't change what the report covers.
+
+### Adding a section to the aggregate report
+1. For a field with a facet, add a section to `AggregateReports::Sections::ALL` with the facet's configuration. Its values are labeled, and linked, as the facet's are.
+2. For other sections, also add a searcher and component, and render them in `AggregateReportsController#section` and its view.
+
 ## Bulk actions
 
 ### Adding a bulk action
 
 A bulk action is defined by its configuration in `services/bulk_actions.rb`. Each configuration with a form gets `new` and `create` routes (generated in `routes.rb`) handled by `BulkActions::FormsController`, and is listed in its section of the new bulk actions page. A configuration with `expires_after` is destroyed, with its files, by a recurring job once it has expired.
 
-A form's "From last search" source is the user's last search when the form is opened, or, when it is opened from a search page's "Bulk actions" menu, that page's search. That menu lists only the bulk actions whose form runs on a list of druids (a `BulkActions::BasicForm`). Either way, the form carries the search until it is submitted, so a search in another tab doesn't change what the bulk action runs on.
+A form's "From last search" source is the user's last search when the form is opened, or, when it is opened from a search page's "Bulk actions" menu, that page's search. That menu lists only the bulk actions whose form runs on a list of druids (a `BulkActions::BasicForm`). Either way, the form carries the search until it is submitted, so a search in another tab doesn't change what the bulk action runs on. The Druid report and the aggregate report carry their "From last search" source the same way, including for the Druid report's preview and download.
 
 1. Add a job that is a subclass of `DruidsJob` (or other bulk action superclasses) and a test. Each job item checks the user's permission for its object (see `CODING_STANDARDS.md`). A job item that changes a cocina model saves it with `BaseJobItem#save_model_and_deposit!`, which opens a version if needed and deposits when the user chose to close versions.
 2. Add configuration to `services/bulk_actions.rb`, in the order it is listed within its section. Set `close_version` if the form offers depositing once the action is complete, and `admin_policy_rule` if only some users may run it.

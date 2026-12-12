@@ -4,6 +4,7 @@
 class ReportsController < ApplicationController
   # Sends report chunks to the client as they are received from Solr, rather than buffering the whole report.
   include ActionController::Live
+  include PriorSearchConcern
 
   before_action :set_report_form, only: %i[download preview]
 
@@ -71,12 +72,12 @@ class ReportsController < ApplicationController
 
   def show
     @report_form = ReportForm.new(fields: FREQUENTLY_USED_FIELDS.map(&:field))
-    set_from_last_search
-    return if @last_search_form.blank?
+    set_source_search
+    return if @source_search_form.blank?
 
     @report_form.source = 'results'
-    @example_druids = Searchers::DruidList.call(search_form: @last_search_form.without(:page),
-                                                user_scope: current_user_scope, limit: 6)
+    @example_druids = Searchers::DruidList.call(search_form: @source_search_form, user_scope: current_user_scope,
+                                                limit: 6)
   end
 
   def download
@@ -114,9 +115,9 @@ class ReportsController < ApplicationController
     end
   end
 
+  # The search the form carries, as on a bulk action form (see PriorSearchConcern#source_search_form).
   def generate_report_from_last_search(stream: nil)
-    set_from_last_search
-    search_form = (@last_search_form || ResultsSearchForm.new).without(:page)
+    search_form = (source_search_form || ResultsSearchForm.new).without(:page)
 
     Searchers::Report.call(search_form:, fields: @report_form.fields, rows:, stream:,
                            user_scope: current_user_scope)

@@ -45,15 +45,4 @@ class ApplicationController < ActionController::Base
   def forbidden_access
     render plain: 'Forbidden', status: :forbidden
   end
-
-  # Sets @last_search, @last_search_form and @total_results from the user's last search.
-  # Note that this deliberately does not assign @search_form: the last search is not the current
-  # search, and conflating them would let a stale last search silently override the current search.
-  def set_from_last_search
-    @last_search = current_user&.last_search
-    return if @last_search.nil?
-
-    @last_search_form = @last_search.to_search_form
-    @total_results = @last_search.total_results
-  end
 end

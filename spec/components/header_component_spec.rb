@@ -174,10 +174,10 @@ RSpec.describe HeaderComponent, type: :component do
       expect(page).to have_link('Druid report', href: '/report')
     end
 
-    it 'renders a disabled link for the aggregate report' do
+    it 'renders a link to the aggregate report' do
       render_inline(component)
 
-      expect(page).to have_css('a.dropdown-item.disabled', text: 'Aggregate report')
+      expect(page).to have_link('Aggregate report', href: '/aggregate_report')
     end
   end
 

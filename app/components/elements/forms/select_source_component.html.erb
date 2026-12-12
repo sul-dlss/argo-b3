@@ -1,0 +1,43 @@
+<%= render SdrViewComponents::Forms::RadioButtonGroupComponent.new(
+      form:,
+      field_name: :source,
+      label:,
+      classes: 'my-fieldset',
+      data: { controller: 'radio' }
+    ) do |group| %>
+
+  <% if source?('results') %>
+    <% group.with_radio_button(label_text: 'From last search',
+                               container_classes: 'my-field',
+                               input_value: 'results', input_disabled: !search?, input_data: radio_data) do %>
+      <% if search? %>
+        <p class="choice-always-shown">
+          <%= number_with_delimiter(total_results) %> items for: <%= search_form.to_s %><% if example_druids.present? %>, including <%= example_druid_links %><% end %>
+        </p>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if source?('druids') %>
+    <% group.with_radio_button(label_text: 'From druid list',
+                               container_classes: 'my-field',
+                               input_value: 'druids', input_data: radio_data.merge(druids_radio_data)) do %>
+      <%= render SdrViewComponents::Forms::TextAreaComponent.new(form:, field_name: :druid_list,
+                                                                 label_text: 'Enter druid list', label_hidden: true,
+                                                                 input_rows: 5, container_classes: 'my-field',
+                                                                 input_data: druid_list_data) %>
+    <% end %>
+  <% end %>
+
+  <% if source?('all') %>
+    <% group.with_radio_button(label_text: 'All objects',
+                               container_classes: 'my-field',
+                               input_value: 'all', input_data: radio_data) %>
+  <% end %>
+<% end %>
+
+<% if search? %>
+  <%= fields :search, model: search_form do |search_form_builder| %>
+    <%= render Search::FormHiddenFieldsComponent.new(form_builder: search_form_builder, search_form:) %>
+  <% end %>
+<% end %>

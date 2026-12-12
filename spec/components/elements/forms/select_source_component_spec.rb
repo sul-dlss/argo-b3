@@ -2,7 +2,7 @@
 
 require 'rails_helper'
 
-RSpec.describe BulkActions::SelectSourceComponent, type: :component do
+RSpec.describe Elements::Forms::SelectSourceComponent, type: :component do
   let(:component) { described_class.new(form:, search_form:, total_results:, example_druids:) }
 
   let(:form) { ActionView::Helpers::FormBuilder.new(nil, bulk_action_form, vc_test_view_context, {}) }
@@ -22,6 +22,20 @@ RSpec.describe BulkActions::SelectSourceComponent, type: :component do
       expect(page).to have_field('Enter druid list', type: 'textarea')
       expect(page).to have_no_text('including')
       expect(page).to have_no_field('search[query]', type: :hidden)
+      expect(page).to have_no_field('All objects')
+    end
+  end
+
+  context 'when the last search and all objects are offered' do
+    let(:component) { described_class.new(form:, sources: %w[results all]) }
+    let(:bulk_action_form) { AggregateReportForm.new(source: 'all') }
+
+    it 'renders only those options' do
+      render_inline(component)
+
+      expect(page).to have_field('All objects', type: 'radio', checked: true)
+      expect(page.all('input[type="radio"]').pluck(:value)).to eq(%w[results all])
+      expect(page).to have_no_field('Enter druid list')
     end
   end
 

@@ -55,7 +55,7 @@ RSpec.describe 'Reports' do
       before do
         create(:last_search, user:, search_form_attributes: search_form.attributes, total_results:)
         allow(Search::SolrService).to receive(:post).and_return(
-          'response' => { 'docs' => druids.map { |druid| { 'id' => druid } } }
+          'response' => { 'numFound' => total_results, 'docs' => druids.map { |druid| { 'id' => druid } } }
         )
       end
 
@@ -109,6 +109,7 @@ RSpec.describe 'Reports' do
       expect(Search::SolrService).to have_received(:post).with(request: hash_including(rows: 5))
     end
 
+    # E.g., a form opened before the form carried its search.
     context 'when the last search has an attribute the search form no longer has' do
       before do
         create(:last_search, user:, search_form_attributes: { 'query' => 'cats', 'removed_attribute' => 'x' },
@@ -139,6 +140,54 @@ RSpec.describe 'Reports' do
 
       expect(Search::SolrService).to have_received(:stream)
         .with(hash_including(request: hash_including(rows: 10_000_000)))
+    end
+  end
+
+  describe 'the search that "From last search" runs on', :solr do
+    let(:report_params) { { source: 'results', fields: [Search::Fields::BARE_DRUID] } }
+
+    before do
+      create(:solr_item, druid: 'druid:bc123df4567', title: 'Map of the coast')
+      create(:solr_item, druid: 'druid:fg456hj7890', title: 'Book of tides')
+      # A later search in another tab, which the form does not use.
+      create(:last_search, user:, search_form_attributes: ResultsSearchForm.new(query: 'tides').attributes)
+    end
+
+    it 'is a search given to the form, rather than the last search' do
+      get report_path, params: { search: { query: 'coast' } }
+
+      page = Capybara.string(response.body)
+      expect(page).to have_field('From last search', type: 'radio', checked: true)
+      expect(page).to have_css('p', text: '1 items for: "coast", including bc123df4567')
+      expect(page).to have_css('input[type="hidden"][name="search[query]"][value="coast"]', visible: :hidden)
+    end
+
+    it 'is the last search, carried by the form, without a search given' do
+      get report_path
+
+      page = Capybara.string(response.body)
+      expect(page).to have_css('p', text: '1 items for: "tides", including fg456hj7890')
+      expect(page).to have_css('input[type="hidden"][name="search[query]"][value="tides"]', visible: :hidden)
+    end
+
+    context 'when the user has searched again in another tab since the form showed the last search' do
+      before do
+        # The form showed the last search, "tides"; then the user searched for "coast" in another tab.
+        user.last_search.update!(search_form_attributes: ResultsSearchForm.new(query: 'coast').attributes)
+      end
+
+      it 'previews the search the form showed' do
+        post preview_report_path, params: { report: report_params, search: { query: 'tides' } }
+
+        page = Capybara.string(response.body)
+        expect(page.all('table#preview-table td').map(&:text)).to eq(['fg456hj7890'])
+      end
+
+      it 'downloads the search the form showed' do
+        post download_report_path, params: { report: report_params, search: { query: 'tides' } }
+
+        expect(CSV.parse(response.body, headers: true).pluck('Druid')).to eq(['fg456hj7890'])
+      end
     end
   end
 
