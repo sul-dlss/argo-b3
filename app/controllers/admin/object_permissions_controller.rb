@@ -51,7 +51,7 @@ module Admin
     end
 
     def object_permission_params
-      ObjectPermissionForm.params_from(params).merge(target_druid: @druid)
+      ObjectPermissionForm.params_from(params, required: true).merge(target_druid: @druid)
     end
 
     def redirect_to_index(toast:)

@@ -6,6 +6,11 @@ class AdministrativeTagsForm < ApplicationForm
 
   attribute :tags, default: -> { [] }
 
+  # tags are derived from the tag fields rather than submitted.
+  def self.immutable_attributes
+    [:tags]
+  end
+
   # @param [Array<String>] tags the object's current tags
   # @return [AdministrativeTagsForm] a form with the tags split into other, project, and ticket tags
   def self.from_tags(tags)

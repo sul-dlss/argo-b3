@@ -28,7 +28,7 @@ module EditCocinaObjectFormConcern
 
     # @param cocina_object (see .for_edit)
     # @param version_service (see .for_edit)
-    # @param params [ActionController::Parameters] the submitted form params (see PermittedParamsConcern)
+    # @param params [ActionController::Parameters] the submitted form params (see Voids::PermittedParams)
     # @return [self] the form with the submitted changes
     def from_submission(cocina_object, version_service:, params:)
       build_from_cocina_object(cocina_object).tap do |form|

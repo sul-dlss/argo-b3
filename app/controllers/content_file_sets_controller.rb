@@ -89,6 +89,6 @@ class ContentFileSetsController < ContentsApplicationController
   end
 
   def content_file_set_params
-    ContentFileSetForm.params_from(params)
+    ContentFileSetForm.params_from(params, required: true)
   end
 end

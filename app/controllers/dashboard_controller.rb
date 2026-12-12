@@ -39,7 +39,7 @@ class DashboardController < ApplicationController
   end
 
   def go_to_druid
-    @go_to_druid_form = GoToDruidForm.new(GoToDruidForm.params_from(params))
+    @go_to_druid_form = GoToDruidForm.new(GoToDruidForm.params_from(params, required: true))
 
     if @go_to_druid_form.valid?
       redirect_to object_path(@go_to_druid_form.druid)

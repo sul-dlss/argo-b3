@@ -55,7 +55,7 @@ class AposController < ApplicationController
   private
 
   def apo_form_params
-    ApoForm.params_from(params)
+    ApoForm.params_from(params, required: true)
   end
 
   # The saved title is shown, so that it is not replaced by an invalid submitted title.

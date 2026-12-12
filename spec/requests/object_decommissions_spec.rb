@@ -22,6 +22,13 @@ RSpec.describe 'Decommission an item' do
         .with(druid:, jira_ticket: 'SDRO-123', user_name: user.sunetid)
     end
 
+    it 'responds with a bad request when the form params are missing' do
+      post object_decommission_path(druid)
+
+      expect(response).to have_http_status(:bad_request)
+      expect(Sdr::DecommissionService).not_to have_received(:call)
+    end
+
     it 'tracks the Deposit of the version that decommissioned the item' do
       post object_decommission_path(druid), params: { decommission: { jira_ticket: 'SDRO-123' } }
 

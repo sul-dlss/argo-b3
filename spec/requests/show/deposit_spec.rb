@@ -17,6 +17,15 @@ RSpec.describe 'Deposit' do
       sign_in(user)
     end
 
+    context 'when the form params are missing' do
+      it 'responds with a bad request' do
+        post deposit_object_path(druid)
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Sdr::DepositDraftService).not_to have_received(:call)
+      end
+    end
+
     context 'when the draft is deposited' do
       it 'deposits the draft and redirects to the object page with a toast' do
         post(deposit_object_path(druid), params:)

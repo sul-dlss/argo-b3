@@ -8,7 +8,7 @@ class ObjectDecommissionsController < ApplicationController
     authorize! to: :decommission?, with: AdminPolicy
 
     druid = params[:druid]
-    decommission_form = DecommissionForm.new(DecommissionForm.params_from(params))
+    decommission_form = DecommissionForm.new(DecommissionForm.params_from(params, required: true))
     return redirect_invalid_jira_ticket(druid) unless decommission_form.valid?
 
     version = decommission_form.decommission!(druid:, user_name: current_user.sunetid)

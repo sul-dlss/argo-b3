@@ -1,3 +1,13 @@
+GIT
+  remote: https://github.com/sul-dlss/voids.git
+  revision: c517712a61e7f08e7e78fa1ea8558ada781e0388
+  branch: voids-4-0
+  specs:
+    voids (4.0.0)
+      activemodel (>= 6.0)
+      activesupport (>= 6.0)
+      zeitwerk
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -739,10 +749,6 @@ GEM
       actionview (>= 7.1.0)
       activesupport (>= 7.1.0)
       prism (>= 1.0)
-    voids (3.0.0)
-      activemodel (>= 6.0)
-      activesupport (>= 6.0)
-      zeitwerk
     web-console (4.3.0)
       actionview (>= 8.0.0)
       bindex (>= 0.4.0)
@@ -847,7 +853,7 @@ DEPENDENCIES
   thruster
   turbo-rails
   view_component
-  voids
+  voids!
   web-console
   webmock
 

@@ -122,6 +122,19 @@ RSpec.describe 'Multiple items' do
     end
   end
 
+  context 'when the form params are missing' do
+    before do
+      create(:permission, :edit, workgroup:, target_druid: 'druid:bc123df4567')
+    end
+
+    it 'responds with a bad request' do
+      post multiple_items_path
+
+      expect(response).to have_http_status(:bad_request)
+      expect(FormValidationAction.count).to eq 0
+    end
+  end
+
   describe 'clearing the items' do
     before do
       create(:permission, :edit, workgroup:, target_druid: 'druid:bc123df4567')

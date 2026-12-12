@@ -27,10 +27,6 @@ class ContentFileForm < ApplicationForm
     [:filepath]
   end
 
-  def self.permitted_params
-    super + [:_destroy]
-  end
-
   private
 
   # The error is added to publish, so that it is shown in the file's row.
