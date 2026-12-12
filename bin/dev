@@ -17,7 +17,7 @@ if [ -n "$holder" ]; then
   exit 1
 fi
 
-# In a Claude Code cloud session, the local services (Solr, Redis, SURI, DSA) start on first use.
+# In a Claude Code cloud session, the local services (Solr, Redis, DSA) start on first use.
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
   bin/cloud-services app || exit 1
 fi

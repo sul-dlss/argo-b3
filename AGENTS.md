@@ -5,7 +5,7 @@ Argo-B3 is a Rails application supporting the management of digital objects in t
 
 - Domain behavior usually lives in Cocina-backed Active Model form objects and presenters (built on Voids; see References) rather than conventional Active Record models.
 - Structural metadata lives in Active Record `Content*` models (see GLOSSARY "Structural Metadata Terms"); read README "Structural metadata" before planning changes to it. Structural changes reach the cocina object via `CocinaObjectMutators::StructuralMutator` and `Sdr::Repository.update`, as in `StageFilesJob`.
-- The database schema is `db/structure.sql` (there is no `schema.rb`); local services (Postgres, Redis, Solr, DSA, SURI) are in `compose.yaml`.
+- The database schema is `db/structure.sql` (there is no `schema.rb`); local services (Postgres, Redis, Solr, DSA) are in `compose.yaml`.
 - Authorization: `ApplicationPolicy` has `pre_check :allow_admins`, so admins pass every rule; policy rules decide only for non-admins.
 - `Current.effective_groups` is read only by the `Authentication` concern and Action Policy classes. Search and Solr services never read it; they receive a `Permissions::UserScope` as an explicit `user_scope:` argument, which controllers and jobs supply (`current_user_scope` in controllers).
 - Solr is a derived index that lags DSA. Use it for search and for display values (e.g., titles), but read the state of an object that code acts on (workflow and Process status, version status, milestones) from DSA through the `Sdr::*` services (e.g., `Sdr::WorkflowService`, `Sdr::VersionService`).
@@ -21,7 +21,7 @@ Argo-B3 is a Rails application supporting the management of digital objects in t
 ## Testing notes
 
 - In a new git worktree, run `bin/setup-worktree` before specs or linters (it copies gitignored local files, installs JS dependencies, and builds CSS). Run its dev server with `PORT=<free port> bin/dev`.
-- In a Claude Code cloud session, Postgres runs natively and `bin/cloud-services` starts the other services on first use: a test Solr when specs run (one per `bin/parallel_rspec` process), and Solr, Redis, SURI, and DSA when `bin/dev` starts. Don't run `docker compose up`: it also starts the `db` container, which conflicts with the native Postgres. To start a service by hand, run `bin/cloud-services <service>` (e.g., `solr-test1` or `app`).
+- In a Claude Code cloud session, Postgres runs natively and `bin/cloud-services` starts the other services on first use: a test Solr when specs run (one per `bin/parallel_rspec` process), and Solr, Redis, and DSA when `bin/dev` starts. Don't run `docker compose up`: it also starts the `db` container, which conflicts with the native Postgres. To start a service by hand, run `bin/cloud-services <service>` (e.g., `solr-test1` or `app`).
 - Run only the specs relevant to the change (`bin/rspec <files>`); for broad or full runs use `bin/parallel_rspec`. Set `COVERAGE=false` to drop SimpleCov output.
 
 ## Integration tests
