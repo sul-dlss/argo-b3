@@ -224,4 +224,44 @@ RSpec.describe Searchers::Item do
         .to eq([{ 'val' => 'book', 'count' => 1 }])
     end
   end
+
+  context 'when searching access text', :solr do
+    let(:search_form) { ResultsSearchForm.new(query:) }
+
+    before do
+      allow(Search::SolrService).to receive(:post).and_call_original
+      create(:solr_item,
+             druid: 'druid:bc123df4567',
+             access_text: [
+               'Restricted for educational use; for reproduction inquiries contact permissions@stanford.edu.'
+             ])
+      create(:solr_item,
+             druid: 'druid:cd234fg5678',
+             descriptive_text: 'Reproduction of a 19th-century campus map.')
+    end
+
+    context 'when querying an email address in access text' do
+      let(:query) { 'permissions@stanford.edu' }
+
+      it 'returns the matching item' do
+        expect(results.map(&:druid)).to eq(['druid:bc123df4567'])
+      end
+    end
+
+    context 'when querying a stemmed term in access text' do
+      let(:query) { 'restrict' }
+
+      it 'returns the matching item' do
+        expect(results.map(&:druid)).to eq(['druid:bc123df4567'])
+      end
+    end
+
+    context 'when querying a term present in both descriptive and access text' do
+      let(:query) { 'reproduction' }
+
+      it 'ranks the descriptive match ahead of the access match' do
+        expect(results.map(&:druid)).to eq(%w[druid:cd234fg5678 druid:bc123df4567])
+      end
+    end
+  end
 end
