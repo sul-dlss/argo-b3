@@ -46,6 +46,8 @@ FactoryBot.define do
       status { nil }
       workflow_errors { [] }
       last_workflow_error_date { nil }
+      access_text { [] }
+      descriptive_text { nil }
     end
 
     initialize_with do
@@ -103,6 +105,9 @@ FactoryBot.define do
         Search::Fields::STATUS => status,
         Search::Fields::WORKFLOW_ERRORS => workflow_errors,
         Search::Fields::LAST_WORKFLOW_ERROR_DATE => last_workflow_error_date&.utc&.iso8601,
+        SolrTestFields::ACCESS_TEXT_UNSTEMMED => access_text,
+        SolrTestFields::ACCESS_TEXT => access_text,
+        SolrTestFields::DESCRIPTIVE_TEXT => descriptive_text,
         SolrTestFields::FULL_TITLE_UNSTEMMED => title,
         SolrTestFields::FULL_TITLE => title
       }

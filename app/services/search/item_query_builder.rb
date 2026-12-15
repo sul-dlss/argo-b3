@@ -194,6 +194,8 @@ module Search
         descriptive_text_nostem_i
         descriptive_tiv
         descriptive_teiv
+        access_text_unstemmed_im^0.2
+        access_tenim^0.1
         collection_title_tesim
         #{ID}
         druid_bare_ssi
