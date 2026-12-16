@@ -30,8 +30,10 @@ module Lint
                files: /(\.(rb|rake|ru|gemspec)|Gemfile)\z/, offenses: /:\d+:\d+: [A-Z]: /),
     Linter.new(name: 'erblint', commands: ['bin/erb_lint --lint-all --format compact'],
                changed_command: 'bin/erb_lint --format compact', files: /\.erb\z/, offenses: FILE_LINE_COLUMN),
-    # Herb prints failing offenses (errors) only, each file's name on its own line before them.
-    Linter.new(name: 'herb', commands: ['yarn -s run herb-lint app --simple --no-color --log-level error'],
+    # Herb prints failing offenses (errors) only, each file's name on its own line before them. The full run
+    # also checks that templates parse, as the orb's herblint job does.
+    Linter.new(name: 'herb', commands: ['yarn -s run herb-lint app --simple --no-color --log-level error',
+                                        'bin/herb analyze app --no-timing'],
                changed_command: 'yarn -s run herb-lint --simple --no-color --log-level error',
                files: %r{\Aapp/.*\.erb\z}, offenses: /\A\S+\.erb:\Z|\A\s+\d+:\d+\s/),
     Linter.new(name: 'eslint', commands: ['yarn -s run lint'], changed_command: 'yarn -s run lint',
