@@ -1,7 +1,7 @@
 version: 2.1
 orbs:
   node: circleci/node@7.2.1
-  ruby-rails: sul-dlss/ruby-rails@5.1.1
+  ruby-rails: sul-dlss/ruby-rails@5.2.0
 jobs:
   # The orb's herblint job runs only `herb analyze`; the herb linter (with custom rules) runs on Node.
   herblint:
