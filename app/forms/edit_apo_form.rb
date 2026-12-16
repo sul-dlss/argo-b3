@@ -6,7 +6,7 @@ class EditApoForm < CocinaModels::AdminPolicy
   # Keeps the "apo" param key and field names (e.g., apo[title]) rather than "edit_apo".
   model_name_for :apo
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include TitleFormConcern
   include EditCocinaObjectFormConcern
   include LockFormConcern

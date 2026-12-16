@@ -5,7 +5,7 @@
 class ItemTextExtractionForm < CocinaModels::Dro
   model_name_for :text_extraction
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include TextExtractionConcern
   include ContentDepositFormConcern
   include DepositRecipientsFormConcern

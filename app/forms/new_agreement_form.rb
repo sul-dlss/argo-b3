@@ -6,13 +6,14 @@ class NewAgreementForm < CocinaModels::Dro
   # Keeps the "agreement" param key and field names (e.g., agreement[title]) rather than "new_agreement".
   model_name_for :agreement
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include TitleFormConcern
   include TagsFormConcern
 
-  # Not permitted as params, since they are fixed (see below).
+  # Not permitted as params, since they are fixed (see below) or, for description_hash and tags,
+  # derived from other fields.
   def self.immutable_attributes
-    %i[content_type apo_druid access_view access_download access_location]
+    %i[content_type apo_druid access_view access_download access_location description_hash tags]
   end
 
   # All agreements are dark and governed by the ur APO (Internal System Objects). These readers override the

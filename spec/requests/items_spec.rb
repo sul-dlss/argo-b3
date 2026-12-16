@@ -143,6 +143,21 @@ RSpec.describe 'Items' do
       end
     end
 
+    context 'when the form params are missing' do
+      before do
+        create(:permission, :edit, workgroup: user.groups.first, target_druid: 'druid:bc123df4567')
+        allow(Sdr::Repository).to receive(:register)
+        sign_in(user)
+      end
+
+      it 'responds with a bad request' do
+        post '/items'
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Sdr::Repository).not_to have_received(:register)
+      end
+    end
+
     context 'when the user cannot edit the APO' do
       before do
         create(:permission, :edit, workgroup: user.groups.first, target_druid: 'druid:bc123df4567')
@@ -442,6 +457,15 @@ RSpec.describe 'Items' do
       allow(Sdr::Repository).to receive(:accession)
       allow(Sdr::PurgeService).to receive(:purgeable?).and_return(true)
       sign_in(user)
+    end
+
+    context 'when the form params are missing' do
+      it 'responds with a bad request' do
+        patch "/items/#{druid}", params: { commit: }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
     end
 
     context 'when the version is open' do

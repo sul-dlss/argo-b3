@@ -135,6 +135,17 @@ RSpec.describe 'Apply APO defaults' do
   describe 'create' do
     let(:form_params) { { version_description: 'Reset rights', overwrite_file_access: '0' } }
 
+    context 'when the form params are missing' do
+      before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
+
+      it 'responds with a bad request' do
+        post "/objects/#{druid}/apo_defaults", params: { commit: 'deposit' }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(TrackedDeposit.count).to eq(0)
+      end
+    end
+
     context 'when depositing a deposited item' do
       before { create(:permission, :edit, workgroup: user.groups.first, target_druid: druid) }
 

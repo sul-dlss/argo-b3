@@ -42,6 +42,19 @@ RSpec.describe 'APOs' do
   end
 
   describe 'create' do
+    context 'when the form params are missing' do
+      before do
+        allow(Sdr::Repository).to receive(:register)
+      end
+
+      it 'responds with a bad request' do
+        post '/apos'
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Sdr::Repository).not_to have_received(:register)
+      end
+    end
+
     context 'when valid' do
       let(:registered_cocina_object) { build(:admin_policy_with_metadata, id: 'druid:xz987wv6543') }
 

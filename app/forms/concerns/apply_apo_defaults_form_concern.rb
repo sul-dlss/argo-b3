@@ -5,7 +5,7 @@
 # apply_apo_defaults, calling super. Include after EditCocinaObjectFormConcern (or ContentDepositFormConcern).
 module ApplyApoDefaultsFormConcern
   extend ActiveSupport::Concern
-  include PermittedParamsConcern
+  include Voids::PermittedParams
 
   # @return [CocinaModels::AdminPolicy] the governing APO, whose defaults are applied
   attr_reader :apo

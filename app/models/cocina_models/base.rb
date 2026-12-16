@@ -4,7 +4,6 @@ module CocinaModels
   # Base model for a Cocina object.
   class Base < Voids::Base
     include ActiveModel::AttributeAssignment
-    include NormalizationConcern
     include ApoConcern
 
     # @param cocina_object [Cocina::Models::DROWithMetadata, Cocina::Models::CollectionWithMetadata]

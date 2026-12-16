@@ -38,7 +38,8 @@ module ObjectUpdatePageConcern
 
   # A collection's form has no content.
   def submitted_form
-    form = form_class.from_submission(@cocina_object, version_service:, params: form_class.params_from(params))
+    form = form_class.from_submission(@cocina_object, version_service:,
+                                                      params: form_class.params_from(params, required: true))
     content = mutable_content
     form.content = content if content
     form

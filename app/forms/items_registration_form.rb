@@ -2,7 +2,7 @@
 
 # Form object for registering multiple Items (DROs)
 class ItemsRegistrationForm < ApplicationForm
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include PrevalidationConcern
   include CocinaModels::AccessConcern
   include CocinaModels::ContentTypeConcern
@@ -46,8 +46,9 @@ class ItemsRegistrationForm < ApplicationForm
   before_validation :build_item_registrations_from_csv
   validate :csv_must_be_valid, if: -> { items_choice == UPLOAD_CSV_CHOICE }
 
-  has_many :item_registrations, class_name: 'ItemRegistrationForm'
-  before_validation :remove_blank_item_registrations
+  has_many :item_registrations, class_name: 'ItemRegistrationForm', prepopulate: true
+  # Unless every one is blank, in which case item_registrations_presence reports the error instead.
+  prunes_blank :item_registrations, keep_all_if_all_blank: true
   validate :item_registrations_presence
 
   attribute :tags, default: -> { [] }
@@ -70,7 +71,7 @@ class ItemsRegistrationForm < ApplicationForm
   def invalid_item_registrations
     return [] if items_entry_error?
 
-    @invalid_item_registrations ||= item_registrations.to_a.select { |item_registration| item_registration.errors.any? }
+    @invalid_item_registrations ||= item_registrations.select { |item_registration| item_registration.errors.any? }
   end
 
   private
@@ -111,17 +112,6 @@ class ItemsRegistrationForm < ApplicationForm
     end
   end
 
-  # Discards item registrations left blank by the user, unless every one of them is blank
-  # (in which case item_registrations_presence should report the error instead).
-  def remove_blank_item_registrations
-    blank_item_registrations = item_registrations.select(&:empty?)
-    return if blank_item_registrations.empty? || blank_item_registrations.size == item_registrations.size
-
-    present_item_registrations = item_registrations.to_a - blank_item_registrations
-    item_registrations.clear
-    present_item_registrations.each { |item_registration| item_registrations.push(item_registration) }
-  end
-
   # Errors are reported for csv_file rather than csv since csv_file is the field the user provides.
   def csv_must_be_valid
     return errors.add(:csv_file, :invalid, message: csv_error) if csv_error.present?
@@ -147,7 +137,7 @@ class ItemsRegistrationForm < ApplicationForm
   def item_registrations_presence
     # When the CSV is missing or invalid, csv_must_be_valid reports the error instead.
     return if errors[:csv_file].any?
-    return if item_registrations.to_a.any? { |item_registration| !item_registration.empty? }
+    return if item_registrations.any? { |item_registration| !item_registration.empty? }
 
     errors.add(items_choice_error_attribute, I18n.t('edit.multiple_items.validations.no_items'))
   end
@@ -156,7 +146,7 @@ class ItemsRegistrationForm < ApplicationForm
   # at all) rather than with the individual items. csv_must_be_valid or item_registrations_presence
   # reports the error in that case, and the view shows the item entry fields rather than the items.
   def items_entry_error?
-    errors[:csv_file].any? || errors[:tab_delimited_items].any? || item_registrations.to_a.all?(&:empty?)
+    errors[:csv_file].any? || errors[:tab_delimited_items].any? || item_registrations.all?(&:empty?)
   end
 
   def items_choice_error_attribute

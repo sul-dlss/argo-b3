@@ -71,6 +71,13 @@ RSpec.describe 'Content file sets' do
       expect(content_file_set.file_set_type).to eq('image')
     end
 
+    it 'responds with a bad request when the form params are missing' do
+      patch content_content_file_set_path(content_token, content_file_set, counter: 0)
+
+      expect(response).to have_http_status(:bad_request)
+      expect(content_file_set.reload.label).to eq('Original label')
+    end
+
     context 'when a file is updated' do
       let(:content_file) do
         create(:content_file, content_file_set:,

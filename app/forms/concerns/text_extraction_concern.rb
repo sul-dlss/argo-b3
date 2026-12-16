@@ -3,7 +3,6 @@
 # Concern for the text extraction (OCR and speech to text) options / text extraction bulk action forms
 module TextExtractionConcern
   extend ActiveSupport::Concern
-  include NormalizationConcern
 
   included do
     # The text extraction settings are not part of the Cocina object; they are saved with the content.

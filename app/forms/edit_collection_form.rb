@@ -6,7 +6,7 @@ class EditCollectionForm < CocinaModels::Collection
   # Keeps the "collection" param key and field names (e.g., collection[access_view]) rather than "edit_collection".
   model_name_for :collection
 
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include EditCocinaObjectFormConcern
   include LockFormConcern
   include DescriptionCsvFormConcern

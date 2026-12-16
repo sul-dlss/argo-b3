@@ -3,7 +3,7 @@
 # Form object for updating the details of an Item (DRO) when managing its content.
 # Note that this is a subclass of CocinaModels::Dro, not ApplicationForm.
 class ContentsItemForm < CocinaModels::Dro
-  include PermittedParamsConcern
+  include Voids::PermittedParams
   include TextExtractionConcern
   include EditCocinaObjectFormConcern
   include EmbargoFormConcern

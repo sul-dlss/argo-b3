@@ -16,9 +16,7 @@ module TagsFormConcern
   MULTIPLE_TICKET_TAG_PATTERN = /\Aticket\s*:\s*/i
 
   included do
-    has_many :other_tags
-    has_many :project_tags
-    has_many :ticket_tags
+    has_many :other_tags, :project_tags, :ticket_tags, prepopulate: true
     attribute :multiple_tags, :string
     validate :multiple_tags_valid
 

@@ -13,8 +13,9 @@ module Elements
         @form_component = form_component
         @add_button_label = add_button_label
         @container_classes = container_classes
-        # If that association currently has no members, append one blank member.
-        collection.build if collection.empty?
+        # Associations declared with `prepopulate:` get blank members to fill in (one, for `prepopulate: true`),
+        # as in H3. Prepopulating tops up rather than replaces, so rendering several of a form's associations is fine.
+        form.object.prepopulate!
         super()
       end
 

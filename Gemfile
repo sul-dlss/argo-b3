@@ -68,7 +68,7 @@ gem 'rubyzip'
 gem 'sdr_view_components'
 gem 'state_machines-activerecord'
 gem 'view_component'
-gem 'voids' # ActiveRecord-like form objects built on ActiveModel
+gem 'voids', '~> 4.0' # ActiveRecord-like form objects built on ActiveModel
 
 group :development, :test do
   # Security audit for known security defects in code (use config/brakeman.ignore to ignore issues)

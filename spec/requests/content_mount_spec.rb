@@ -21,6 +21,15 @@ RSpec.describe 'Content mount' do
   end
 
   describe 'create' do
+    context 'when the form params are missing' do
+      it 'responds with a bad request' do
+        post content_mount_path(content_id: content_token)
+
+        expect(response).to have_http_status(:bad_request)
+        expect(DiscoverFilesJob).not_to have_been_enqueued
+      end
+    end
+
     context 'with a mount path' do
       let(:mount_path) { Dir.mktmpdir(nil, Rails.root.join('tmp')) }
 

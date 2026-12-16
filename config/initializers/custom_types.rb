@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 # ActiveModel type for handling uploaded files in forms
-# Explicitly defining because mechanism for determining permitted params assumes that an
-# attribute without a type is an array.
 class UploadedFileType < ActiveModel::Type::Value
   def cast(value)
     return nil if value.nil?

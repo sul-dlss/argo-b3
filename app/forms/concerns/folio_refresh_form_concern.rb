@@ -4,7 +4,7 @@
 # saves as a draft. Include after EditCocinaObjectFormConcern (or ContentDepositFormConcern).
 module FolioRefreshFormConcern
   extend ActiveSupport::Concern
-  include PermittedParamsConcern
+  include Voids::PermittedParams
 
   # Raised when the description was refreshed but the deposit couldn't be started.
   class NotDepositedError < StandardError; end

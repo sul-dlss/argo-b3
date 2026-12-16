@@ -739,7 +739,7 @@ GEM
       actionview (>= 7.1.0)
       activesupport (>= 7.1.0)
       prism (>= 1.0)
-    voids (3.0.0)
+    voids (4.0.0)
       activemodel (>= 6.0)
       activesupport (>= 6.0)
       zeitwerk
@@ -847,7 +847,7 @@ DEPENDENCIES
   thruster
   turbo-rails
   view_component
-  voids
+  voids (~> 4.0)
   web-console
   webmock
 

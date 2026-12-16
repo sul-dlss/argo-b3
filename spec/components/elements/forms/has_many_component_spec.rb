@@ -17,7 +17,7 @@ RSpec.describe Elements::Forms::HasManyComponent, type: :component do
 
   let(:widgets_form_class) do
     Class.new(Voids::Base) do
-      has_many :widgets, class_name: 'WidgetForm'
+      has_many :widgets, class_name: 'WidgetForm', prepopulate: true
     end
   end
 

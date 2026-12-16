@@ -35,7 +35,8 @@ module EditCocinaObjectConcern
 
   # @return [EditCocinaObjectFormConcern] the form with the submitted changes
   def submitted_edit_form
-    edit_form_class.from_submission(@cocina_object, version_service:, params: edit_form_class.params_from(params))
+    edit_form_class.from_submission(@cocina_object, version_service:,
+                                                    params: edit_form_class.params_from(params, required: true))
   end
 
   def redirect_not_editable

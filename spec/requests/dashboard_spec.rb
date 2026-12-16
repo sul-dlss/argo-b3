@@ -384,5 +384,14 @@ RSpec.describe 'Dashboard' do
         expect(Sdr::Repository).not_to have_received(:lock)
       end
     end
+
+    context 'when the form params are missing' do
+      it 'responds with a bad request' do
+        post go_to_druid_path
+
+        expect(response).to have_http_status(:bad_request)
+        expect(Sdr::Repository).not_to have_received(:lock)
+      end
+    end
   end
 end

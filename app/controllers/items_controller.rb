@@ -88,7 +88,7 @@ class ItemsController < ApplicationController
   private
 
   def new_item_form_params
-    NewItemForm.params_from(params)
+    NewItemForm.params_from(params, required: true)
   end
 
   def deposit?
