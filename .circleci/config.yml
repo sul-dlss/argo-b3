@@ -1,18 +1,6 @@
 version: 2.1
 orbs:
-  node: circleci/node@7.2.1
-  ruby-rails: sul-dlss/ruby-rails@5.0.0
-jobs:
-  # The orb's herblint job runs only `herb analyze`; the herb linter (with custom rules) runs on Node.
-  herblint:
-    executor: node/default
-    steps:
-      - checkout
-      - node/install-packages:
-          pkg-manager: yarn
-      - run:
-          name: Lint ERB templates with herb
-          command: yarn run herb-lint app
+  ruby-rails: sul-dlss/ruby-rails@5.2.0
 workflows:
   build:
     jobs:
@@ -22,7 +10,8 @@ workflows:
       - ruby-rails/lint-erb:
           context: dlss
       - ruby-rails/lint-js
-      - herblint
+      - ruby-rails/herblint:
+          name: herblint
       - ruby-rails/stylelint:
           name: stylelint
       - ruby-rails/brakeman:
@@ -37,13 +26,11 @@ workflows:
           install-chrome: true
           parallelism: 4
           db-prepare-command: db:reset
+          build-assets: true
           before-test:
             - run:
                 name: Set Docker API version
                 command: echo 'export DOCKER_API_VERSION=1.44' >> "$BASH_ENV"
-            - run:
-                name: Prepare for running specs (install JS dependencies and build assets)
-                command: bin/rake spec:prepare
             - setup_remote_docker
             # Make sure to set SETTINGS__SOLR__URL to http://solr:8983/solr/argo in CircleCI settings
             - run:

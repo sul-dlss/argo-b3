@@ -8,10 +8,11 @@
   <%= helpers.toggle_cell_icon(aria: { hidden: true }) %>
 <% end %>
 <%= tag.div id: technical_metadata_id, class: 'collapse' do %>
+  <%# A data: hash can't render a valueless attribute, so turbo-permanent-no-misleading-value can't be satisfied here. %>
   <%= helpers.turbo_frame_tag(technical_metadata_frame_id,
                               src: object_technical_metadata_path(druid_token, filepath: content_file_binary.filepath),
                               loading: :lazy,
-                              data: { turbo_permanent: true }) do %>
+                              data: { turbo_permanent: true }) do %> <%# herb:disable turbo-permanent-no-misleading-value %>
     <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
   <% end %>
 <% end %>
