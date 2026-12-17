@@ -26,6 +26,7 @@ env:
     SETTINGS__FEATURE_FLAGS__SPEECH_TO_TEXT_WORKFLOW: false
     SETTINGS__FEATURE_FLAGS__NEW_USER_VERSION: false
 
-    DATABASE_HOSTNAME: argo-b3-db-prod-a
+    DATABASE_HOSTNAME: argo-b3-db-prod.stanford.edu
+    DATABASE_PORT: "9999"
 
     HONEYBADGER_ENV: prod
