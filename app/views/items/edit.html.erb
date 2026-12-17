@@ -22,7 +22,7 @@
                                                                           label: t('edit.items.tabs.description.label'),
                                                                           mark_required: true)) do |pane| %>
 
-        <%= render Edit::DescriptionComponent.new(form:, druid_token: @druid_token, source_id_field: true) %>
+        <%= render Edit::DescriptionComponent.new(form:, druid_token: @druid_token, source_id_field: true, field_editor: true) %>
 
         <% pane.with_footer do %>
           <%= render Item::EditTabFooterComponent.new(pane:, form_id: form.id, cancel_path: object_path(@druid), druid: @druid, draft_actions_presenter: @draft_actions_presenter, show_previous: false) %>

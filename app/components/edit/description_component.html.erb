@@ -44,8 +44,54 @@
     <% end %>
   <% end %>
 
-  <%= render Edit::DescriptionCsvFileComponent.new(form:, druid_token:,
-                                                   container_data: { disable_when_checked_target: 'dependent' }) %>
+  <% if field_editor? %>
+    <%# Proof of concept: the description is edited either with the field editor or by uploading a spreadsheet.
+        The outer fieldset is hidden and disabled while Refresh on deposit is checked, and toggle disables the
+        section that is not chosen, so only the chosen way's fields are submitted. %>
+    <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.description_source.label'),
+                                                               hidden_label: true,
+                                                               data: { disable_when_checked_target: 'dependent' }) do %>
+      <div data-controller="toggle">
+        <%= render SdrViewComponents::Forms::ToggleComponent.new(form:,
+                                                                 field_name: :description_source,
+                                                                 label_text: t('edit.items.fields.description_source.label'),
+                                                                 label_classes: 'fw-bold',
+                                                                 container_classes: 'my-field') do |component| %>
+          <% component.with_left_toggle_option(form:, field_name: :description_source,
+                                               label: t('edit.items.fields.description_source.fields'),
+                                               value: DescriptionFieldsFormConcern::DESCRIPTION_SOURCE_FIELDS,
+                                               data: { toggle_target: 'radio', toggle_section: 'fields',
+                                                       action: 'toggle#toggle' }) %>
+          <% component.with_right_toggle_option(form:, field_name: :description_source,
+                                                label: t('edit.items.fields.description_source.spreadsheet'),
+                                                value: DescriptionFieldsFormConcern::DESCRIPTION_SOURCE_SPREADSHEET,
+                                                data: { toggle_target: 'radio', toggle_section: 'spreadsheet',
+                                                        action: 'toggle#toggle' }) %>
+        <% end %>
+
+        <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.description_fields.label'),
+                                                                   hidden_label: true,
+                                                                   data: { toggle_target: 'section',
+                                                                           toggle_section: 'fields' }) do %>
+          <%= render SdrViewComponents::Forms::InvalidFeedbackComponent.new(form:, field_name: :description_fields,
+                                                                            classes: 'mb-3') %>
+          <%= render partial: 'descriptions/editor',
+                     locals: { description: form.object.description_for_field_editor, druid: form.object.druid,
+                               form_id: form.id } %>
+        <% end %>
+
+        <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.description_source.spreadsheet'),
+                                                                   hidden_label: true,
+                                                                   data: { toggle_target: 'section',
+                                                                           toggle_section: 'spreadsheet' }) do %>
+          <%= render Edit::DescriptionCsvFileComponent.new(form:, druid_token:) %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <%= render Edit::DescriptionCsvFileComponent.new(form:, druid_token:,
+                                                     container_data: { disable_when_checked_target: 'dependent' }) %>
+  <% end %>
 </div>
 
 <% if item_fields? %>

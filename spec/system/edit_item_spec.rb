@@ -118,6 +118,60 @@ RSpec.describe 'Edit an item' do
     expect(Sdr::Repository).not_to have_received(:accession)
   end
 
+  it 'edits the description with the field editor and saves a draft' do
+    visit edit_item_path(druid)
+
+    expect(page).to have_field('Edit fields', type: 'radio', checked: true, visible: :all)
+    find('input[name^="item[description_fields][title]"][name$="[value]"]').fill_in(with: 'An edited title')
+    click_button '+ Add note'
+    find('select[name^="item[description_fields][note]"][name$="[type]"]').select('Abstract')
+    find('textarea[name^="item[description_fields][note]"][name$="[value]"]').fill_in(with: 'An added abstract.')
+
+    find_by_id('deposit-tab').click
+    fill_in 'Version description', with: 'Edited the description'
+    click_button 'Save as draft'
+
+    expect(page).to have_current_path(object_path(druid))
+    expect(page).to have_toast('Item updated.')
+    expect(Sdr::Repository).to have_received(:update)
+      .with(cocina_object: having_attributes(description: having_attributes(
+        title: [having_attributes(value: 'An edited title')],
+        note: [having_attributes(value: 'An added abstract.', type: 'abstract')]
+      )), user_name: user.sunetid, description: nil)
+  end
+
+  context 'when the description mixes entry shapes and has fields the editor does not show' do
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: druid, source_id: 'sul:original').then do |dro|
+        dro.new(description: dro.description.to_h.merge(
+          title: [{ structuredValue: [{ value: 'Birds', type: 'main title' }] },
+                  { value: 'Birds of America', type: 'alternative' }],
+          subject: [{ value: 'Birds', type: 'topic' },
+                    { structuredValue: [{ value: 'Birds', type: 'topic' }, { value: 'Ohio', type: 'place' }] }],
+          language: [{ code: 'eng', value: 'English', source: { code: 'iso639-2b' } }]
+        ))
+      end
+    end
+
+    it 'saves every entry, keeping the fields the editor does not show' do
+      visit edit_item_path(druid)
+
+      fill_in 'Source ID', with: 'sul:changed'
+      find_by_id('deposit-tab').click
+      fill_in 'Version description', with: 'Changed the source ID'
+      click_button 'Save as draft'
+
+      expect(page).to have_toast('Item updated.')
+      expect(Sdr::Repository).to have_received(:update) do |cocina_object:, **|
+        description = cocina_object.description
+        expect(description.title.map(&:value)).to eq([nil, 'Birds of America'])
+        expect(description.title.first.structuredValue.map(&:value)).to eq(['Birds'])
+        expect(description.subject.map(&:value)).to eq(['Birds', nil])
+        expect(description.language.first.source.code).to eq('iso639-2b')
+      end
+    end
+  end
+
   it 'makes the files dark when the item is made dark, even when not overwriting file-level rights' do
     allow(Sdr::Repository).to receive(:find).and_return(world_cocina_object)
     allow(version_client).to receive(:open).and_return(world_cocina_object.new(version: 2, lock: 'opened-lock'))
@@ -224,6 +278,9 @@ RSpec.describe 'Edit an item' do
       expect(page).to have_field('Upload description spreadsheet', type: 'file', disabled: true, visible: :hidden)
 
       uncheck 'Refresh on deposit'
+      # The description is edited with the field editor unless uploading a spreadsheet is chosen.
+      expect(page).to have_field('Upload description spreadsheet', type: 'file', disabled: true, visible: :hidden)
+      find('label', text: 'Upload spreadsheet').click
       expect(page).to have_field('Upload description spreadsheet', type: 'file', disabled: false)
 
       check 'Refresh on deposit'
