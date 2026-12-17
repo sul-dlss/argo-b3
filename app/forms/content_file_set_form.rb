@@ -6,8 +6,8 @@ class ContentFileSetForm < ApplicationForm
   has_many :content_files, allow_destroy: true
 
   # Files to add to the resource (see Contents::FileSetUploader). A multiple file input submits a blank value too.
-  attribute :new_files, default: -> { [] }
-  normalizes :new_files, with: ->(files) { Array(files).compact_blank }
+  attribute :new_files, array: true, default: -> { [] }
+  normalizes_array_compact_blank :new_files
   validate :new_files_must_not_exist
 
   def self.immutable_attributes
