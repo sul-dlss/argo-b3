@@ -10,7 +10,7 @@
     "nodemon": "^3.1.10",
     "postcss": "^8.5.15",
     "postcss-cli": "^11.0.1",
-    "sass": "^1.93.2",
+    "sass": "~1.109.0",
     "tom-select": "^2.6.2"
   },
   "scripts": {
