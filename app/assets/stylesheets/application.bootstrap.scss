@@ -1,8 +1,36 @@
+@use 'sass:map';
+
+// Colors for object types
+$item-color-rgb: var(--item-color-rgb);
+$item-color: rgb(#{$item-color-rgb});
+$collection-color-rgb: var(--collection-color-rgb);
+$collection-color: rgb(#{$collection-color-rgb});
+$admin-policy-color-rgb: var(--stanford-sky-rgb); // Accent/Sky/Base (#4298B5)
+$admin-policy-color: rgb(#{$admin-policy-color-rgb});
+$agreement-color-rgb: var(--stanford-palo-verde-light-rgb);
+$agreement-color: rgb(#{$agreement-color-rgb});
+$virtual-object-color-rgb: var(--stanford-olive-dark-rgb); // Accent/Olive/Dark (#7A863B)
+$virtual-object-color: rgb(#{$virtual-object-color-rgb});
+$search-color-rgb: var(--stanford-plum-light-rgb); // Accent/Plum/Light (#734675)
+$search-color: rgb(#{$search-color-rgb});
+
 @import 'bootstrap/scss/bootstrap';
 @import 'bootstrap-icons/font/bootstrap-icons';
+@import 'tom-select/dist/scss/tom-select.bootstrap5';
+@import 'dropzone';
 @import 'bl_facets';
 @import 'search';
 @import 'show';
+@import 'dashboard';
+@import 'forms';
+@import 'progress_stepper';
+@import 'header';
+
+// Local custom properties for object-type colors without a matching Stanford palette entry.
+:root {
+  --item-color-rgb: 185, 138, 0; // #B98A00
+  --collection-color-rgb: 218, 122, 0; // #DA7A00
+}
 
 /* Header color */
 .stone-dark {
@@ -14,6 +42,11 @@
   --bs-nav-link-color: white;
 }
 
+// Elements::BadgeComponent status variant.
+.status-badge {
+  background-color: var(--stanford-fog-light);
+}
+
 .thumbnail {
   max-width: 240px;
   max-height: 240px;
@@ -21,4 +54,131 @@
   border-width: 1px;
   border-radius: 4px;
   border-style: solid;
+}
+
+// Narrow select for fields with short options (DESIGN_STANDARDS FORM-15).
+// Design standard deviation: 350px is the designer's width, with no matching Bootstrap utility.
+.select-narrow {
+  max-width: 350px;
+}
+
+// left navigation on dashboard and object show pages
+.left-nav {
+  // Only render background color on xl or above
+  @include media-breakpoint-up(xl) {
+    background-color: rgb(var(--stanford-fog-light-rgb));
+  }
+
+  .btn {
+    --bs-btn-border-radius: 3px;
+
+    width: 100%;
+    max-width: 195px;
+    text-align: left;
+  }
+}
+
+// Only render a top border on xl or above
+@include media-breakpoint-up(xl) {
+  .border-top-xl {
+    border-top: $border-width solid $border-color !important;
+  }
+}
+
+// Link tabs (e.g., bulk actions) don't underline their text on hover, matching button tabs.
+.nav-underline a.nav-link:hover {
+  text-decoration: none;
+}
+
+.nav-underline .nav-link.active {
+  border-bottom: 3px solid rgb(var(--stanford-archway-dark-rgb)) !important;
+  color: rgb(var(--stanford-archway-dark-rgb)) !important;
+}
+
+// Render form help text at the normal font size rather than Bootstrap's small size.
+.form-text {
+  font-size: $font-size-base;
+}
+
+.required {
+  font-weight: $font-weight-bold;
+  color: var(--stanford-poppy-dark);
+}
+
+.search-bar {
+  background-color: var(--stanford-20-black);
+}
+
+// The search bar shares its row with the Advanced search link, which wraps below it on phones.
+// This overrides the component library's full width for the bar.
+.search-card .search-query-form {
+  flex: 1 1 100%;
+  width: auto;
+
+  @include media-breakpoint-up(sm) {
+    flex-basis: 0;
+  }
+
+  // Spaces the component library's search icon from the keyword field.
+  .input-group::before {
+    margin-right: 0.5rem;
+  }
+}
+
+// Removes Tom Select's caret margin so a chosen single value doesn't look like it has a trailing space.
+.ts-wrapper.single.has-items .ts-control > input {
+  margin: 0 !important;
+}
+
+// Hides the form-select caret on a Tom Select, keeping any validation icon.
+.ts-wrapper.form-select.no-caret {
+  --bs-form-select-bg-img: none;
+
+  @each $state, $data in $form-validation-states {
+    &.single.is-#{$state} {
+      background-image: escape-svg(map.get($data, 'icon'));
+      background-position: right $input-height-inner-quarter center;
+      background-size: $form-select-feedback-icon-size;
+    }
+  }
+}
+
+.impersonation-banner {
+  background-color: #EDEFE1;
+  margin-top: -1rem; // remove margins from above/below so not whitespace gaps remain around impersonation banner
+  margin-bottom: -1rem;
+}
+
+// Pin-related
+// Note that pin colors for objects are defined in object-type-colors mixin in show.scss.
+.pin {
+  &.not-pinned {
+    --bs-btn-active-color: black;
+    --bs-btn-disabled-color: black;
+
+    color: black;
+  }
+
+  &.btn {
+    // Removes vertical button padding so pin rows don't take up more height than text.
+    --bs-btn-padding-y: 0;
+
+    // Prevents Turbo's temporary disabled state from fading the pin.
+    --bs-btn-disabled-opacity: 1;
+
+    // Prevents Turbo's page morph from animating the pin.
+    transition: none;
+  }
+}
+
+// Below a page header (see the application layout), space the flash alerts from the band only when there are any.
+.flash-below-page-header #flash-alerts > .alert:first-child {
+  margin-top: $spacer;
+}
+
+// The external link icon after a new-tab link's text (LinkHelper#new_tab_label). Bootstrap Icons
+// renders the glyph as an inline-block, which allows a line break before it; an inline glyph keeps
+// the icon on the same line as the link's last word.
+.new-tab-icon::before {
+  display: inline;
 }

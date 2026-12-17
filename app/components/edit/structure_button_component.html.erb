@@ -1,0 +1,9 @@
+<%# In a fieldset so that it is disabled while uploading a CSV. %>
+<fieldset data-disable-actions-target="disableable">
+  <%= render SdrViewComponents::Elements::ButtonFormComponent.new(link: content_path(content_record.druid),
+                                                                  label: structure_button_label,
+                                                                  params: { commit: ContentsController::RESTRUCTURE_VALUE },
+                                                                  top: false,
+                                                                  method: :patch,
+                                                                  variant: :'outline-primary') %>
+</fieldset>

@@ -1,0 +1,21 @@
+<%= render SdrViewComponents::Tables::RowComponent.new do |row_component| %>
+  <% row_component.with_cell do %>
+    <%= helpers.link_to_object_in_new_tab(bare_druid, item_deposit_action.druid) %>
+  <% end %>
+  <% row_component.with_cell do %>
+    <%= path %>
+  <% end %>
+  <% row_component.with_cell do %>
+    <%= file_count %>
+  <% end %>
+  <% row_component.with_cell do %>
+    <%= render MultiItemDeposit::StatusCellComponent.new(errors: structure_errors,
+                                                         warnings: content_type_structure_warnings) %>
+  <% end %>
+  <% row_component.with_cell do %>
+    <%= content_type %>
+  <% end %>
+  <% row_component.with_cell do %>
+    <%= deposit_type %>
+  <% end %>
+<% end %>

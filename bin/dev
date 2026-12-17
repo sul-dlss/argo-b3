@@ -1,4 +1,26 @@
 #!/usr/bin/env sh
 
+# Overmind refuses to start if .overmind.sock exists. But if no overmind process is running from this
+# directory, the socket must be left over from an unclean exit, so just remove it and carry on.
+if [ -e .overmind.sock ] && ! lsof -a -c overmind -d cwd -Fn 2>/dev/null | grep -qx "n$PWD"; then
+  echo "Removing stale .overmind.sock"
+  rm -f .overmind.sock
+fi
+
+# PORT (default 3000) lets several checkouts run at once. Refuse a port that another checkout's server holds.
+PORT="${PORT:-3000}"
+holder=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -1)
+if [ -n "$holder" ]; then
+  holder_dir=$(lsof -a -p "$holder" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+  echo "Port $PORT is in use by a server running from ${holder_dir:-an unknown directory}." >&2
+  echo "Start this checkout on a free port instead, e.g. PORT=3001 bin/dev" >&2
+  exit 1
+fi
+
+# In a Claude Code cloud session, the local services (Solr, Redis, DSA) start on first use.
+if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
+  bin/cloud-services app || exit 1
+fi
+
 # USER_GROUPS should be semicolon-separated (no spaces).
-USER_GROUPS="${USER_GROUPS:=sdr:argo-access;sdr:administrator-role}" NAME="${NAME:=A. User}" EMAIL="${EMAIL:=a.user@stanford.edu}" bin/overmind start
+USER_GROUPS="${USER_GROUPS:=sdr:argo-access;sdr:argo_administrators}" NAME="${NAME:=A. User}" EMAIL="${EMAIL:=a.user@stanford.edu}" bin/overmind start --port "$PORT"

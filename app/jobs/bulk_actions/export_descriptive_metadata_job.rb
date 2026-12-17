@@ -4,16 +4,11 @@ module BulkActions
   # Export a spreadsheet of descriptive metadata
   class ExportDescriptiveMetadataJob < DruidsJob
     def perform_bulk_action
-      grouped_descriptions = DescriptiveCsv::DescriptionsGrouper.group(descriptions:)
-      ordered_headers = DescriptiveCsv::Headers.create(headers: grouped_descriptions.values.flat_map(&:keys).uniq)
+      csv = DescriptiveCsv::Export.as_csv(descriptions:)
 
       log('Writing to file')
 
-      CSV.open(bulk_action.export_filepath, 'w', write_headers: true, headers: %w[druid] + ordered_headers) do |csv|
-        grouped_descriptions.each do |druid, description|
-          csv << ([druid] + description.values_at(*ordered_headers))
-        end
-      end
+      File.write(bulk_action.export_filepath(:descriptive_metadata), csv)
     end
 
     private
@@ -23,9 +18,9 @@ module BulkActions
       # of time, so we have to load all the records into memory first.
       @descriptions ||= druids.each_with_object({}) do |druid, out|
         item = Sdr::Repository.find(druid:)
-        description = DescriptiveCsv::Export.export(source_id: item.identification.sourceId,
-                                                    description: item.description)
-        out[druid] = description
+        next failure!(druid:, message: 'Not authorized to read') unless read_allowed?(item)
+
+        out[druid] = export_description(item)
         success!(druid:)
       rescue Dor::Services::Client::BadRequestError, URI::InvalidURIError
         failure!(druid:, message: 'Could not request object')
@@ -34,6 +29,14 @@ module BulkActions
       rescue Dor::Services::Client::UnexpectedResponse, NoMethodError => e
         failure!(druid:, message: "Failed #{e.class} #{e.message}")
       end
+    end
+
+    def export_description(item)
+      DescriptiveCsv::Export.export(source_id: item.identification.sourceId, description: item.description)
+    end
+
+    def read_allowed?(item)
+      allowed_to?(:show?, item, with: ObjectPolicy)
     end
   end
 end

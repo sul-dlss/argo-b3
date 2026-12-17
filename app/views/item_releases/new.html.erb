@@ -1,0 +1,17 @@
+<%= page_title(t('edit.releases.new.title'), name: @title) %>
+
+<%= render Layout::ContainerComponent.new(heading: t('edit.releases.new.title'), subtitle: @title) do %>
+
+  <p>
+    If the item is not already in a collection, "Follow collection settings" will not have any effect until the item is added to a
+    collection. Choosing "Release" or "Do not release" will override any collection-level release settings for this item.
+  </p>
+
+  <%= form_with model: @item_release_tags_form, url: item_releases_path(@druid), class: 'b3-form' do |form| %>
+    <%= render Edit::ReleaseTagsComponent.new(form:, follow_collection_disabled_fields: @follow_collection_disabled_fields) %>
+
+    <%= render Elements::FormFooterComponent.new(cancel_path: object_path(@druid)) do %>
+      <%= render SdrViewComponents::Forms::SubmitComponent.new(label: t('edit.releases.new.buttons.save')) %>
+    <% end %>
+  <% end %>
+<% end %>

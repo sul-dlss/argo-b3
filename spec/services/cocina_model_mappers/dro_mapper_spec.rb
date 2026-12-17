@@ -40,6 +40,7 @@ RSpec.describe CocinaModelMappers::DroMapper do
     it 'returns a hash from the cocina object' do
       expect(result).to eq(
         source_id:,
+        description_hash: cocina_object.description.to_h,
         use_and_reproduction_statement:,
         license:,
         copyright:,
@@ -50,9 +51,12 @@ RSpec.describe CocinaModelMappers::DroMapper do
         embargo_view:,
         embargo_download:,
         embargo_location:,
+        barcode: nil,
         content_type: cocina_object.type,
         viewing_direction: nil,
-        folio_catalog_links_attributes: []
+        collection_druids: [],
+        folio_catalog_links_attributes: [],
+        apo_druid: cocina_object.administrative.hasAdminPolicy
       )
     end
 
@@ -107,6 +111,28 @@ RSpec.describe CocinaModelMappers::DroMapper do
           catalog_link_part_label: 'vol. 1',
           catalog_link_sort_key: 'vol. 00001'
         )
+      end
+    end
+
+    context 'when the cocina object has a barcode' do
+      let(:barcode) { '36105010362304' }
+      let(:cocina_object) do
+        build(:dro_with_metadata, source_id:).new(
+          identification: { sourceId: source_id, barcode: }
+        )
+      end
+
+      it 'maps the barcode' do
+        expect(result).to include(barcode:)
+      end
+    end
+
+    context 'when the cocina object is a member of collections' do
+      let(:collection_druids) { %w[druid:bc123df4567 druid:gh456jk7890] }
+      let(:cocina_object) { build(:dro_with_metadata, source_id:, collection_ids: collection_druids) }
+
+      it 'maps collection_druids from isMemberOf' do
+        expect(result).to include(collection_druids:)
       end
     end
 

@@ -2,6 +2,8 @@
 
 # Helpers to assist with authentication.
 module AuthenticationHelpers
+  ADMIN_GROUP = 'sdr:argo_administrators'
+
   # Used by login and logout tests.
   def authentication_headers_for(user)
     {
@@ -26,5 +28,9 @@ module AuthenticationHelpers
   RSpec.configure do |config|
     config.include AuthenticationHelpers, type: :system
     config.include AuthenticationHelpers, type: :request
+
+    config.before do
+      Permission.find_or_create_by!(workgroup: ADMIN_GROUP, permission_type: :admin)
+    end
   end
 end

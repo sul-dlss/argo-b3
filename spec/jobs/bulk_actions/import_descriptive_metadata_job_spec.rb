@@ -6,10 +6,14 @@ RSpec.describe BulkActions::ImportDescriptiveMetadataJob do
   subject(:job) { described_class.new(bulk_action:, csv_file:, close_version: false) }
 
   let(:druid) { 'druid:bc123df4567' }
-  let(:cocina_object) { build(:dro_with_metadata, id: druid) }
+  let(:purl) { "#{Settings.purl.url}/#{druid.delete_prefix('druid:')}" }
+  let(:cocina_object) do
+    object = build(:dro_with_metadata, id: druid)
+    object.new(description: object.description.new(purl:))
+  end
 
   let(:expected_cocina_object) do
-    cocina_object.new(description: cocina_object.description.new(title: [{ value: 'new title 1' }], purl: "https://purl.stanford.edu/#{druid.delete_prefix('druid:')}"))
+    cocina_object.new(description: cocina_object.description.new(title: [{ value: 'new title 1' }], purl:))
   end
 
   let(:bulk_action) { create(:bulk_action) }
@@ -20,15 +24,14 @@ RSpec.describe BulkActions::ImportDescriptiveMetadataJob do
     described_class::JobItem.new(druid:, index: 2, job:, row:).tap do |job_item|
       allow(job_item).to receive(:open_new_version_if_needed!)
       allow(job_item).to receive(:check_update_ability?).and_return(true)
-      allow(job_item).to receive(:close_version_if_needed!)
+      allow(job_item).to receive(:deposit_if_needed!)
     end
   end
 
-  let(:purl) { "https://purl.stanford.edu/#{druid.delete_prefix('druid:')}" }
   let(:csv_file) do
     [
-      'druid,source_id,title1:value,purl',
-      [druid, cocina_object.identification.sourceId, 'new title 1', purl].join(',')
+      'druid,source_id,title1:value',
+      [druid, cocina_object.identification.sourceId, 'new title 1'].join(',')
     ].join("\n")
   end
 
@@ -36,6 +39,7 @@ RSpec.describe BulkActions::ImportDescriptiveMetadataJob do
 
   before do
     allow(described_class::JobItem).to receive(:new).and_return(job_item)
+    allow(File).to receive(:open).and_call_original
     allow(File).to receive(:open).with(bulk_action.log_filepath, 'a').and_return(log)
     allow(Sdr::Repository).to receive(:update)
     allow(Dor::Services::Client.objects).to receive(:indexable)
@@ -55,7 +59,7 @@ RSpec.describe BulkActions::ImportDescriptiveMetadataJob do
       .with(cocina_object: expected_cocina_object,
             user_name: bulk_action.user.sunetid,
             description: 'Updated descriptive metadata')
-    expect(job_item).to have_received(:close_version_if_needed!)
+    expect(job_item).to have_received(:deposit_if_needed!)
 
     expect(bulk_action.reload.druid_count_total).to eq(1)
     expect(bulk_action.druid_count_success).to eq(1)
@@ -78,8 +82,8 @@ RSpec.describe BulkActions::ImportDescriptiveMetadataJob do
   context 'when validation fails' do
     let(:csv_file) do
       [
-        'druid,source_id,title1.structuredValue1.value,purl',
-        [druid, cocina_object.identification.sourceId, 'new title 1', purl].join(',')
+        'druid,source_id,title1.structuredValue1.value',
+        [druid, cocina_object.identification.sourceId, 'new title 1'].join(',')
       ].join("\n")
     end
 
@@ -121,8 +125,8 @@ RSpec.describe BulkActions::ImportDescriptiveMetadataJob do
   context 'when unchanged' do
     let(:csv_file) do
       [
-        'druid,source_id,title1:value,purl',
-        [druid, cocina_object.identification.sourceId, 'factory DRO title', purl].join(',')
+        'druid,source_id,title1:value',
+        [druid, cocina_object.identification.sourceId, 'factory DRO title'].join(',')
       ].join("\n")
     end
 

@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
 def find_item_results_section
-  all('section[aria-label="Item, collection, and admin policy results"]')&.first
+  find('section[aria-label="Item, collection, and APO results"]')
 end
 
 def find_project_results_section
-  all('section[aria-label="Project results"]')&.first
+  find('section[aria-label="Project results"]')
 end
 
 def find_tag_results_section
-  all('section[aria-label="Tag results"]')&.first
+  find('section[aria-label="Tag results"]')
 end
 
 def find_ticket_results_section
-  all('section[aria-label="Ticket results"]')&.first
+  find('section[aria-label="Ticket results"]')
 end
 
 def find_pagination(brief: false)
@@ -47,7 +47,8 @@ def find_ticket_result(ticket)
 end
 
 def find_facet_section(facet_label)
-  find("section[aria-label='#{facet_label}']")
+  # A facet is inert while the search updates in place.
+  find(":not([inert]) > section[aria-label='#{facet_label}']")
 end
 
 def find_current_filters_section
@@ -73,6 +74,6 @@ def find_facet_more_link(facet_label)
 end
 
 def find_search_field
-  # This matches the search field on home page or items search page.
-  find_field('Search for items')
+  # This matches the search field in header.
+  find_field('Search for')
 end

@@ -46,6 +46,11 @@ end
 WebMock.disable_net_connect!(allow_localhost: true, allow: 'solr:8983')
 
 RSpec.configure do |config|
+  # Bulk action output directories are keyed by id, so files left from earlier runs would collide.
+  config.before(:suite) { FileUtils.rm_rf(Settings.bulk_actions.directory) }
+
+  config.include ActiveSupport::Testing::TimeHelpers
+
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
   config.fixture_paths = [
     Rails.root.join('spec/fixtures')
@@ -75,6 +80,29 @@ RSpec.configure do |config|
   #
   # To enable this behaviour uncomment the line below.
   config.infer_spec_type_from_file_location!
+
+  config.before do
+    # Ensure each example starts with a clean request context.
+    # The policy specs (and permission_filter_spec, which asserts agreement with ObjectPolicy) set
+    # Current.effective_groups / Current.impersonated_groups directly.
+    Current.reset
+
+    # ApplicationPolicy memoizes admin workgroups with a class variable.
+    # Clear between examples to avoid order-dependent leakage across the suite.
+    if ApplicationPolicy.class_variable_defined?(:@@admin_workgroups)
+      ApplicationPolicy.remove_class_variable(:@@admin_workgroups)
+    end
+
+    # Jobs left by earlier examples can reference rolled-back records, breaking have_been_enqueued.
+    ActiveJob::Base.queue_adapter.enqueued_jobs.clear
+  end
+
+  config.after do
+    # Clear Current at teardown as defense-in-depth in case an example mutates
+    # Current late in execution (or in an after hook) and a following example
+    # is run in the same thread/process.
+    Current.reset
+  end
 
   # Filter lines from Rails gems in backtraces.
   config.filter_rails_from_backtrace!

@@ -1,32 +1,26 @@
-<div class="bg-light mt-2">
+<div class="search-bar">
   <nav aria-label="Search form" class="container py-2 mb-3">
-    <%= helpers.form_with model: search_form, scope: :search, url:, method: :get do |form| %>
-      <%= render Search::FormHiddenFieldsComponent.new(form_builder: form, search_form:, form_field: :query) %>
-
-      <div class="d-flex align-items-center">
-        <%= form.label :query, label, class: 'form-label fw-bold w-auto me-2 mb-0' %>
-
-        <div class="input-group w-auto">
-          <span class="input-group-text bg-white my-2">
-            <i class="bi bi-search"></i>
-          </span>
-
-          <%= form.text_field :query, class: 'form-control border-start-0 border-end-0 my-2', style: 'width: 400px;' %>
-
-          <span class="input-group-text bg-white my-2 pe-2">
-            <%= form.submit 'Search', class: 'btn btn-primary' %>
-          </span>
+    <!-- From component library: https://sul-dlss.github.io/component-library/forms/ -->
+    <search class="search-card d-flex position-relative flex-wrap align-items-center column-gap-3 row-gap-2 py-2 rounded">
+      <%= helpers.form_with model: search_form, scope: '', url:, method: :get, class: 'search-query-form' do |form| %>
+        <%= render Search::FormHiddenFieldsComponent.new(form_builder: form, search_form:, form_fields: :query) %>
+        <div class="input-group">
+          <%= render SdrViewComponents::Forms::LabelComponent.new(form:,
+                                                                  field_name: :query,
+                                                                  text: 'Search for',
+                                                                  hidden: true) %>
+          <%= render SdrViewComponents::Forms::BasicTextFieldComponent.new(form:,
+                                                                           field_name: :query,
+                                                                           placeholder: 'Search by keyword',
+                                                                           classes: 'search-q q',
+                                                                           type: 'search') %>
+          <%= render SdrViewComponents::Elements::ButtonComponent.new(variant: :primary, classes: 'search-btn',
+                                                                      type: 'submit', id: 'search') do %>
+            <span class="submit-search-text">Search</span>
+          <% end %>
         </div>
-      </div>
-    <% end %>
-
-    <%= helpers.form_with model: search_form, scope: :search, url:, method: :get, data: { controller: 'form-submit' } do |form| %>
-      <%= render Search::FormHiddenFieldsComponent.new(form_builder: form, search_form:, form_field: :include_google_books) %>
-
-      <div class="form-check">
-        <%= form.checkbox :include_google_books, include_hidden: false, class: 'form-check-input', data: { action: 'change->form-submit#submit' } %>
-        <%= form.label :include_google_books, 'Include Google Books', class: 'form-check-label' %>
-      </div>
-    <% end %>
+      <% end %>
+      <%= link_to t('search.advanced'), advanced_search_path, class: 'text-black text-decoration-underline' %>
+    </search>
   </nav>
 </div>

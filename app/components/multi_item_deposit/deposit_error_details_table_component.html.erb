@@ -1,0 +1,14 @@
+<%= render SdrViewComponents::Tables::TableComponent.new(label:, responsive: true) do |component| %>
+  <% component.with_header(label: t('multi_item_deposit.error_details.headers.druid')) %>
+  <% component.with_header(label: t('multi_item_deposit.error_details.headers.error')) %>
+  <% item_deposit_actions_with_deposit_errors.each do |item_deposit_action| %>
+    <% component.with_row do |row_component| %>
+      <% row_component.with_cell do %>
+        <%= helpers.link_to_object_in_new_tab(bare_druid(item_deposit_action), item_deposit_action.druid) %>
+      <% end %>
+      <% row_component.with_cell do %>
+        <%= render MultiItemDeposit::StatusCellComponent.new(errors: item_deposit_action.deposit_errors, warnings: []) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

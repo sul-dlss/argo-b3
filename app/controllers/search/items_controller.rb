@@ -3,26 +3,28 @@
 module Search
   # Controller for item searches
   class ItemsController < SearchApplicationController
+    include TurboFrameOnlyConcern
+
     layout false
 
     def index
-      @results = Searchers::Item.call(search_form: @search_form)
-      set_last_search_cookie
+      @results = Searchers::Item.call(search_form: @search_form, user_scope: current_user_scope)
+      @pinned_object_druids = PinnedObject.where(user: current_user, druid: @results.map(&:druid)).pluck(:druid).to_set
+      record_last_search
     end
 
     # Retrieve some facets in a separate request to allow the main search to load faster.
     def secondary_facets
-      @results = Searchers::SecondaryFacet.call(search_form: @search_form)
+      @results = Searchers::SecondaryFacet.call(search_form: @search_form, user_scope: current_user_scope)
     end
 
     private
 
-    def set_last_search_cookie
+    def record_last_search
       if @search_form.blank?
-        cookies.delete(:last_search)
+        current_user.last_search&.destroy
       else
-        cookies.signed[:last_search] =
-          { value: { form: @search_form.attributes, total_results: @results.total_results } }
+        LastSearch.record(user: current_user, search_form: @search_form, total_results: @results.total_results)
       end
     end
   end

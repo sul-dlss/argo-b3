@@ -25,7 +25,7 @@ a[aria-expanded="false"] {
 
 // # Derived from BL .applied-filter .filter-name::after
 .selected-item-separator {
-  color: #adb5bd;
+  color: var(--stanford-70-black);
   font-size: 90%;
   padding-left: 0.3em;
 }
@@ -36,4 +36,40 @@ a[aria-expanded="false"] {
 
 .input-group-text {
 	border-color: var(--stanford-60-black);
+}
+
+.object-type-pill {
+  min-width: min-content;
+}
+
+// Fixed layout so every workflow grid table has the same width, whatever its content.
+// .table-data outranks the gem's nowrap on table-data headers.
+.workflow-grid-table.table-data {
+  min-width: 46rem; // keeps room for the description column
+  table-layout: fixed;
+
+  tbody th,
+  td {
+    white-space: normal;
+  }
+
+  .workflow-grid-process-column {
+    width: 12rem;
+  }
+
+  .workflow-grid-count-column {
+    width: 6rem;
+  }
+}
+
+// Content kept on the page while a new search loads (see search_morph_controller.js).
+[data-search-morph-keep][inert] {
+  opacity: 0.6;
+}
+
+// Matches the gem's table-h3 caption, which this heading replaces above each result's table.
+.search-result-heading {
+  padding: 0.25rem 0.25rem 0.75rem; // the caption's padding plus the heading's margin
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--stanford-black);
 }

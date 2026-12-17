@@ -12,16 +12,20 @@ RSpec.describe Search::DynamicFacetBuilder do
                         q: 'released_to_earthworks_dtpsidv:[* TO *]',
                         type: 'query'
                       },
-                      'released_to_earthworks-last_month' => {
-                        q: 'released_to_earthworks_dtpsidv:[NOW-1MONTH/DAY TO *]',
+                      'released_to_earthworks-last_30_days' => {
+                        q: 'released_to_earthworks_dtpsidv:[NOW/DAY-30DAYS TO *]',
                         type: 'query'
                       },
-                      'released_to_earthworks-last_week' => {
-                        q: 'released_to_earthworks_dtpsidv:[NOW-7DAY/DAY TO *]',
+                      'released_to_earthworks-last_7_days' => {
+                        q: 'released_to_earthworks_dtpsidv:[NOW/DAY-7DAYS TO *]',
                         type: 'query'
                       },
-                      'released_to_earthworks-last_year' => {
-                        q: 'released_to_earthworks_dtpsidv:[NOW-1YEAR/DAY TO *]',
+                      'released_to_earthworks-today' => {
+                        q: 'released_to_earthworks_dtpsidv:[NOW/DAY TO *]',
+                        type: 'query'
+                      },
+                      'released_to_earthworks-year_to_date' => {
+                        q: 'released_to_earthworks_dtpsidv:[NOW/YEAR TO *]',
                         type: 'query'
                       },
                       'released_to_earthworks-never' => {
@@ -29,5 +33,25 @@ RSpec.describe Search::DynamicFacetBuilder do
                         type: 'query'
                       }
                     })
+  end
+
+  context 'with excluded values' do
+    it 'counts the excluded values ignoring the exclusion filter, and the others against the current results' do
+      expect(described_class.call(
+               form_field: :identifiers,
+               dynamic_facet: { has_doi: '+doi_ssimdv:*', has_barcode: '+barcode_id_ssimdv:*' },
+               excluded_values: ['has_doi']
+             )).to eq({
+                        'identifiers-has_doi' => {
+                          q: '+doi_ssimdv:*',
+                          type: 'query',
+                          domain: { excludeTags: ['identifiers'] }
+                        },
+                        'identifiers-has_barcode' => {
+                          q: '+barcode_id_ssimdv:*',
+                          type: 'query'
+                        }
+                      })
+    end
   end
 end

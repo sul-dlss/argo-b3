@@ -40,12 +40,13 @@ RSpec.describe BulkActions::ManageContentTypeJob do
     described_class::JobItem.new(druid:, index: 0, job:).tap do |item|
       allow(item).to receive(:check_update_ability?).and_return(true)
       allow(item).to receive(:open_new_version_if_needed!)
-      allow(item).to receive(:close_version_if_needed!)
+      allow(item).to receive(:deposit_if_needed!)
     end
   end
 
   before do
     allow(described_class::JobItem).to receive(:new).and_return(job_item)
+    allow(File).to receive(:open).and_call_original
     allow(File).to receive(:open).with(bulk_action.log_filepath, 'a').and_return(log)
     allow(Sdr::Repository).to receive(:find).with(druid:).and_return(cocina_object)
     allow(Sdr::Repository).to receive(:update)
@@ -72,9 +73,9 @@ RSpec.describe BulkActions::ManageContentTypeJob do
         expect(args[:user_name]).to eq(bulk_action.user.sunetid)
         expect(args[:description]).to eq('Updated content type')
       end
-      expect(job_item).to have_received(:close_version_if_needed!)
+      expect(job_item).to have_received(:deposit_if_needed!)
 
-      expect(log.string).to include('Successfully updated content type for')
+      expect(log.string).to include("#{druid}\tSuccess: Successfully updated content type")
       expect(bulk_action.reload.druid_count_total).to eq(1)
       expect(bulk_action.druid_count_success).to eq(1)
       expect(bulk_action.druid_count_fail).to eq(0)
@@ -159,6 +160,59 @@ RSpec.describe BulkActions::ManageContentTypeJob do
     end
   end
 
+  context 'when changing from webarchive-binary' do
+    let(:current_resource_type) { nil }
+    let(:new_resource_type) { nil }
+    let(:viewing_direction) { nil }
+    let(:new_content_type) { Cocina::Models::ObjectType.object }
+
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: druid, type: Cocina::Models::ObjectType.webarchive_binary)
+        .new(access: { view: 'world', download: 'world' },
+             structural: {
+               contains: [
+                 { type: Cocina::Models::FileSetType.file,
+                   label: 'File 1',
+                   version: 1,
+                   externalIdentifier: 'bc123df4567_1',
+                   structural: {
+                     contains: [{ type: Cocina::Models::ObjectType.file,
+                                  externalIdentifier: 'druid:bc123df4567/archive.warc',
+                                  label: 'archive.warc',
+                                  filename: 'archive.warc',
+                                  version: 1,
+                                  access: { view: 'world', download: 'world' },
+                                  administrative: { publish: false, sdrPreserve: true, shelve: true } }]
+                   } }
+               ]
+             })
+    end
+
+    it 'sets each file to shelve as it publishes' do
+      job.perform_now
+
+      expect(Sdr::Repository).to have_received(:update) do |args|
+        file = args[:cocina_object].structural.contains.first.structural.contains.first
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: false)
+      end
+    end
+
+    context 'when also remapping resource types' do
+      let(:current_resource_type) { Cocina::Models::FileSetType.file }
+      let(:new_resource_type) { Cocina::Models::FileSetType.object }
+
+      it 'remaps the resources and sets each file to shelve as it publishes' do
+        job.perform_now
+
+        expect(Sdr::Repository).to have_received(:update) do |args|
+          file_set = args[:cocina_object].structural.contains.first
+          expect(file_set.type).to eq(Cocina::Models::FileSetType.object)
+          expect(file_set.structural.contains.first.administrative).to have_attributes(publish: false, shelve: false)
+        end
+      end
+    end
+  end
+
   context 'when no current resource type matches any file sets' do
     let(:current_resource_type) { Cocina::Models::FileSetType.audio }
 
@@ -205,7 +259,7 @@ RSpec.describe BulkActions::ManageContentTypeJob do
 
       expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
-      expect(log.string).to include('No changes made for')
+      expect(log.string).to include("#{druid}\tSuccess: No changes made")
 
       expect(bulk_action.reload.druid_count_total).to eq(1)
       expect(bulk_action.druid_count_success).to eq(1)

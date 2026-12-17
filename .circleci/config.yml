@@ -1,6 +1,6 @@
 version: 2.1
 orbs:
-  ruby-rails: sul-dlss/ruby-rails@4.12.0
+  ruby-rails: sul-dlss/ruby-rails@5.2.0
 workflows:
   build:
     jobs:
@@ -19,15 +19,18 @@ workflows:
       - ruby-rails/test-rails:
           name: test
           context: dlss
+          # Postgres 15+ is required for NULLS NOT DISTINCT indexes in structure.sql.
+          executor:
+            name: ruby-rails/ruby-postgres
+            postgres-tag: '16.15'
           install-chrome: true
           parallelism: 4
+          db-prepare-command: db:reset
+          build-assets: true
           before-test:
             - run:
                 name: Set Docker API version
                 command: echo 'export DOCKER_API_VERSION=1.44' >> "$BASH_ENV"
-            - run:
-                name: Prepare for running specs (install JS dependencies and build assets)
-                command: bin/rake spec:prepare
             - setup_remote_docker
             # Make sure to set SETTINGS__SOLR__URL to http://solr:8983/solr/argo in CircleCI settings
             - run:

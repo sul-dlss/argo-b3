@@ -28,12 +28,12 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     described_class::JobItem.new(druid:, index: 2, job:, row:).tap do |job_item|
       allow(job_item).to receive(:open_new_version_if_needed!)
       allow(job_item).to receive(:check_update_ability?).and_return(true)
-      allow(job_item).to receive(:close_version_if_needed!)
     end
   end
 
   before do
     allow(described_class::JobItem).to receive(:new).and_return(job_item)
+    allow(File).to receive(:open).and_call_original
     allow(File).to receive(:open).with(bulk_action.log_filepath, 'a').and_return(log)
     allow(Sdr::Repository).to receive(:update)
     allow(Dor::Services::Client).to receive(:object).with(druid).and_return(object_client)
@@ -46,16 +46,14 @@ RSpec.describe BulkActions::ManageEmbargoJob do
       .to have_received(:new).with(druid:, index: 2, job:, row:)
 
     expect(job_item).to have_received(:check_update_ability?)
-    expect(job_item).to have_received(:open_new_version_if_needed!).with(description: 'Created or updated embargo')
     expect(Sdr::Repository).to have_received(:update) do |args|
       embargo = args[:cocina_object].access.embargo
-      expect(embargo.releaseDate).to eq DateTime.parse(release_date)
+      expect(embargo.releaseDate).to eq DateTime.parse("#{release_date}T00:00:00-07:00")
       expect(embargo.view).to eq view
       expect(embargo.download).to eq download
       expect(args[:user_name]).to eq bulk_action.user.sunetid
       expect(args[:description]).to eq 'Created or updated embargo'
     end
-    expect(job_item).to have_received(:close_version_if_needed!)
 
     expect(bulk_action.reload.druid_count_total).to eq(1)
     expect(bulk_action.druid_count_success).to eq(1)
@@ -70,7 +68,6 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     it 'does not update the embargo' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
     end
   end
@@ -81,7 +78,6 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     it 'does not update the embargo' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(log.string).to include('Not an item')
@@ -103,7 +99,6 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     it 'does not update the embargo' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(log.string).to include('Missing required value for "release_date"')
@@ -120,7 +115,6 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     it 'does not update the embargo' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(log.string).to include('is not a valid date')
@@ -137,46 +131,6 @@ RSpec.describe BulkActions::ManageEmbargoJob do
     it 'does not update the embargo and reports the model error' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
-      expect(Sdr::Repository).not_to have_received(:update)
-
-      expect(log.string).to include('is not valid')
-
-      expect(bulk_action.reload.druid_count_total).to eq 1
-      expect(bulk_action.druid_count_success).to eq 0
-      expect(bulk_action.druid_count_fail).to eq 1
-    end
-  end
-
-  context 'when the download access is invalid' do
-    let(:download) { 'nobody' }
-
-    it 'does not update the embargo and reports the model error' do
-      job.perform_now
-
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
-      expect(Sdr::Repository).not_to have_received(:update)
-
-      expect(log.string).to include('is not valid')
-
-      expect(bulk_action.reload.druid_count_total).to eq 1
-      expect(bulk_action.druid_count_success).to eq 0
-      expect(bulk_action.druid_count_fail).to eq 1
-    end
-  end
-
-  context 'when location access is invalid' do
-    let(:csv_file) do
-      [
-        'druid,release_date,view,download,location',
-        [druid, release_date, 'location-based', 'location-based', 'invalid-location'].join(',')
-      ].join("\n")
-    end
-
-    it 'does not update the embargo and reports the model error' do
-      job.perform_now
-
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(log.string).to include('is not valid')

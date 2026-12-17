@@ -1,3 +1,4 @@
+<% row_index = description_row_index %>
 <%
   if subject.nil?
     curated_simple = true
@@ -21,17 +22,19 @@
 
 <div class="border rounded p-2 mb-2" data-item data-field-type="subject" data-controller="description-field">
   <% if curated_simple %>
+    <%# Keeps the fields this form does not show (e.g., a source URI) when the entry is saved. %>
+    <%= hidden_field_tag "item[description_fields][subject][#{row_index}][_original]", (subject || {}).to_json, id: nil %>
     <div class="row g-2 align-items-center">
       <div class="col">
         <input type="text"
                class="form-control"
-               name="description[subject][][value]"
+               name="item[description_fields][subject][<%= row_index %>][value]"
                value="<%= subject&.dig(:value) %>"
                placeholder="Subject"
                aria-label="Subject value">
       </div>
       <div class="col-auto">
-        <select class="form-select" name="description[subject][][type]" aria-label="Subject type">
+        <select class="form-select" name="item[description_fields][subject][<%= row_index %>][type]" aria-label="Subject type">
           <option value="topic"           <%= 'selected' if subject&.dig(:type) == 'topic' %>>Topic</option>
           <option value="place"           <%= 'selected' if subject&.dig(:type) == 'place' %>>Place</option>
           <option value="time"            <%= 'selected' if subject&.dig(:type) == 'time' %>>Temporal</option>
@@ -45,36 +48,36 @@
       <div class="col-auto">
         <input type="text"
                class="form-control"
-               name="description[subject][][source_code]"
+               name="item[description_fields][subject][<%= row_index %>][source_code]"
                value="<%= subject&.dig(:source, :code) %>"
                placeholder="Source (e.g. lcsh)"
                aria-label="Subject source"
                style="width: 8rem">
       </div>
       <div class="col-auto">
-        <button class="btn btn-sm btn-outline-danger"
+        <button type="button" class="btn btn-sm btn-outline-danger"
                 data-action="description-editor#removeItem"
                 aria-label="Remove subject">&times;</button>
       </div>
-    <%= render 'descriptions/json_toggle', json_data: subject || {}, field_name: 'description[subject][][_raw_json]' %>
+    <%= render 'descriptions/json_toggle', json_data: subject || {}, field_name: "item[description_fields][subject][#{row_index}][_raw_json]" %>
     </div>
 
   <% elsif curated_struct %>
     <%# Flat structuredValue subject (e.g. LCSH compound heading) %>
-    <input type="hidden" name="description[subject][][_struct_original]" value="<%= subject.to_h.to_json %>">
+    <input type="hidden" name="item[description_fields][subject][<%= row_index %>][_struct_original]" value="<%= subject.to_h.to_json %>">
     <% struct_parts.each do |part| %>
       <div class="row g-2 align-items-center mb-1">
         <div class="col">
           <input type="text"
                  class="form-control"
-                 name="description[subject][][struct_parts][][value]"
+                 name="item[description_fields][subject][<%= row_index %>][struct_parts][][value]"
                  value="<%= part[:value] %>"
                  placeholder="Subject part"
                  aria-label="Subject part value">
         </div>
         <div class="col-auto">
           <select class="form-select"
-                  name="description[subject][][struct_parts][][type]"
+                  name="item[description_fields][subject][<%= row_index %>][struct_parts][][type]"
                   aria-label="Subject part type">
             <option value="">-- type --</option>
             <option value="topic"           <%= 'selected' if part[:type] == 'topic' %>>Topic</option>
@@ -88,11 +91,11 @@
       </div>
     <% end %>
     <div class="text-end">
-      <button class="btn btn-sm btn-outline-danger"
+      <button type="button" class="btn btn-sm btn-outline-danger"
               data-action="description-editor#removeItem"
               aria-label="Remove subject">&times;</button>
     </div>
-    <%= render 'descriptions/json_toggle', json_data: subject, field_name: 'description[subject][][_raw_json]' %>
+    <%= render 'descriptions/json_toggle', json_data: subject, field_name: "item[description_fields][subject][#{row_index}][_raw_json]" %>
 
   <% else %>
     <%# Deeply nested or code-only subject — raw JSON escape hatch %>
@@ -102,12 +105,12 @@
           This subject has a complex or code-only structure and must be edited as JSON.
         </p>
         <textarea rows="8" class="form-control font-monospace"
-                  name="description[subject][][_raw_json]"
+                  name="item[description_fields][subject][<%= row_index %>][_raw_json]"
                   aria-label="Subject JSON"
                   data-controller="json-formatter"
                   data-action="blur->json-formatter#format"><%= JSON.pretty_generate(subject) %></textarea>
       </div>
-      <button class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
+      <button type="button" class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
               data-action="description-editor#removeItem"
               aria-label="Remove subject">&times;</button>
     </div>

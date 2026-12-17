@@ -1,0 +1,149 @@
+# Name of your application. Used to uniquely configure containers.
+service: argo-b3
+
+# Name of the container image.
+image: suldlss/argo-b3
+
+# Credentials for your image host. Using Kamal's local registry mode: Kamal
+# runs and manages the registry container itself (`kamal registry setup`),
+# tunneled to each server over SSH, so no login credentials are needed.
+registry:
+  server: localhost:5555
+
+# Build natively on the stage server (already has Docker via Puppet) rather than
+# emulating amd64 via QEMU on an arm64 developer laptop. This allows for efficient
+# caching of layers.
+builder:
+  arch: amd64
+  remote: ssh://lyberadmin@argo-b3-stage-a.stanford.edu
+
+logging:
+  driver: json-file
+  options:
+    max-size: "100m"
+    max-file: "5"
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console -e p"
+  db: app exec --interactive --reuse "bash -c 'echo Password $DATABASE_PASSWORD && bin/rails db -e p'"
+  shell: app exec --interactive --reuse "bash"
+  ssh: server exec -i "bash"
+
+# Apache (with Shibboleth SSO) already handles SSL termination and reverse
+# proxying on every deploy target -- it proxies to localhost:3000. kamal-proxy
+# is still used (left enabled for the primary "web" role), but rebound to
+# plain HTTP on 3000 instead of its default 80/443 (which Apache already
+# owns) -- this lets kamal-proxy do its normal zero-downtime container swap
+# over the internal "kamal" network, without the app container needing to
+# publish (and collide on) a host port.
+proxy:
+  ssl: false
+  # Uploads are buffered before forwarding, so this only covers Rails processing a large upload (default 30s).
+  response_timeout: 600
+  run:
+    http_port: 3000
+    https_port: 3001 # unused (ssl disabled), just must not collide with Apache's 443
+    # Spill buffered upload bodies to the host's /tmp volume rather than Docker storage (requires `kamal proxy reboot`).
+    options:
+      volume: "/tmp:/tmp"
+
+# Kamal always attaches app containers to its own "kamal" bridge network (no
+# config to disable that), so host networking isn't possible: instead we
+# reach each host's local Postgres via host.docker.internal. Destination-specific
+# config (config/deploy.<destination>.yml) adds each role's `hosts:`.
+servers:
+  web:
+    options:
+      add-host: "host.docker.internal:host-gateway"
+  # Runs SolidQueue standalone (bin/jobs) rather than in-Puma, so it registers
+  # its own graceful-shutdown signal handlers (see solid_queue/supervisor/signals.rb)
+  # and can drain in-flight jobs on its own timeline, independent of the web
+  # role -- analogous to Sidekiq's hotswap deploys.
+  job:
+    cmd: bin/jobs
+    stop_timeout: <%= ENV.fetch("SOLID_QUEUE_SHUTDOWN_TIMEOUT", 86400) %>
+    options:
+      add-host: "host.docker.internal:host-gateway"
+
+ssh:
+  user: lyberadmin
+<% if ENV["KAMAL_SSH_KEY_PATH"] -%>
+  keys:
+    - <%= ENV["KAMAL_SSH_KEY_PATH"] %>
+<% end -%>
+
+# Bind-mount host paths for durable bulk action output and Rails log output (for host-level log shipping).
+volumes:
+  # Upload tempfiles (Puma, Rack multipart) go to the host's /tmp volume rather than Docker storage.
+  - "/tmp:/tmp"
+  - "/workspace/bulk:/workspace/bulk"
+  - "/var/log/argo:/var/log/argo"
+  - "/sdr-deposit-staging:/sdr-deposit-staging"
+  - "/dor/assembly:/dor/assembly"
+  - "/data/argo-files:/data/argo-files"
+  # File locations in all environments
+  - "/globus:/globus"
+  - "/dor/staging:/dor/staging"
+  - "/gis_workflow_data:/gis_workflow_data"
+  - "/was_unaccessioned_data:/was_unaccessioned_data"
+  # File locations in prod only
+<% if ENV["KAMAL_DESTINATION"] == "prod" -%>
+  - "/ars:/ars"
+  - "/datasets:/datasets"
+  - "/dpgthumper2:/dpgthumper2"
+  - "/dpgthumper:/dpgthumper"
+  - "/evis:/evis"
+  - "/maps:/maps"
+  - "/pwrvault:/pwrvault"
+  - "/smpl2:/smpl2"
+  - "/spec1:/spec1"
+  - "/spec2:/spec2"
+  - "/spec3:/spec3"
+  - "/third_party:/third_party"
+  - "/thumpers/dpgthumper-se1:/thumpers/dpgthumper-se1"
+  - "/thumpers/dpgthumper-se2:/thumpers/dpgthumper-se2"
+  - "/thumpers/dpgthumper-staging:/thumpers/dpgthumper-staging"
+  - "/thumpers/dpgthumper2-se1:/thumpers/dpgthumper2-se1"
+  - "/thumpers/se9:/thumpers/se9"
+<% end -%>
+
+env:
+  clear:
+    DATABASE_USERNAME: lyberadmin
+    DATABASE_HOSTNAME: host.docker.internal
+    SETTINGS__RABBITMQ__VHOST: workflow
+    SETTINGS__RABBITMQ__ENABLED: true
+    RAILS_LOG_TO_FILE: /var/log/argo/production.log
+    # Number of Solid Queue workers.
+    JOB_CONCURRENCY: 4
+
+    # Thruster's request read (body from kamal-proxy) and response write (through Rails processing) timeouts
+    # for large uploads; write must cover read plus kamal-proxy's response_timeout (defaults 30s).
+    HTTP_READ_TIMEOUT: 600
+    HTTP_WRITE_TIMEOUT: 1200
+
+    # Governs how long SolidQueue's supervisor waits for in-flight jobs to
+    # finish on shutdown (see config/initializers/solid_queue.rb); the job
+    # role's stop_timeout above is set to match, so Docker's SIGKILL doesn't
+    # cut the graceful drain short.
+    SOLID_QUEUE_SHUTDOWN_TIMEOUT: <%= ENV.fetch("SOLID_QUEUE_SHUTDOWN_TIMEOUT", 86400) %>
+  secret:
+    - HONEYBADGER_API_KEY
+    - SECRET_KEY_BASE
+    - SETTINGS__DOR_SERVICES__TOKEN
+    - SETTINGS__PRESERVATION_CATALOG__TOKEN
+    - SETTINGS__FOLIO__OKAPI__PASSWORD
+    - SETTINGS__RABBITMQ__USERNAME
+    - SETTINGS__RABBITMQ__PASSWORD
+    - SETTINGS__TECH_MD_SERVICE__TOKEN
+    - SETTINGS__STACKS__TOKEN
+    - SETTINGS__GLOBUS__CLIENT_ID
+    - SETTINGS__GLOBUS__CLIENT_SECRET
+    - SETTINGS__GLOBUS__ENDPOINT_ID
+    - DATABASE_PASSWORD
+
+# Destination-specific configuration (hosts and the env vars
+# that vary per environment: SETTINGS__SOLR__URL, SETTINGS__DOR_SERVICES__URL,
+# SETTINGS__PRESERVATION_CATALOG__URL, SETTINGS__HOST, HONEYBADGER_ENV) lives in
+# config/deploy.<destination>.yml, e.g. config/deploy.qa.yml. Run with:
+#   bin/kamal deploy -d qa

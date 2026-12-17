@@ -1,20 +1,12 @@
 <%= tag.section class: classes, id: do %>
-  <h2 class="h5"><%= label %></h2>
-  <ul class="list-unstyled">
+  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: label) %>
+  <ul class="list-unstyled vstack gap-4">
     <% bulk_action_configs.each do |bulk_action_config| %>
       <li>
-        <%# Only display the link when the bulk action has been implemented. %>
-        <%# Once all bulk actions have been implemented, this conditional can be removed. %>
-        <% if bulk_action_config.path_helper.present? %>
-          <%= link_to(bulk_action_config.label, bulk_action_config.path_helper.call) %>
-        <% else %>
-          <span style="font-weight: var(--sul-link-font-weight);"><%= bulk_action_config.label %></span>
+        <%= link_to(bulk_action_config.label, bulk_action_config.new_path, class: 'fw-bold su-underline') %>
+        <% if bulk_action_config.help_text.present? %>
+          <p class="mb-0"><%= bulk_action_config.help_text %></p>
         <% end %>
-        <p class="mb-2">
-          <small>
-            <%= bulk_action_config.help_text %>
-          </small>
-        </p>
       </li>
     <% end %>
   </ul>

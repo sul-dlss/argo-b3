@@ -2,6 +2,12 @@
 
 # A module for including constants throughout the Argo application
 module Constants # rubocop:disable Metrics/ModuleLength
+  # Time zone in which times are displayed and entered.
+  TIME_ZONE = 'Pacific Time (US & Canada)'
+
+  # IANA ID for TIME_ZONE, as required by Solr's TZ param.
+  SOLR_TIME_ZONE = ActiveSupport::TimeZone[TIME_ZONE].tzinfo.name
+
   RELEASE_TARGETS = [
     %w[Searchworks Searchworks],
     %w[Earthworks Earthworks],
@@ -13,8 +19,13 @@ module Constants # rubocop:disable Metrics/ModuleLength
     goobiWF
     registrationWF
     wasSeedPreassemblyWF
+    gisDerivativeWF
   ].freeze
 
+  DEFAULT_WORKFLOW = 'registrationWF'
+
+  # This should be kept in sync with LICENSES in
+  # https://github.com/sul-dlss/dor-services-app/blob/main/app/services/indexing/indexers/rights_metadata_indexer.rb
   LICENSE_OPTIONS = [
     # CC4 licenses
     { label: 'CC Attribution 4.0 International',
@@ -115,7 +126,25 @@ module Constants # rubocop:disable Metrics/ModuleLength
     Cocina::Models::ObjectType.image
   ].freeze
 
-  CONTENT_TYPES = Cocina::Models::DRO::TYPES.index_by { |uri| uri.split('/').last }.freeze
+  # content types that may be deposited with Goobi
+  GOOBI_CONTENT_TYPES = [
+    Cocina::Models::ObjectType.book,
+    Cocina::Models::ObjectType.image
+  ].freeze
 
-  RESOURCE_TYPES = Cocina::Models::FileSet::TYPES.index_by { |uri| uri.split('/').last }.freeze
+  CONTENT_TYPES = Cocina::Models::DRO::TYPES.index_by { |uri| UriSupport.last(uri:) }.freeze
+
+  # content types selectable by the user on a registration form
+  REGISTRATION_CONTENT_TYPES = {
+    'book' => Cocina::Models::ObjectType.book,
+    'file' => Cocina::Models::ObjectType.object,
+    'image' => Cocina::Models::ObjectType.image,
+    'map' => Cocina::Models::ObjectType.map,
+    'media' => Cocina::Models::ObjectType.media,
+    '3d' => Cocina::Models::ObjectType.three_dimensional,
+    'document' => Cocina::Models::ObjectType.document,
+    'geo' => Cocina::Models::ObjectType.geo,
+    'webarchive-binary' => Cocina::Models::ObjectType.webarchive_binary,
+    'webarchive-seed' => Cocina::Models::ObjectType.webarchive_seed
+  }.freeze
 end

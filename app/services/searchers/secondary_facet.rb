@@ -3,59 +3,41 @@
 module Searchers
   # Searcher for secondary facets
   class SecondaryFacet
-    FACETS = [
-      Search::Facets::ACCESS_RIGHTS,
-      Search::Facets::ADMIN_POLICIES,
-      Search::Facets::COLLECTIONS,
-      Search::Facets::DATES,
-      Search::Facets::EARLIEST_ACCESSIONED_DATE,
-      Search::Facets::EMBARGO_RELEASE_DATE,
-      Search::Facets::FILE_ROLES,
-      Search::Facets::GENRES,
-      Search::Facets::IDENTIFIERS,
-      Search::Facets::LANGUAGES,
-      Search::Facets::LAST_ACCESSIONED_DATE,
-      Search::Facets::LAST_PUBLISHED_DATE,
-      Search::Facets::LAST_OPENED_DATE,
-      Search::Facets::LICENSES,
-      Search::Facets::METADATA_SOURCES,
-      Search::Facets::MIMETYPES,
-      Search::Facets::MODS_RESOURCE_TYPES,
-      Search::Facets::PROCESSING_STATUSES,
-      Search::Facets::REGIONS,
-      Search::Facets::REGISTERED_DATE,
-      Search::Facets::RELEASED_TO_EARTHWORKS,
-      Search::Facets::RELEASED_TO_PURL_SITEMAP,
-      Search::Facets::RELEASED_TO_SEARCHWORKS,
-      Search::Facets::FORMATS,
-      Search::Facets::TOPICS,
-      Search::Facets::VERSIONS
-    ].freeze
-
     def self.call(...)
       new(...).call
     end
 
+    # Views without item results also get the primary facets, which normally come with the items.
+    # @return [Array<Search::Facets::Config>]
+    def self.facet_configs_for(search_form)
+      return Search::Facets::SECONDARY if search_form.item_results?
+
+      Search::Facets::SECONDARY + Search::Facets::PRIMARY
+    end
+
     # @param search_form [SearchForm]
-    def initialize(search_form:)
+    # @param user_scope [Permissions::UserScope] the permission scope of the requesting user
+    def initialize(search_form:, user_scope:)
       @search_form = search_form
+      @user_scope = user_scope
     end
 
     # @return [SearchResults::Items] search results
     def call
-      SearchResults::Items.new(solr_response:, per_page: 0)
+      SearchResults::Items.new(solr_response:, per_page: 0,
+                               facet_labels: Search::CompositeFacetLabels.call(search_form:))
     end
 
     private
 
-    attr_reader :search_form
+    attr_reader :search_form, :user_scope
 
     def solr_response
       Search::SolrService.post(request: solr_request)
     end
 
     def solr_request
-      Search::ItemQueryBuilder.call(search_form:).merge(
+      Search::ItemQueryBuilder.call(search_form:, user_scope:).merge(
         {
           rows: 0,
           'json.facet': facet_json
@@ -64,7 +46,7 @@ module Searchers
     end
 
     def facet_json
-      Search::FacetsBuilder.call(facet_configs: FACETS).to_json
+      Search::FacetsBuilder.call(facet_configs: self.class.facet_configs_for(search_form), search_form:).to_json
     end
   end
 end

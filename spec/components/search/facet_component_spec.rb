@@ -7,7 +7,7 @@ RSpec.describe Search::FacetComponent, type: :component do
     described_class.new(facet_counts:, search_form:, form_field: :object_types,
                         facet_page_path_helper:, facet_search_path_helper:)
   end
-  let(:search_form) { SearchForm.new(object_types: ['collection'], page: 2) }
+  let(:search_form) { ResultsSearchForm.new(object_types: ['collection'], page: 2) }
   let(:facet_counts) { instance_double(SearchResults::FacetCounts, page: 1) }
   let(:facet_page_path_helper) { nil }
   let(:facet_search_path_helper) { nil }
@@ -22,7 +22,7 @@ RSpec.describe Search::FacetComponent, type: :component do
   it 'renders the facet' do
     render_inline(component)
 
-    expect(page).to have_css('section[aria-label="Object types"] h3 button[aria-expanded="true"]', text: 'Object types')
+    expect(page).to have_css('section[aria-label="Object type"] h3 button[aria-expanded="true"]', text: 'Object type')
     # There is a turbo-frame around the facet values
     expect(page).to have_css('turbo-frame#object-types-facet-page1 ul')
 
@@ -37,8 +37,8 @@ RSpec.describe Search::FacetComponent, type: :component do
   end
 
   context 'when paging is enabled' do
-    # Object types doesn't have facet_path_helper, so borrowing from projects facet for test.
-    let(:facet_page_path_helper) { Search::Facets::PROJECTS.facet_path_helper }
+    # Object type doesn't have facet_path_helper, so borrowing from projects facet for test.
+    let(:facet_page_path_helper) { Search::FacetPathResolver.index_path_helper(facet_config: Search::Facets::PROJECTS, search_form:) }
 
     before do
       allow(facet_counts).to receive(:total_pages).and_return(3)
@@ -54,12 +54,32 @@ RSpec.describe Search::FacetComponent, type: :component do
   end
 
   context 'when facet search is enabled' do
-    let(:facet_search_path_helper) { Search::Facets::PROJECTS.facet_search_path_helper }
+    let(:facet_search_path_helper) { Search::FacetPathResolver.search_path_helper(facet_config: Search::Facets::PROJECTS, search_form:) }
 
     it 'renders the facet search input' do
       render_inline(component)
 
-      expect(page).to have_field('Search these object types', type: 'text')
+      expect(page).to have_field('Search object type', type: 'text')
+    end
+  end
+
+  context 'when year range is enabled' do
+    let(:component) { described_class.new(facet_counts:, search_form:, form_field: :dates, year_range: true) }
+    let(:search_form) { ResultsSearchForm.new(dates_to: '2020') }
+
+    before do
+      allow(facet_counts).to receive(:each)
+        .and_yield(SearchResults::FacetCount.new(value: '2019', count: 100))
+    end
+
+    it 'renders the facet values and the year range inputs, expanded' do
+      render_inline(component)
+
+      expect(page).to have_css('section[aria-label="Year"] h3 button[aria-expanded="true"]', text: 'Year')
+      expect(page).to have_link('2019', href: '/search?dates%5B%5D=2019&dates_to=2020')
+      expect(page).to have_field('From', type: 'number')
+      expect(page).to have_field('To', type: 'number', with: '2020')
+      expect(page).to have_button('Filter')
     end
   end
 
@@ -79,7 +99,7 @@ RSpec.describe Search::FacetComponent, type: :component do
                           exclude_form_field: :access_rights_exclude,
                           facet_page_path_helper:, facet_search_path_helper:)
     end
-    let(:search_form) { SearchForm.new(access_rights_exclude: ['dark'], page: 2) }
+    let(:search_form) { ResultsSearchForm.new(access_rights_exclude: ['dark'], page: 2) }
 
     before do
       allow(facet_counts).to receive(:each)
@@ -100,8 +120,24 @@ RSpec.describe Search::FacetComponent, type: :component do
                                 href: '/search?access_rights_exclude%5B%5D=dark&access_rights_exclude%5B%5D=world')
 
       # Remove an existing facet value
-      collection_item = page.find('li', text: 'dark exclude')
-      expect(collection_item).to have_link('Remove dark exclude', href: '/search')
+      collection_item = page.find('li', text: 'dark')
+      expect(collection_item).to have_link('Remove exclude dark', href: '/search')
+    end
+  end
+
+  context 'when a facet with operator_form_field' do
+    let(:component) do
+      described_class.new(facet_counts:, search_form:, form_field: :languages, operator_form_field: :languages_operator,
+                          checkbox: true)
+    end
+    let(:search_form) { ResultsSearchForm.new(languages_operator: 'and') }
+
+    it 'renders the And/Or toggle above the values and shows the facet' do
+      render_inline(component)
+
+      expect(page).to have_css('section[aria-label="Language"] h3 button[aria-expanded="true"]')
+      expect(page).to have_checked_field('And')
+      expect(page.all('[role="group"], turbo-frame').map(&:tag_name)).to eq %w[div turbo-frame]
     end
   end
 end

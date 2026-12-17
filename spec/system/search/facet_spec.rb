@@ -7,7 +7,7 @@ RSpec.describe 'Facets', :solr do
 
   before do
     create(:solr_collection, :with_projects, projects: ['Project 1'])
-    sign_in(create(:user))
+    sign_in(create(:user, :reader))
   end
 
   it 'returns facets' do
@@ -15,60 +15,70 @@ RSpec.describe 'Facets', :solr do
 
     expect(page).to have_result_count(2)
 
-    # Object types is a non-lazy checkbox facet.
-    find_facet_section('Object types').click
-    expect(page).to have_facet_value('collection', count: 1, facet: 'Object types')
-    expect(page).to have_facet_value('item', count: 1, facet: 'Object types')
+    # Object type is a non-lazy checkbox facet.
+    find_facet_section('Object type').click
+    expect(page).to have_facet_value('collection', count: 1, facet: 'Object type')
+    expect(page).to have_facet_value('item', count: 1, facet: 'Object type')
 
-    # Select a facet.
-    within(find_facet_section('Object types')) do
+    # Select a facet; checking a value updates the search without a Filter button.
+    within(find_facet_section('Object type')) do
+      expect(page).to have_no_button('Filter')
       check('item')
-      click_button('Filter')
     end
 
     expect(page).to have_result_count(1)
     expect(page).to have_item_result(item_doc)
-    expect(page).to have_current_filter('Object types', 'item')
-    expect(page).to have_facet('Object types', expanded: true)
+    expect(page).to have_current_filter('Object type', 'item')
+    expect(page).to have_facet('Object type', expanded: true)
+    # Focus returns to the checkbox on the new page.
+    expect(page).to have_field('item', checked: true, focused: true)
 
-    find_facet_section('Projects').click
-    expect(page).to have_facet_value('Project 1', count: 1, facet: 'Projects')
-    expect(page).to have_facet_value('Project 2', count: 1, facet: 'Projects')
+    find_facet_section('Project').click
+    expect(page).to have_facet_value('Project 1', count: 1, facet: 'Project')
+    expect(page).to have_facet_value('Project 2', count: 1, facet: 'Project')
 
-    expect(page).to have_selected_facet_value('item', facet: 'Object types')
-    within(find_facet_section('Object types')) do
+    expect(page).to have_selected_facet_value('item', facet: 'Object type')
+    within(find_facet_section('Object type')) do
       uncheck('item')
-      click_button('Filter')
     end
 
     expect(page).to have_result_count(2)
-    expect(page).to have_facet('Object types', expanded: false)
-    expect(page).not_to have_current_filter('Object types', 'item', wait: 0)
+    expect(page).to have_facet('Object type', expanded: false)
+    # The facet collapsed, so focus goes to its toggle.
+    expect(page).to have_button('Object type', focused: true)
 
-    # Projects is a lazy facet.
-    find_facet_section('Projects').click
-    expect(page).to have_facet_value('Project 1', count: 2, facet: 'Projects')
-    expect(page).to have_facet_value('Project 2', count: 1, facet: 'Projects')
+    # Back returns to the previous search (the search page is updated in place, not restored from a snapshot).
+    page.go_back
+    expect(page).to have_result_count(1)
+    expect(page).to have_current_filter('Object type', 'item')
+    page.go_forward
+    expect(page).to have_result_count(2)
+    expect(page).not_to have_current_filter('Object type', 'item', wait: 0)
+
+    # Project is a lazy facet.
+    find_facet_section('Project').click
+    expect(page).to have_facet_value('Project 1', count: 2, facet: 'Project')
+    expect(page).to have_facet_value('Project 2', count: 1, facet: 'Project')
 
     # Select a facet.
-    within(find_facet_section('Projects')) do
+    within(find_facet_section('Project')) do
       click_link('Project 2')
     end
 
     expect(page).to have_result_count(1)
     expect(page).to have_item_result(item_doc)
-    expect(page).to have_current_filter('Projects', 'Project 2')
+    expect(page).to have_current_filter('Project', 'Project 2')
 
-    expect(page).not_to have_facet_value('collection', count: 1, facet: 'Object types', wait: 0)
+    expect(page).not_to have_facet_value('collection', count: 1, facet: 'Object type', wait: 0)
 
-    expect(page).to have_facet('Projects', expanded: true)
-    expect(page).to have_selected_facet_value('Project 2', facet: 'Projects')
-    within(find_facet_section('Projects')) do
+    expect(page).to have_facet('Project', expanded: true)
+    expect(page).to have_selected_facet_value('Project 2', facet: 'Project')
+    within(find_facet_section('Project')) do
       click_link('Remove')
     end
 
     expect(page).to have_result_count(2)
-    expect(page).to have_facet('Projects', expanded: false)
-    expect(page).not_to have_current_filter('Projects', 'Project 2', wait: 0)
+    expect(page).to have_facet('Project', expanded: false)
+    expect(page).not_to have_current_filter('Project', 'Project 2', wait: 0)
   end
 end

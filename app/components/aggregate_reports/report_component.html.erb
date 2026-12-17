@@ -1,0 +1,13 @@
+<section id="report" class="mt-5" aria-labelledby="report-heading">
+  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: heading, id: 'report-heading') %>
+  <p class="mb-5"><%= source_description %></p>
+
+  <% sections.each do |section| %>
+    <div class="mb-5">
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h3, variant: :h4, text: section.label) %>
+      <%= helpers.turbo_frame_tag section.frame_id, src: section_path(section), target: '_top' do %>
+        <%= render SdrViewComponents::Elements::SpinnerComponent.new(message: "Loading #{section.label}...") %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

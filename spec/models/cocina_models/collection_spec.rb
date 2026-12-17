@@ -3,11 +3,15 @@
 require 'rails_helper'
 
 RSpec.describe CocinaModels::Collection do
-  subject(:collection) { described_class.new(cocina_object) }
+  subject(:collection) { described_class.build_from_cocina_object(cocina_object) }
 
   let(:cocina_object) { build(:collection_with_metadata) }
 
-  describe '#initialize' do
+  before do
+    allow(Sdr::Repository).to receive(:source_id_exists?).and_return(false)
+  end
+
+  describe '.build_from_cocina_object' do
     context 'with a valid Cocina::Models::CollectionWithMetadata' do
       it 'initializes with a Cocina::Models::CollectionWithMetadata' do
         expect(collection.external_identifier).to eq(cocina_object.externalIdentifier)
@@ -29,7 +33,7 @@ RSpec.describe CocinaModels::Collection do
     let(:description) { 'Changed source id' }
 
     before do
-      allow(Sdr::Repository).to receive(:update)
+      allow(Sdr::Repository).to receive(:update) { |cocina_object:, **| cocina_object }
     end
 
     context 'with valid and changed attributes' do
@@ -51,6 +55,84 @@ RSpec.describe CocinaModels::Collection do
           expect(args[:description]).to eq(description)
         end
         expect(collection.changed?).to be false
+      end
+    end
+
+    context 'when the object has not been persisted' do
+      subject(:collection) { described_class.new(source_id: 'new:source-id') }
+
+      it 'raises' do
+        expect { collection.save!(user_name:) }.to raise_error(/has not been persisted/)
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
+    end
+  end
+
+  describe '#create!' do
+    let(:user_name) { 'test_user' }
+
+    context 'when the object has already been persisted' do
+      it 'raises' do
+        expect { collection.create!(user_name:) }.to raise_error(/already been persisted/)
+      end
+    end
+
+    context 'when building the real request cocina object' do
+      let(:new_collection) do
+        described_class.new(source_id: 'new:source-id', access_view: 'world', apo_druid: 'druid:hv992ry2431',
+                            description_hash: { title: [{ value: 'My collection' }] })
+      end
+      let(:registered_cocina_object) { build(:collection_with_metadata) }
+
+      before do
+        allow(Sdr::Repository).to receive(:register).and_return(registered_cocina_object)
+      end
+
+      it 'constructs and registers a valid Cocina::Models::RequestCollection' do
+        new_collection.create!(user_name:)
+
+        expect(Sdr::Repository).to have_received(:register) do |args|
+          request_cocina_object = args[:request_cocina_object]
+          expect(request_cocina_object).to be_a(Cocina::Models::RequestCollection)
+          expect(request_cocina_object.type).to eq(Cocina::Models::ObjectType.collection)
+          expect(request_cocina_object.identification.sourceId).to eq('new:source-id')
+          expect(request_cocina_object.administrative.hasAdminPolicy).to eq('druid:hv992ry2431')
+          expect(request_cocina_object.access.view).to eq('world')
+          expect(request_cocina_object.description.title.first.value).to eq('My collection')
+
+          expect(args[:user_name]).to eq(user_name)
+        end
+        expect(new_collection.external_identifier).to eq(registered_cocina_object.externalIdentifier)
+      end
+    end
+
+    context 'without a source id' do
+      let(:new_collection) do
+        described_class.new(access_view: 'world', apo_druid: 'druid:hv992ry2431',
+                            description_hash: { title: [{ value: 'My collection' }] })
+      end
+      let(:registered_cocina_object) { build(:collection_with_metadata) }
+
+      before do
+        allow(Sdr::Repository).to receive(:register).and_return(registered_cocina_object)
+      end
+
+      it 'registers a collection without a source id' do
+        new_collection.create!(user_name:)
+
+        expect(Sdr::Repository).to have_received(:register) do |args|
+          expect(args[:request_cocina_object].identification.sourceId).to be_nil
+        end
+      end
+    end
+  end
+
+  describe 'validate source id' do
+    context 'without a source id' do
+      before { collection.source_id = nil }
+
+      it 'is valid' do
+        expect(collection).to be_valid
       end
     end
   end

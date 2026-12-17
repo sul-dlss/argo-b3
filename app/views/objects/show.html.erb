@@ -1,84 +1,230 @@
+<%= page_title(@solr_doc.title) %>
+
 <% content_for :head do %>
   <meta name="turbo-refresh-method" content="morph">
   <meta name="turbo-refresh-scroll" content="preserve">
 <% end %>
 
-<%= tag.div class: 'container mb-4', data: {
-      controller: 'cocina-model-show',
-      cocina_model_show_interval_value: Settings.reload_intervals.cocina_model,
-      cocina_model_show_stagger_value: Settings.reload_intervals.cocina_model_stagger
-    } do %>
-  <%= render Search::BackToSearchComponent.new(last_search_form: @last_search_form) %>
+<%= turbo_stream_from 'objects', @solr_doc.druid %>
 
-  <%= turbo_frame_tag(@solr_doc.druid, 'header', src: header_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-    <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h1, text: @solr_doc.title, classes: 'mb-4') %>
-  <% end %>
+<%= render Layout::ContainerComponent.new(classes: ['object-show', @solr_doc.object_type_class], data: {
+                                            controller: 'cocina-model-show',
+                                            cocina_model_show_interval_value: Settings.reload_intervals.cocina_model
+                                          }) do %>
+  <%= render Layout::TwoColumnWithHeaderComponent.new do |layout| %>
+    <% layout.with_top_content do %>
+      <%= render Search::ItemNavigationComponent.new(last_search_form: @last_search_form,
+                                                     current_position: @search_position, navigation: @navigation) %>
 
-  <%= render SdrViewComponents::Elements::Tabs::TabListComponent.new(classes: 'mb-3', variant: :underline) do |component| %>
-    <% component.with_tab(id: 'details-tab', pane_id: 'details-pane', label: 'Details', active: true) %>
-    <% component.with_tab(id: 'workflows-tab', pane_id: 'workflows-pane', label: 'Workflows') %>
-    <% component.with_tab(id: 'versions-tab', pane_id: 'versions-pane', label: 'Versions') %>
-    <% component.with_tab(id: 'events-tab', pane_id: 'events-pane', label: 'Events') %>
-    <% component.with_tab(id: 'content-tab', pane_id: 'content-pane', label: 'Content') if @solr_doc.dro? %>
-    <% component.with_tab(id: 'technical-metadata-tab', pane_id: 'technical-metadata-pane', label: 'Technical metadata') if @solr_doc.dro? %>
-    <% component.with_tab(id: 'cocina-model-tab', pane_id: 'cocina-model-pane', label: 'Cocina Model') %>
-    <% component.with_tab(id: 'solr-doc-tab', pane_id: 'solr-doc-pane', label: 'Solr Document') %>
-    <% component.with_tab(id: 'purl-preview-tab', pane_id: 'purl-preview-pane', label: 'PURL Description Preview') if @solr_doc.dro? || @solr_doc.collection? %>
-    <% component.with_tab(id: 'description-edit-tab', pane_id: 'description-edit-pane', label: 'Edit description') %>
+      <%= render Show::HeadingComponent.new(solr_doc: @solr_doc, pinned: @pinned,
+                                            read_only_badge: !allowed_to?(:update?, @solr_doc, with: ObjectPolicy)) %>
 
-    <%= component.with_pane(id: 'details-pane', tab_id: 'details-tab', active: true) do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'details', src: details_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+      <%= render Show::EmbargoBannerComponent.new(release_date: @solr_doc.formatted_embargo_release_date) %>
+    <% end %>
+
+    <% layout.with_left_content do %>
+      <div class="text-xl-center">
+        <%= render ThumbnailComponent.new(result: @solr_doc, dimension: 160, classes: 'mb-4') %>
+      </div>
+
+      <% if @solr_doc.publishable_type? %>
+        <p><%= link_to_purl(@solr_doc.druid) %></p>
+      <% end %>
+      <%= render Elements::ButtonListComponent.new(title: 'Actions', help_text: '(does not require new version)') do |component| %>
+        <% if @solr_doc.object_type?('item', 'virtual object', 'collection') %>
+          <% component.with_button(link: descriptive_csv_object_path(druid: @druid_token), label: 'Download description', variant: 'outline-primary', data: { turbo: false }) %>
+        <% end %>
+        <% if @solr_doc.virtual_object? %>
+          <% component.with_button(link: virtual_object_csv_object_path(druid: @druid_token), label: 'Download virtual object CSV', variant: 'outline-primary', data: { turbo: false }) %>
+        <% end %>
+        <% if @solr_doc.object_type_with_content? %>
+          <% component.with_button(link: structural_csv_object_path(druid: @druid_token), label: 'Download structural metadata', variant: 'outline-primary', data: { turbo: false }) %>
+        <% end %>
+        <%# Only show the republish button for object types that can be republished, but disable if never published or user doesn't have a permission to edit %>
+        <% if @solr_doc.publishable_type? %>
+          <% component.with_button(link: republish_object_path(@solr_doc.druid), method: :post, label: 'Republish',
+                                   variant: 'outline-primary',
+                                   disabled: !allowed_to?(:update?, @solr_doc, with: ObjectPolicy) || !@previously_published) %>
+        <% end %>
+        <% if @solr_doc.releasable_type? %>
+          <% component.with_button(link: @object_released_presenter.manage_release_path, label: 'Manage release',
+                                   variant: 'outline-primary',
+                                   disabled: !(@object_released_presenter.manageable? &&
+                                               allowed_to?(:release?, @solr_doc, with: ObjectPolicy))) %>
+        <% end %>
+        <% component.with_button(link: edit_object_tags_path(@solr_doc.druid), label: 'Manage tags', variant: 'outline-primary',
+                                 disabled: !allowed_to?(:tag?, @solr_doc, with: ObjectPolicy)) %>
+        <%# Opens collection registration with this APO selected; the user must be able to edit the APO itself. %>
+        <% if @solr_doc.admin_policy? %>
+          <% component.with_button(link: new_collection_path, params: { apo_druid: @solr_doc.druid }, label: 'Register & deposit collection',
+                                   variant: 'outline-primary',
+                                   disabled: !allowed_to?(:create?, @solr_doc.druid, with: CollectionPolicy)) %>
+        <% end %>
+        <%# Opens item registration prefilled with this item's settings; the user must be able to register with its APO and collections. %>
+        <% if @solr_doc.item? %>
+          <% component.with_button(component_class: Show::CopyRegistrationSettingsDropdownComponent, druid: @solr_doc.druid,
+                                   disabled: !allowed_to?(:create?, @registration_settings, with: ItemPolicy)) %>
+        <% end %>
+      <% end %>
+
+      <%# The section is hidden when none of its buttons applies to the object. %>
+      <%= render Elements::ButtonListComponent.new(title: 'Update', help_text: '(creates new version)', classes: 'mt-4') do |component| %>
+        <%# Only show the Goobi button for image and book items, but disable it if the user can't edit or a workflow is active %>
+        <% if Sdr::GoobiRedepositService.goobi_content_type?(@cocina_object) %>
+          <% component.with_button(link: redeposit_with_goobi_object_path(@solr_doc.druid), method: :post, label: 'Redeposit with Goobi',
+                                   variant: 'outline-primary',
+                                   disabled: !allowed_to?(:redeposit_with_goobi?, @solr_doc, with: ObjectPolicy) || !@goobi_redepositable) %>
+        <% end %>
+        <% if @solr_doc.item? %>
+          <% component.with_button(component_class: Show::ExtractTextButtonComponent, solr_doc: @solr_doc,
+                                   object_status_presenter: @object_status_presenter, content_type: @cocina_object.type) %>
+        <% end %>
+        <% if @solr_doc.object_type?('item', 'virtual object', 'collection') %>
+          <% component.with_button(component_class: Show::ApplyApoDefaultsButtonComponent, solr_doc: @solr_doc,
+                                   object_status_presenter: @object_status_presenter) %>
+          <% component.with_button(component_class: Show::FolioRefreshButtonComponent, solr_doc: @solr_doc,
+                                   cocina_object: @cocina_object, object_status_presenter: @object_status_presenter) %>
+        <% end %>
+      <% end %>
+
+      <%# The section is hidden from non-admins, since all of its buttons are admin-only. %>
+      <%= render Elements::ButtonListComponent.new(title: 'Admin', classes: 'mt-4') do |component| %>
+        <% if @solr_doc.object_type?('APO', 'collection') && allowed_to?(:manage_permissions?, nil, with: AdminPolicy) %>
+          <% component.with_button(link: admin_object_permissions_path(@solr_doc.druid), label: 'Manage permissions', variant: 'outline-primary') %>
+        <% end %>
+        <% if @solr_doc.item? && allowed_to?(:decommission?, nil, with: AdminPolicy) %>
+          <% component.with_button(component_class: Show::DecommissionDropdownComponent, druid: @solr_doc.druid,
+                                   title: @solr_doc.title, apo_druid: @cocina_object.administrative.hasAdminPolicy,
+                                   object_status_presenter: @object_status_presenter) %>
+        <% end %>
+      <% end %>
+
+      <%= render Elements::ButtonListComponent.new(title: 'Discard', classes: 'mt-4') do |component| %>
+        <%# Permission is checked first, so that read-only users don't trigger the DSA requests of available?. %>
+        <% component.with_button(link: @draft_actions_presenter.path, method: :delete, label: @draft_actions_presenter.label,
+                                 confirm: @draft_actions_presenter.confirm, variant: 'outline-primary',
+                                 disabled: !(allowed_to?(:update?, @solr_doc, with: ObjectPolicy) && @draft_actions_presenter.available?)) %>
       <% end %>
     <% end %>
 
-    <%= component.with_pane(id: 'workflows-pane', tab_id: 'workflows-tab') do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'workflows', src: workflows_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+    <% layout.with_main_content do %>
+      <%= render Show::BoxRowComponent.new(classes: 'px-xl-5 mt-4 mb-5') do %>
+        <div class="show-box">
+          <%= render Show::StatusComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                               unsaved_content_changes: @unsaved_content_changes,
+                                               deposit_form: @deposit_form) %>
+        </div>
+        <% if @solr_doc.releasable_type? %>
+          <div class="show-box">
+            <%= render Show::ReleasedToComponent.new(object_released_presenter: @object_released_presenter) %>
+          </div>
+        <% end %>
+        <% if @solr_doc.admin_policy? %>
+          <div class="show-box">
+            <%= render Show::BoxComponent.new(heading: 'Agreement') do |box| %>
+              <% box.with_heading_action do %>
+                <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                               label: t('show.overview.edit_agreement'),
+                                                               link: edit_apo_path(@solr_doc.druid)) %>
+              <% end %>
+              <%= link_to_object @solr_doc.agreement_title, @solr_doc.agreement_druid %>
+            <% end %>
+          </div>
+        <% end %>
+        <div class="show-box">
+          <%= render Show::TagComponent.new(solr_doc: @solr_doc, tags: Array(@solr_doc.all_tags), pinned_tags: @pinned_tags) %>
+        </div>
       <% end %>
-    <% end %>
 
-    <%= component.with_pane(id: 'versions-pane', tab_id: 'versions-tab') do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'versions', src: versions_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
-      <% end %>
-    <% end %>
+      <%# Tabs that don't fit on one row overflow into a "More" dropdown (sdr_view_components' tab overflow controller), so adding or removing tabs changes which tabs end up there. spec/system/show_item_spec.rb clicks "More" to reach overflowed tabs. %>
+      <%= render SdrViewComponents::Elements::Tabs::TabListComponent.new(classes: 'mb-xl-3 my-4 my-xl-0', content_classes: 'mt-4', variant: :underline, collapse_below: :xl, overflow_menu: true) do |component| %>
+        <% component.with_tab(id: 'overview-tab', pane_id: 'overview-pane', label: 'Details', active: true) %>
+        <% component.with_tab(id: 'purl-preview-tab', pane_id: 'purl-preview-pane', label: 'Description preview') if @solr_doc.publishable_type? %>
+        <% component.with_tab(id: 'constituents-tab', pane_id: 'constituents-pane', label: 'Constituents') if @solr_doc.virtual_object? %>
+        <% if @solr_doc.object_type_with_content? %>
+          <% component.with_tab(id: 'files-tab', pane_id: 'files-pane', label: 'Files') %>
+          <% component.with_tab(id: 'structure-tab', pane_id: 'structure-pane', label: 'Structure') %>
+        <% end %>
+        <% component.with_tab(id: 'workflows-tab', pane_id: 'workflows-pane', label: 'Workflows') %>
+        <% component.with_tab(id: 'versions-tab', pane_id: 'versions-pane', label: 'Versions') %>
+        <% component.with_tab(id: 'events-tab', pane_id: 'events-pane', label: 'Events') %>
+        <% component.with_tab(id: 'releases-tab', pane_id: 'releases-pane', label: 'Releases') if @solr_doc.releasable_type? %>
+        <% component.with_tab(id: 'cocina-model-tab', pane_id: 'cocina-model-pane', label: 'Cocina JSON') %>
+        <% component.with_tab(id: 'solr-doc-tab', pane_id: 'solr-doc-pane', label: 'SOLR doc') %>
 
-    <%= component.with_pane(id: 'events-pane', tab_id: 'events-tab') do %>
-      <p>Not implemented yet</p>
-    <% end %>
+        <%= component.with_pane(id: 'overview-pane', tab_id: 'overview-tab', active: true) do %>
+          <%= turbo_frame_tag(@solr_doc.druid, 'overview', src: overview_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
+            <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+          <% end %>
+        <% end %>
 
-    <%= component.with_pane(id: 'content-pane', tab_id: 'content-tab') do %>
-      <p>Not implemented yet</p>
-    <% end %>
+        <% if @solr_doc.publishable_type? %>
+          <%= component.with_pane(id: 'purl-preview-pane', tab_id: 'purl-preview-tab') do %>
+            <%= turbo_frame_tag(@solr_doc.druid, 'purl_preview', src: purl_preview_object_path(druid: @druid_token, lock: @cocina_object.lock), loading: :lazy, target: '_top', data: { lock_keyed: true }) do %>
+              <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+            <% end %>
+          <% end %>
+        <% end %>
 
-    <%= component.with_pane(id: 'technical-metadata-pane', tab_id: 'technical-metadata-tab') do %>
-      <p>Not implemented yet</p>
-    <% end %>
+        <% if @solr_doc.virtual_object? %>
+          <%= component.with_pane(id: 'constituents-pane', tab_id: 'constituents-tab') do %>
+            <%= turbo_frame_tag(@solr_doc.druid, 'constituents', src: constituents_object_path(druid: @druid_token, lock: @cocina_object.lock), loading: :lazy, target: '_top', data: { lock_keyed: true }) do %>
+              <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+            <% end %>
+          <% end %>
+        <% end %>
 
-    <%= component.with_pane(id: 'cocina-model-pane', tab_id: 'cocina-model-tab') do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'cocina_json', src: json_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
-      <% end %>
-    <% end %>
+        <% if @solr_doc.object_type_with_content? %>
+          <%= component.with_pane(id: 'files-pane', tab_id: 'files-tab') do %>
+            <%= turbo_frame_tag(@solr_doc.druid, 'files', src: files_object_path(druid: @druid_token, lock: @cocina_object.lock), loading: :lazy, target: '_top', data: { lock_keyed: true }) do %>
+              <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+            <% end %>
+          <% end %>
 
-    <%= component.with_pane(id: 'solr-doc-pane', tab_id: 'solr-doc-tab') do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'solr_doc', src: solr_doc_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
-      <% end %>
-    <% end %>
+          <%= component.with_pane(id: 'structure-pane', tab_id: 'structure-tab') do %>
+            <%= turbo_frame_tag(@solr_doc.druid, 'structure', src: structure_object_path(druid: @druid_token, lock: @cocina_object.lock), loading: :lazy, target: '_top', data: { lock_keyed: true }) do %>
+              <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+            <% end %>
+          <% end %>
+        <% end %>
 
-    <% if @solr_doc.dro? || @solr_doc.collection? %>
-    <%= component.with_pane(id: 'purl-preview-pane', tab_id: 'purl-preview-tab') do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'purl_preview', src: purl_preview_object_path(druid: @druid_token), refresh: 'morph', target: '_top') do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
-      <% end %>
-    <% end %>
-    <% end %>
+        <%= component.with_pane(id: 'workflows-pane', tab_id: 'workflows-tab') do %>
+          <%= turbo_frame_tag(@solr_doc.druid, 'workflows', src: workflows_object_path(druid: @druid_token), loading: :lazy, refresh: 'morph', target: '_top', data: { controller: 'reloadable-frame' }, class: 'workflows-frame') do %>
+            <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+          <% end %>
+        <% end %>
 
-    <%= component.with_pane(id: 'description-edit-pane', tab_id: 'description-edit-tab') do %>
-      <%= turbo_frame_tag(@solr_doc.druid, 'description', src: edit_object_description_path(object_druid: @solr_doc.druid)) do %>
-        <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+        <%= component.with_pane(id: 'versions-pane', tab_id: 'versions-tab') do %>
+          <%= turbo_frame_tag(@solr_doc.druid, 'versions', src: versions_object_path(druid: @druid_token), loading: :lazy, refresh: 'morph', target: '_top') do %>
+            <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+          <% end %>
+        <% end %>
+
+        <%= component.with_pane(id: 'events-pane', tab_id: 'events-tab') do %>
+          <%= turbo_frame_tag(@solr_doc.druid, 'events', src: events_object_path(druid: @druid_token), loading: :lazy, refresh: 'morph', target: '_top') do %>
+            <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+          <% end %>
+        <% end %>
+
+        <% if @solr_doc.releasable_type? %>
+          <%= component.with_pane(id: 'releases-pane', tab_id: 'releases-tab') do %>
+            <%= turbo_frame_tag(@solr_doc.druid, 'releases', src: releases_object_path(druid: @druid_token), loading: :lazy, refresh: 'morph', target: '_top') do %>
+              <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <%= component.with_pane(id: 'cocina-model-pane', tab_id: 'cocina-model-tab') do %>
+          <%= turbo_frame_tag(@solr_doc.druid, 'cocina_json', src: json_object_path(druid: @druid_token, lock: @cocina_object.lock), loading: :lazy, target: '_top', data: { lock_keyed: true }) do %>
+            <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+          <% end %>
+        <% end %>
+
+        <%= component.with_pane(id: 'solr-doc-pane', tab_id: 'solr-doc-tab') do %>
+          <%= turbo_frame_tag(@solr_doc.druid, 'solr_doc', src: solr_doc_object_path(druid: @druid_token), loading: :lazy, refresh: 'morph', target: '_top') do %>
+            <%= render SdrViewComponents::Elements::SpinnerComponent.new %>
+          <% end %>
+        <% end %>
       <% end %>
     <% end %>
   <% end %>

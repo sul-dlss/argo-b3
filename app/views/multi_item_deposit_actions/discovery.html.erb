@@ -1,0 +1,126 @@
+<%= page_title(t('edit.multi_item_deposits.edit.page_titles.discovery'), name: @multi_item_deposit_action.name) %>
+
+<%= render Layout::ContainerComponent.new(heading: t('edit.multi_item_deposits.edit.title')) do %>
+
+  <p><%= @multi_item_deposit_action.name %></p>
+
+  <%= render MultiItemDeposit::ProgressStepperComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
+
+  <%= form_with model: @discovery_form, url: multi_item_deposit_action_path(@multi_item_deposit_action), method: :patch, class: 'b3-form' do |form| %>
+    <%= render SdrViewComponents::Forms::TextAreaComponent.new(form:,
+                                                               field_name: :description,
+                                                               container_classes: 'my-fieldset',
+                                                               label_text: t('edit.multi_item_deposits.fields.description.label'),
+                                                               label_classes: 'fw-bold',
+                                                               input_rows: 3) %>
+
+    <%= render SdrViewComponents::Forms::FieldsetComponent.new(
+          label: t('edit.multi_item_deposits.fields.discovery.label'),
+          help_text: t('edit.multi_item_deposits.fields.discovery.help_text'),
+          mark_required: true
+        ) do %>
+      <%= render SdrViewComponents::Forms::RadioButtonGroupComponent.new(
+            form:,
+            field_name: :manifest_source,
+            label: t('edit.multi_item_deposits.fields.manifest_source.label'),
+            mark_required: true,
+            data: { controller: 'radio' }
+          ) do |group| %>
+        <% group.with_radio_button(
+             label_text: t('edit.multi_item_deposits.fields.manifest_source.upload.label'),
+             input_value: MultiItemDepositAction.manifest_sources[:upload],
+             input_data: { radio_target: 'radio', action: 'radio#toggle' },
+             container_classes: 'my-fieldset'
+           ) do %>
+          <% if @discovery_form.unsaved_manifest_csv?(@multi_item_deposit_action) %>
+            <%= form.hidden_field :manifest_csv, value: @discovery_form.retainable_manifest_csv %>
+            <%= form.hidden_field :manifest_filename, value: @discovery_form.retainable_manifest_filename %>
+          <% end %>
+          <% manifest_filename = @discovery_form.retainable_manifest_filename %>
+          <% manifest_help_text = t('edit.multi_item_deposits.fields.manifest_file.retained_html', filename: manifest_filename) if manifest_filename %>
+          <%= render SdrViewComponents::Forms::FileComponent.new(form:,
+                                                                 field_name: :manifest_file,
+                                                                 container_classes: 'my-field',
+                                                                 label_text: t('edit.multi_item_deposits.fields.manifest_file.label'),
+                                                                 label_hidden: true,
+                                                                 help_text: manifest_help_text,
+                                                                 variant: :help_text_below) %>
+        <% end %>
+
+        <% group.with_radio_button(
+             label_text: t('edit.multi_item_deposits.fields.manifest_source.mount.label'),
+             input_value: MultiItemDepositAction.manifest_sources[:mount],
+             input_data: { radio_target: 'radio', action: 'radio#toggle' },
+             container_classes: 'my-fieldset'
+           ) %>
+      <% end %>
+
+      <%= render SdrViewComponents::Forms::RadioButtonGroupComponent.new(
+            form:,
+            field_name: :file_location,
+            label: t('edit.multi_item_deposits.fields.file_location.label'),
+            mark_required: true,
+            data: { controller: 'radio', action: 'turbo:frame-load->radio#refresh' }
+          ) do |group| %>
+        <% group.with_radio_button(
+             label_text: t('edit.multi_item_deposits.fields.file_location.globus.label'),
+             input_value: MultiItemDepositAction.file_locations[:globus],
+             input_data: { radio_target: 'radio', action: 'radio#toggle' },
+             container_classes: 'my-fieldset'
+           ) do %>
+          <div class="my-field">
+            <%# Loaded when the radio is selected (see radio controller). %>
+            <%= turbo_frame_tag @multi_item_deposit_action, 'globus', data: { radio_src: new_multi_item_deposit_action_globus_path(@multi_item_deposit_action) } do %>
+              <%= render Elements::RosetteSpinnerComponent.new(size: :small, message: t('edit.contents.globus.checking')) %>
+            <% end %>
+            <%= render SdrViewComponents::Forms::InvalidFeedbackComponent.new(form:, field_name: :globus_path) %>
+          </div>
+        <% end %>
+
+        <% group.with_radio_button(
+             label_text: t('edit.multi_item_deposits.fields.file_location.mount.label'),
+             input_value: MultiItemDepositAction.file_locations[:mount],
+             input_data: { radio_target: 'radio', action: 'radio#toggle' },
+             container_classes: 'my-fieldset'
+           ) do %>
+          <%= render Elements::Forms::MountPathFieldComponent.new(form:,
+                                                                  field_name: :mount_path,
+                                                                  container_classes: 'my-field',
+                                                                  label_text: t('edit.multi_item_deposits.fields.mount_path.label'),
+                                                                  input_placeholder: t('edit.multi_item_deposits.fields.mount_path.placeholder')) %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @multi_item_deposit_action.discovery_completed_at.present? %>
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('edit.multi_item_deposits.edit.discovery_results.heading'), classes: 'mb-3',
+                                                                   data: { controller: 'focus-on-load' }) %>
+
+      <% unless @multi_item_deposit_action.discovery_succeeded? %>
+        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :danger, title: t('edit.multi_item_deposits.edit.discovery_errors_alert.title')) do %>
+          <%= t('edit.multi_item_deposits.edit.discovery_errors_alert.body', discover_label: t('edit.multi_item_deposits.edit.buttons.discover')) %>
+        <% end %>
+      <% else %>
+        <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :success, title: t('edit.multi_item_deposits.edit.no_discovery_errors_alert.title')) do %>
+          <%= t('edit.multi_item_deposits.edit.no_discovery_errors_alert.body', next_label: t('edit.multi_item_deposits.edit.buttons.next')) %>
+        <% end %>
+      <% end %>
+
+      <%= render MultiItemDeposit::DiscoverySummaryComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
+
+      <%= render MultiItemDeposit::DiscoverySummaryTableComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
+    <% end %>
+
+    <%= render Elements::FormFooterComponent.new(cancel_path: root_path, confirm_cancel: true, sticky: true) do %>
+      <% next_enabled = @multi_item_deposit_action.discovery_succeeded? %>
+      <%= render SdrViewComponents::Forms::SubmitComponent.new(label: t('edit.multi_item_deposits.edit.buttons.discover'), variant: next_enabled ? :'outline-primary' : :primary) %>
+      <%= render SdrViewComponents::Forms::SubmitComponent.new(value: MultiItemDepositActionsController::NEXT_VALUE, disabled: !next_enabled) do %>
+        <%= t('edit.multi_item_deposits.edit.buttons.next') %> <%= right_arrow_icon(aria: { hidden: true }) %>
+      <% end %>
+      <%= render MultiItemDeposit::DiscardButtonComponent.new(multi_item_deposit_action: @multi_item_deposit_action) %>
+    <% end %>
+  <% end %>
+  <%# Submitted by the "Create Globus link" button in the Globus turbo frame. %>
+  <%= form_with(url: multi_item_deposit_action_globus_path(@multi_item_deposit_action), method: :post, id: 'create-globus-link-form',
+                data: { turbo_frame: dom_id(@multi_item_deposit_action, :globus) }) { nil } %>
+<% end %>

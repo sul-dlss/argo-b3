@@ -14,13 +14,7 @@ module Search
       super()
     end
 
-    attr_reader :count, :search_form, :form_field, :value, :link_args, :exclude_form_field
-
-    def label
-      return "#{@label} exclude" if exclude_selected?
-
-      @label
-    end
+    attr_reader :label, :count, :search_form, :form_field, :value, :link_args, :exclude_form_field
 
     def selected?
       search_form.selected?(key: form_field, value:)
@@ -35,16 +29,45 @@ module Search
     end
 
     def remove_title
-      "Remove #{label}"
+      exclude_selected? ? "Remove exclude #{label}" : "Remove #{label}"
     end
 
-    def exclude_title
-      "Exclude #{@label}"
+    def exclude_label
+      "Exclude #{label}"
+    end
+
+    # Selecting an excluded value stops excluding it.
+    def select_path
+      form = with_exclude? ? search_form.without({ exclude_form_field => value }) : search_form
+      url_for(form.with({ form_field => [value], page: nil }))
+    end
+
+    # Excluding a selected value stops selecting it.
+    def exclude_path
+      url_for(search_form.without({ form_field => value }).with({ exclude_form_field => [value], page: nil }))
     end
 
     def remove_path
       remove_form_field = exclude_selected? ? exclude_form_field : form_field
-      search_path(search_form.without_attributes({ remove_form_field => value, page: nil }))
+      url_for(search_form.without({ remove_form_field => value, page: nil }))
+    end
+
+    def render_remove_link
+      link_to remove_path, class: 'remove ms-2', rel: 'nofollow', title: remove_title, **link_args do
+        helpers.remove_icon(classes: 'ms-2', aria: { hidden: true }) +
+          tag.span("[#{remove_title}]", class: 'visually-hidden')
+      end
+    end
+
+    def render_exclude_link
+      render SdrViewComponents::Elements::ButtonLinkComponent.new(link: exclude_path, variant: :link, size: :sm,
+                                                                  classes: 'ms-2 p-0 align-baseline', **link_args) do
+        tag.span('exclude', aria: { hidden: true }) + tag.span(exclude_label, class: 'visually-hidden')
+      end
+    end
+
+    def render_excluded
+      tag.span(class: 'ms-2 text-nowrap') { tag.strong('excluded') + render_remove_link }
     end
   end
 end

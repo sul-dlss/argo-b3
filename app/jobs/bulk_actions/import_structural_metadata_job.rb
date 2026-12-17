@@ -1,0 +1,137 @@
+# frozen_string_literal: true
+
+module BulkActions
+  # Job to import structural metadata from a CSV file (roughly equivalent to Argo's ImportStructuralJob).
+  # Unlike other CSV jobs, an object may have multiple rows, so the job is performed per druid rather than per row.
+  class ImportStructuralMetadataJob < BaseCsvJob
+    def perform_bulk_action
+      return unless check_druid_column? && check_required_columns?
+
+      blank_druid_rows.map(&:first).each do |row_number|
+        failure!(druid: nil, message: 'Error: Missing druid', index: row_number)
+      end
+
+      rows_by_druid.each do |druid, rows|
+        break cancel! if cancelling?
+
+        perform_druid(druid:, rows:)
+      end
+    end
+
+    # Each druid is counted once, regardless of how many rows it has. Rows with a blank druid are each counted
+    # (as failures).
+    def druid_count
+      rows_by_druid.size + blank_druid_rows.size
+    end
+
+    private
+
+    # Each row paired with its spreadsheet row number.
+    # @return [Array<Array(Integer, CSV::Row)>]
+    def numbered_rows
+      @numbered_rows ||= csv.each.with_index(2).map { |row, row_number| [row_number, row] }
+    end
+
+    def blank_druid_rows
+      @blank_druid_rows ||= numbered_rows.select { |_row_number, row| row[DRUID_COLUMN].blank? }
+    end
+
+    # Druids are normalized (e.g., the structural metadata export uses bare druids), so that rows with bare and
+    # prefixed druids for the same object are grouped together.
+    # @return [Hash<String, Array<Array(Integer, CSV::Row)>>] the rows for each druid, in the order in which each
+    #   druid first appears
+    def rows_by_druid
+      @rows_by_druid ||= (numbered_rows - blank_druid_rows).group_by do |_row_number, row|
+        DruidSupport.prefixed_druid_from(row[DRUID_COLUMN].strip)
+      end
+    end
+
+    # The druid's first row number is used as the index for logging.
+    def perform_druid(druid:, rows:)
+      index = rows.first.first
+      perform_item(druid:, index:) { perform_item_class.new(druid:, index:, job: self, rows:).perform }
+    end
+
+    def check_required_columns?
+      missing_columns = StructuralCsv::Validator::REQUIRED_COLUMNS - csv.headers
+      return true if missing_columns.empty?
+
+      missing_columns.each { |column| log("Missing required column \"#{column}\"") }
+      bulk_action.update(druid_count_fail: druid_count)
+      false
+    end
+
+    # Import structural metadata from the rows for a single object
+    class JobItem < BaseJobItem
+      DESCRIPTION = 'Updated structural metadata'
+
+      # @param rows [Array<Array(Integer, CSV::Row)>] the rows for the object, each paired with its spreadsheet
+      #   row number
+      def initialize(rows:, **)
+        @rows = rows
+        super(**)
+      end
+
+      def perform # rubocop:disable Metrics/AbcSize
+        return unless check_update_ability? && check_object_type?(allow_collection: false, allow_admin_policy: false)
+        return unless check_existing_content?
+
+        @content = Contents::Builder.call(cocina_object:, immutable: false, purpose: 'structural_import')
+        import_result = StructuralCsv::Import.call(rows:, content:, content_type: cocina_object.type)
+        return failure!(message: error_message(import_result.failure)) if import_result.failure?
+
+        Contents::ExternalIdentifierMinter.call(content:)
+        return success!(message: 'Structure unchanged') if structural_unchanged?
+
+        open_new_version_if_needed!(description: DESCRIPTION)
+        # Rebuilt from the cocina object for the opened version.
+        Sdr::Repository.update(cocina_object: updated_cocina_object, user_name: user_id, description: DESCRIPTION)
+        deposit_if_needed!
+        success!(message: DESCRIPTION)
+      ensure
+        content&.destroy!
+      end
+
+      def success!(message:)
+        job.success!(druid:, message: "Success: #{message}", index:)
+      end
+
+      def failure!(message:)
+        job.failure!(druid:, message: "Error: #{message}", index:)
+      end
+
+      private
+
+      attr_reader :rows, :content
+
+      # The import builds a mutable Content of its own (see Content#purpose), so manage files' mutable Content is
+      # left as it is. Since the import would make unsaved changes to it stale, the object is left unchanged when
+      # manage files has unsaved changes, or while files are being staged, discovered, or structured for it.
+      def check_existing_content?
+        existing_content = Content.mutable_for(cocina_object)
+        if Content.busy_for?(druid:, content: existing_content)
+          failure!(message: "#{I18n.t('errors.content_busy')} for this object")
+          return false
+        end
+        return true unless Contents::UnsavedChanges.call(content: existing_content, cocina_object:)
+
+        failure!(message: 'Files have unsaved changes; save, deposit, or cancel them in manage files')
+        false
+      end
+
+      def updated_cocina_object
+        CocinaObjectMutators::StructuralMutator.call(cocina_object:, content:)
+      end
+
+      def structural_unchanged?
+        StructuralSupport.normalized(updated_cocina_object.structural) ==
+          StructuralSupport.normalized(cocina_object.structural)
+      end
+
+      # @param errors [Array<StructuralCsv::ValidationError>]
+      def error_message(errors)
+        errors.map { |error| "Row #{error.line_number}: #{error.reason}" }.join('; ')
+      end
+    end
+  end
+end

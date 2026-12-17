@@ -1,0 +1,58 @@
+<%= turbo_frame_tag(@solr_doc.druid, 'overview') do %>
+    <%= render SdrViewComponents::Tables::TableComponent.new(id: 'overview-table', classes: 'mb-5') do |component| %>
+      <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: 'Overview') %><% end %>
+      <% component.with_row(label: 'Druid', value: @solr_doc.bare_druid) %>
+      <% component.with_row(label: 'Agreement') do |row_component| %>
+        <% row_component.with_cell do %>
+          <%= link_to_object @solr_doc.agreement_title, @solr_doc.agreement_druid %>
+          <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                         label: t('show.overview.edit_agreement'), link: edit_apo_path(@solr_doc.druid),
+                                                         classes: 'ms-2') %>
+        <% end %>
+      <% end %>
+      <% component.with_row(label: 'Status', value: @solr_doc.status) %>
+      <% component.with_row(label: 'Collections governed by APO') do |row_component| %>
+        <% row_component.with_cell do %>
+          <% search_form = ResultsSearchForm.new(admin_policy_druids: [@solr_doc.druid], object_types: ['collection']) %>
+          <%= render Show::SearchCountComponent.new(count: @object_counts.collection_count, noun: 'collection', search_form:) %>
+        <% end %>
+      <% end %>
+      <% component.with_row(label: 'Items governed by APO') do |row_component| %>
+        <% row_component.with_cell do %>
+          <% search_form = ResultsSearchForm.new(admin_policy_druids: [@solr_doc.druid], object_types: ['item']) %>
+          <%= render Show::SearchCountComponent.new(count: @object_counts.item_count, noun: 'item', search_form:) %>
+        <% end %>
+      <% end %>
+      <% component.with_row(label: 'Registered', value: format_datetime(@solr_doc.formatted_registered_earliest_date, format: :date_time)) %>
+      <% if @solr_doc.formatted_deposited_latest_date.present? %>
+        <% component.with_row(label: 'Last deposited', value: format_datetime(@solr_doc.formatted_deposited_latest_date, format: :date_time)) %>
+      <% end %>
+    <% end %>
+
+    <%= render SdrViewComponents::Tables::TableComponent.new(id: 'access-table', classes: 'mb-5') do |component| %>
+      <% component.with_caption do %>
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-0', text: 'Default object rights') %>
+          <%= render Show::EditObjectPencilComponent.new(object_status_presenter: @object_status_presenter, solr_doc: @solr_doc,
+                                                         label: t('show.overview.edit_default_object_rights'),
+                                                         link: edit_apo_path(@solr_doc.druid)) %>
+        </div>
+      <% end %>
+      <% component.with_row(label: 'View access', value: @cocina_model.access_view) %>
+      <% component.with_row(label: 'Download access', value: @cocina_model.access_download) %>
+      <% component.with_row(label: 'Location', value: @cocina_model.access_location) if @cocina_model.location_based_access? || @cocina_model.location_based_download_access? %>
+      <% component.with_row(label: 'Copyright', value: @cocina_model.copyright) %>
+      <% component.with_row(label: 'License', value: @cocina_model.license) %>
+      <% component.with_row(label: 'Use and reproduction', value: @cocina_model.use_and_reproduction_statement) %>
+    <% end %>
+
+    <%= render Show::PermissionsTableComponent.new(permission_types_by_workgroup: @permission_types_by_workgroup) do |permissions| %>
+      <%# Admin only, so hidden rather than disabled from others (DESIGN_STANDARDS AVAIL-1). %>
+      <% if allowed_to?(:manage_permissions?, nil, with: AdminPolicy) %>
+        <% permissions.with_heading_action do %>
+          <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: t('show.overview.edit_permissions'),
+                                                                              link: admin_object_permissions_path(@solr_doc.druid)) %>
+        <% end %>
+      <% end %>
+    <% end %>
+<% end %>

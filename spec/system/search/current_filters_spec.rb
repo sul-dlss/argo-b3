@@ -8,7 +8,7 @@ RSpec.describe 'Current filters', :solr do
   before do
     create(:solr_collection)
     create(:solr_item, :agreement)
-    sign_in(create(:user))
+    sign_in(create(:user, :reader))
   end
 
   it 'returns current filters' do
@@ -24,25 +24,23 @@ RSpec.describe 'Current filters', :solr do
     expect(page).to have_current_filter('test')
 
     # Select a facet.
-    find_facet_section('Object types').click
-    within(find_facet_section('Object types')) do
-      check('item')
-      check('agreement')
-      click_button('Filter')
-    end
+    find_facet_section('Object type').click
+    within(find_facet_section('Object type')) { check('agreement') }
+    expect(page).to have_current_filter('Object type', 'agreement')
+    within(find_facet_section('Object type')) { check('item') }
 
+    # Values selected from the object types facet are ORed and displayed as a single current filter.
     expect(page).to have_result_count(2)
     expect(page).to have_item_result(item_doc)
     expect(page).to have_current_filter('test')
-    expect(page).to have_current_filter('Object types', 'item')
-    expect(page).to have_current_filter('Object types', 'agreement')
+    expect(page).to have_current_filter('Object type', 'agreement OR item')
 
     within(find_current_filters_section) do
-      click_link('Remove Object types > item')
+      click_link('Remove Object type > agreement OR item')
     end
 
-    expect(page).to have_result_count(1)
+    expect(page).to have_result_count(3)
     expect(page).to have_current_filter('test')
-    expect(page).not_to have_current_filter('Object types', 'item', wait: 0)
+    expect(page).not_to have_current_filter('Object type', 'agreement OR item', wait: 0)
   end
 end

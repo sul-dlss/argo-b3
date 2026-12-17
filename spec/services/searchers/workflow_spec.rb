@@ -3,9 +3,12 @@
 require 'rails_helper'
 
 RSpec.describe Searchers::Workflow do
-  subject(:searcher) { described_class.new(search_form:) }
+  subject(:searcher) { described_class.new(search_form:, user_scope:) }
 
-  let(:search_form) { SearchForm.new(query: 'test') }
+  let(:user) { create(:user, :reader) }
+  let(:user_scope) { Permissions::UserScope.new(groups: user.groups) }
+
+  let(:search_form) { WorkflowGridSearchForm.new(query: 'test') }
 
   let(:solr_response) do
     {
@@ -48,6 +51,25 @@ RSpec.describe Searchers::Workflow do
           }.with_indifferent_access)
         expect(solr_query['rows']).to eq(0)
       end
+    end
+  end
+
+  context 'with specific permission targets', :solr do
+    let(:user) { create(:user, :reader) }
+    let(:restricted_apo_druid) { 'druid:bc123df4567' }
+    let(:workflow) { 'accessionWF:publish:completed' }
+
+    before do
+      allow(Search::SolrService).to receive(:post).and_call_original
+      create(:solr_item, workflows: [workflow])
+      create(:solr_item, apo_druid: restricted_apo_druid, workflows: [workflow])
+      create(:permission, :read_restricted, workgroup: 'sdr:other-group', target_druid: restricted_apo_druid)
+    end
+
+    it 'only counts workflows on readable items' do
+      counts = described_class.call(search_form: WorkflowGridSearchForm.new(query: 'Test'), user_scope:)
+
+      expect(counts.count_for(workflow_name: 'accessionWF', process_name: 'publish', status: 'completed')).to eq(1)
     end
   end
 end

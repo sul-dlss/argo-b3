@@ -1,0 +1,25 @@
+<%= tag.div class: classes, data: { controller: 'dropdown-form' } do %>
+  <%= render SdrViewComponents::Elements::ButtonComponent.new(label: t('decommission.label'),
+                                                              variant: :'outline-primary', classes: 'dropdown-toggle',
+                                                              disabled: disabled?,
+                                                              data: toggle_data, aria: { expanded: false }) %>
+  <div class="dropdown-menu decommission-dropdown-menu p-4">
+    <%= form_with model: decommission_form, url: object_decommission_path(druid), method: :post, class: 'b3-form',
+                  data: { turbo_frame: '_top', turbo_confirm: t('decommission.confirm', title:),
+                          dropdown_form_target: 'form', action: 'turbo:submit-start->dropdown-form#close' } do |form| %>
+      <%= render SdrViewComponents::Forms::TextFieldComponent.new(form:, field_name: :jira_ticket,
+                                                                  container_classes: 'mb-4',
+                                                                  label_text: t('decommission.jira_ticket.label'),
+                                                                  label_classes: 'fw-bold',
+                                                                  label_mark_required: true,
+                                                                  input_required: true,
+                                                                  help_text: t('decommission.jira_ticket.help_text')) %>
+      <div class="d-flex align-items-center gap-3">
+        <%= render SdrViewComponents::Elements::ButtonComponent.new(label: t('decommission.cancel'),
+                                                                    variant: :link,
+                                                                    data: { action: 'dropdown-form#cancel' }) %>
+        <%= render SdrViewComponents::Forms::SubmitComponent.new(label: t('decommission.label')) %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

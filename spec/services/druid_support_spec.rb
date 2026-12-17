@@ -39,6 +39,11 @@ RSpec.describe DruidSupport do
         )
     end
 
+    it 'ignores leading and trailing whitespace' do
+      expect(described_class.parse_list("\n fc245sm0951\tgh678jk9012\n"))
+        .to eq(['druid:fc245sm0951', 'druid:gh678jk9012'])
+    end
+
     it 'returns an empty array when given a blank string' do
       expect(described_class.parse_list('')).to eq([])
       expect(described_class.parse_list(nil)).to eq([])

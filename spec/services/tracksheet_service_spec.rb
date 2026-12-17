@@ -3,15 +3,29 @@
 require 'rails_helper'
 
 RSpec.describe TracksheetService do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:druid) { 'druid:bc123df4567' }
   let(:solr_doc) { { Search::Fields::ID => druid, Search::Fields::TITLE => title } }
   let(:presenter) { SolrDocPresenter.new(solr_doc:) }
-  let(:instance) { described_class.new(solr_doc_presenter: presenter) }
+  let(:instance) { described_class.new(solr_doc_presenters: [presenter]) }
   let(:title) { 'Test title' }
+
+  describe '#call' do
+    subject(:pdf) { instance.call }
+
+    context 'when the title contains UTF-8 characters' do
+      let(:title) { 'آرغو' }
+
+      it 'renders the PDF' do
+        expect { pdf.render }.not_to raise_error
+      end
+    end
+  end
 
   # NOTE: expectations use "include" rather than "eq" because doc_to_table appends a timestamp row
   describe '#doc_to_table' do
-    subject(:call) { instance.send(:doc_to_table) }
+    subject(:call) { instance.send(:doc_to_table, presenter) }
 
     context 'when normal length title' do
       it 'includes the title as the object label' do
@@ -54,7 +68,7 @@ RSpec.describe TracksheetService do
       let(:solr_doc) do
         { Search::Fields::ID => druid,
           Search::Fields::TITLE => title,
-          Search::Fields::OTHER_TAGS => ['Some : First : Tag', 'Some : Second : Tag', 'Project : Ignored'] }
+          Search::Fields::ALL_TAGS => ['Some : First : Tag', 'Some : Second : Tag', 'Project : Ignored'] }
       end
 
       it 'adds the tags, ignoring project tags' do
@@ -98,8 +112,10 @@ RSpec.describe TracksheetService do
       end
     end
 
-    it 'always includes a date printed row' do
-      expect(call.map(&:first)).to include('Date Printed:')
+    it 'includes the date printed in Pacific Time' do
+      travel_to(Time.zone.parse('2026-07-29 21:56:58 UTC')) do
+        expect(call).to include(['Date Printed:', '2026-07-29 14:56:58 PT'])
+      end
     end
   end
 end

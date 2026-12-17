@@ -28,7 +28,7 @@ module ArgoB3
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets rubocop tasks])
 
     config.autoload_once_paths += Dir[Rails.root.join('app/serializers')] # rubocop:disable Rails/RootPathnameMethods
 
@@ -47,9 +47,16 @@ module ArgoB3
     # Don't generate system test files.
     config.generators.system_tests = nil
 
+    config.active_storage.variant_processor = :disabled
+    # Mime types come from Contents::Analyzer, so Active Storage analysis is not needed.
+    config.active_storage.analyzers = []
+
     # Bootstrap form error handling
     ActionView::Base.field_error_proc = proc do |html_tag, _instance|
-      html_tag.gsub(/(form-control|form-check-input|form-select)/, '\1 is-invalid').html_safe # rubocop:disable Rails/OutputSafety
+      # (?![\w-]) causes to match form-control but not form-control-sm
+      html_tag.gsub(/(form-control|form-check-input|form-select)(?![\w-])/, '\1 is-invalid').html_safe # rubocop:disable Rails/OutputSafety
     end
+
+    config.action_dispatch.rescue_responses['Sdr::Repository::NotFoundResponse'] = :not_found
   end
 end

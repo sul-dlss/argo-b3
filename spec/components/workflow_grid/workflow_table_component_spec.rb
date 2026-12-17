@@ -9,7 +9,7 @@ RSpec.describe WorkflowGrid::WorkflowTableComponent, type: :component do
 
   let(:workflow_name) { 'accessionWF' }
   let(:workflow_process_counts) { nil }
-  let(:search_form) { SearchForm.new }
+  let(:search_form) { WorkflowGridSearchForm.new }
 
   let(:solr_response) do
     {
@@ -43,16 +43,33 @@ RSpec.describe WorkflowGrid::WorkflowTableComponent, type: :component do
     }
   end
 
+  context 'when the search is advanced' do
+    let(:search_form) { WorkflowGridSearchForm.new(advanced: true, query: 'Miller OR octopus') }
+
+    it 'links the counts to the Advanced search page' do
+      render_inline(component)
+
+      expect(page).to have_link('accessionWF', href: '/advanced_search?advanced=true&query=Miller+OR+octopus' \
+                                                     '&wps_workflows%5B%5D=accessionWF')
+    end
+  end
+
   context 'when workflow_process_counts is nil' do
     it 'renders placeholders' do
       render_inline(component)
 
       table = page.find('table.table-data#workflow-table-accessionWF')
-      expect(table).to have_css('caption', text: 'accessionWF')
-      expect(table).to have_link('accessionWF', href: '/search?wps_workflows%5B%5D=accessionWF')
+      expect(table).to have_no_css('caption')
+      expect(table['aria-label']).to eq('accessionWF')
+      expect(page).to have_css('h2 a', text: 'accessionWF')
+      expect(page).to have_link('accessionWF', href: '/search?wps_workflows%5B%5D=accessionWF')
       first_row = table.find('tbody tr:first-child')
       expect(first_row).to have_css('th', text: /1\..+start-accession/m)
       expect(page).to have_link('start-accession', href: '/search?wps_workflows%5B%5D=accessionWF%3Astart-accession')
+      # The grid renders inside a turbo frame, but these links leave it for the results view, so
+      # they must target _top or Turbo reports the frame content as missing.
+      expect(page).to have_css("a[href*='wps_workflows'][data-turbo-frame='_top']")
+      expect(page).to have_no_css("a[href*='wps_workflows']:not([data-turbo-frame='_top'])")
       cells = first_row.all('td')
       expect(cells[0]).to have_text('Start Accessioning')
       expect(cells[1..4]).to all(have_css('span.placeholder'))
@@ -68,7 +85,7 @@ RSpec.describe WorkflowGrid::WorkflowTableComponent, type: :component do
       render_inline(component)
 
       table = page.find('table.table-data#workflow-table-accessionWF')
-      expect(table).to have_css('caption', text: 'accessionWF')
+      expect(table['aria-label']).to eq('accessionWF')
       row = table.find('tbody tr:nth-child(4)')
       expect(row).to have_css('th', text: /4\..+shelve/m)
       cells = row.all('td')

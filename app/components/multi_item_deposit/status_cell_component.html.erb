@@ -1,0 +1,21 @@
+<% if errors_or_warnings? %>
+  <%= render SdrViewComponents::Tables::ListCellComponent.new do |list_component| %>
+    <%# Errors are styled like validation errors; warnings are not. %>
+    <% errors.each do |error| %>
+      <% list_component.with_item do %>
+        <%= tag.span(class: 'text-danger') do %>
+          <%= helpers.danger_icon(classes: 'me-1', aria: { hidden: true }) %>
+          <%= tag.span(t('multi_item_deposit.summary.error_label'), class: 'visually-hidden') %>
+          <%= error %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% warnings.each do |warning| %>
+      <% list_component.with_item do %>
+        <%= tag.span(warning) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= t('multi_item_deposit.summary.status_ok') %>
+<% end %>

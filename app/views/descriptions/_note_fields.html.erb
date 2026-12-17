@@ -1,6 +1,9 @@
+<% row_index = description_row_index %>
 <div class="mb-3 border rounded p-2" data-item data-field-type="note" data-controller="description-field">
+  <%# Keeps the fields this form does not show (e.g., a source URI) when the entry is saved. %>
+  <%= hidden_field_tag "item[description_fields][note][#{row_index}][_original]", note.to_h.to_json, id: nil %>
   <div class="mb-2">
-    <select class="form-select" name="description[note][][type]" aria-label="Note type">
+    <select class="form-select" name="item[description_fields][note][<%= row_index %>][type]" aria-label="Note type">
       <option value="" <%= 'selected' if note&.type.blank? %>>General note</option>
       <option value="abstract" <%= 'selected' if note&.type == 'abstract' %>>Abstract</option>
       <option value="statement of responsibility" <%= 'selected' if note&.type == 'statement of responsibility' %>>Statement of responsibility</option>
@@ -11,13 +14,13 @@
   </div>
   <div class="d-flex gap-2 align-items-start">
     <textarea class="form-control"
-              name="description[note][][value]"
+              name="item[description_fields][note][<%= row_index %>][value]"
               rows="3"
               placeholder="Note text"
               aria-label="Note value"><%= note&.value %></textarea>
-    <button class="btn btn-sm btn-outline-danger flex-shrink-0"
+    <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0"
             data-action="description-editor#removeItem"
             aria-label="Remove note">&times;</button>
   </div>
-  <%= render 'descriptions/json_toggle', json_data: note.to_h, field_name: 'description[note][][_raw_json]' %>
+  <%= render 'descriptions/json_toggle', json_data: note.to_h, field_name: "item[description_fields][note][#{row_index}][_raw_json]" %>
 </div>

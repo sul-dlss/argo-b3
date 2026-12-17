@@ -1,0 +1,21 @@
+# Overrides for Claude Code cloud sessions, which run Postgres natively on port 5432
+# rather than in the db container. bin/cloud-services starts the services with --no-deps,
+# so db isn't started. bin/setup-claude-cloud-env opens the native Postgres to the Docker network.
+services:
+  dor-services-app:
+    environment:
+      DATABASE_HOSTNAME: host.docker.internal
+      WORKFLOW_DATABASE_HOSTNAME: host.docker.internal
+    extra_hosts:
+      - host.docker.internal:host-gateway
+  # bin/cloud-services builds the Solr image once and runs every Solr service from it.
+  solr:
+    image: argo-b3-solr
+  solr-test1:
+    image: argo-b3-solr
+  solr-test2:
+    image: argo-b3-solr
+  solr-test3:
+    image: argo-b3-solr
+  solr-test4:
+    image: argo-b3-solr

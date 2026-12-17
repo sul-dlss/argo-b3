@@ -6,11 +6,15 @@ RSpec.describe CocinaModels::Dro do
   include ActiveModel::Lint::Tests
   include ActiveSupport::Testing::Assertions
 
-  subject(:dro) { described_class.new(cocina_object) }
+  subject(:dro) { described_class.build_from_cocina_object(cocina_object) }
 
   let(:cocina_object) { build(:dro_with_metadata) }
 
-  describe '#initialize' do
+  before do
+    allow(Sdr::Repository).to receive(:source_id_exists?).and_return(false)
+  end
+
+  describe '.build_from_cocina_object' do
     context 'with a valid Cocina::Models::DROWithMetadata' do
       it 'initializes with a Cocina::Models::DROWithMetadata' do
         expect(dro.external_identifier).to eq(cocina_object.externalIdentifier)
@@ -33,6 +37,19 @@ RSpec.describe CocinaModels::Dro do
         expect(dro.folio_catalog_links.count).to eq(1)
         expect(dro.folio_catalog_links.first.catalog_record_id).to eq('in11403803')
       end
+    end
+  end
+
+  describe '#initialize' do
+    subject(:dro) { described_class.new(source_id: 'new:source-id') }
+
+    it 'builds a new, unpersisted model from a hash of attributes' do
+      expect(dro.source_id).to eq('new:source-id')
+      expect(dro.previous_cocina_object).to be_nil
+      expect(dro.external_identifier).to be_nil
+      expect(dro.persisted?).to be false
+      expect(dro.to_param).to be_nil
+      expect(dro.to_key).to be_nil
     end
   end
 
@@ -67,16 +84,23 @@ RSpec.describe CocinaModels::Dro do
   describe '#save!' do
     let(:user_name) { 'test_user' }
     let(:description) { 'Changed source id' }
+    let(:updated_cocina_object) { cocina_object.new(lock: 'updated-lock') }
 
     before do
-      allow(Sdr::Repository).to receive(:update)
+      allow(Sdr::Repository).to receive(:update).and_return(updated_cocina_object)
     end
 
     context 'with valid and changed attributes' do
       let(:new_source_id) { 'changed:source-id' }
+      let(:new_description_hash) do
+        {
+          title: [{ value: 'Changed Title' }]
+        }
+      end
 
       before do
         dro.source_id = new_source_id
+        dro.description_hash = new_description_hash
       end
 
       it 'saves the model successfully' do
@@ -86,11 +110,33 @@ RSpec.describe CocinaModels::Dro do
           expect(new_cocina_object).to be_a(Cocina::Models::DROWithMetadata)
           expect(new_cocina_object.lock).to eq(cocina_object.lock)
           expect(new_cocina_object.identification.sourceId).to eq(new_source_id)
+          expect(new_cocina_object.description.title.first.value).to eq('Changed Title')
 
           expect(args[:user_name]).to eq(user_name)
           expect(args[:description]).to eq(description)
         end
         expect(dro.changed?).to be false
+      end
+
+      it 'refreshes the previous cocina object' do
+        dro.save!(user_name:, description:)
+
+        expect(dro.previous_cocina_object).to eq(updated_cocina_object)
+      end
+    end
+
+    context 'when attributes other than the description have changed' do
+      let(:cocina_object) { build(:dro_with_metadata, title: 'Original Title') }
+
+      before do
+        dro.source_id = 'changed:source-id'
+      end
+
+      it 'retains the description' do
+        dro.save!(user_name:, description:)
+        expect(Sdr::Repository).to have_received(:update) do |args|
+          expect(args[:cocina_object].description).to eq(cocina_object.description)
+        end
       end
     end
 
@@ -111,6 +157,55 @@ RSpec.describe CocinaModels::Dro do
       end
     end
 
+    context 'when accessioning' do
+      before do
+        allow(Sdr::Repository).to receive(:accession)
+      end
+
+      context 'with changed attributes' do
+        before { dro.source_id = 'changed:source-id' }
+
+        it 'saves and then starts accessioning the updated object' do
+          dro.save!(user_name:, description:, accession: true)
+
+          expect(Sdr::Repository).to have_received(:update).ordered
+          expect(Sdr::Repository).to have_received(:accession)
+            .with(cocina_object: updated_cocina_object, user_name:, context: {}).ordered
+        end
+      end
+
+      context 'with a workflow context' do
+        it 'starts accessioning with the context' do
+          dro.save!(user_name:, description:, accession: true, workflow_context: { runOCR: true })
+
+          expect(Sdr::Repository).to have_received(:accession)
+            .with(cocina_object:, user_name:, context: { runOCR: true })
+        end
+      end
+
+      context 'when no attributes have changed' do
+        it 'starts accessioning without saving' do
+          dro.save!(user_name:, description:, accession: true)
+
+          expect(Sdr::Repository).not_to have_received(:update)
+          expect(Sdr::Repository).to have_received(:accession).with(cocina_object:, user_name:, context: {})
+        end
+      end
+    end
+
+    context 'when not accessioning' do
+      before do
+        allow(Sdr::Repository).to receive(:accession)
+        dro.source_id = 'changed:source-id'
+      end
+
+      it 'does not start accessioning' do
+        dro.save!(user_name:, description:)
+
+        expect(Sdr::Repository).not_to have_received(:accession)
+      end
+    end
+
     context 'when saving with a folio catalog link' do
       let(:cocina_object) { build(:dro_with_metadata, folio_instance_hrids: ['in11403803']) }
 
@@ -127,6 +222,128 @@ RSpec.describe CocinaModels::Dro do
         end
       end
     end
+
+    context 'when the object has not been persisted' do
+      subject(:dro) { described_class.new(source_id: 'new:source-id') }
+
+      it 'raises' do
+        expect { dro.save!(user_name:) }.to raise_error(/has not been persisted/)
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
+    end
+  end
+
+  describe '#refresh_cocina_object' do
+    let(:user_name) { 'test_user' }
+    let(:description) { 'Created or updated embargo' }
+    let(:new_source_id) { 'changed:source-id' }
+    let(:opened_cocina_object) do
+      Cocina::Models.with_metadata(build(:dro, id: cocina_object.externalIdentifier, version: 2), 'lock-v2')
+    end
+
+    before do
+      allow(Sdr::Repository).to receive(:update)
+      dro.source_id = new_source_id
+    end
+
+    it 'saves pending changes against the refreshed cocina object' do
+      dro.refresh_cocina_object(opened_cocina_object)
+      expect(dro.changed?).to be true
+      expect(dro.source_id).to eq(new_source_id)
+
+      dro.save!(user_name:, description:)
+      expect(Sdr::Repository).to have_received(:update) do |args|
+        new_cocina_object = args[:cocina_object]
+        expect(new_cocina_object.lock).to eq('lock-v2')
+        expect(new_cocina_object.version).to eq(2)
+        expect(new_cocina_object.identification.sourceId).to eq(new_source_id)
+      end
+    end
+  end
+
+  describe '#create!' do
+    let(:user_name) { 'test_user' }
+
+    context 'when the object has already been persisted' do
+      it 'raises' do
+        expect { dro.create!(user_name:) }.to raise_error(/already been persisted/)
+      end
+    end
+
+    context 'when the object has not been persisted' do
+      let(:new_dro) do
+        described_class.new(source_id: 'new:source-id', content_type: Cocina::Models::ObjectType.book,
+                            access_view: 'world', access_download: 'world',
+                            apo_druid: 'druid:hv992ry2431', tags:)
+      end
+      let(:request_cocina_object) { instance_double(Cocina::Models::RequestDRO) }
+      let(:registered_cocina_object) { build(:dro_with_metadata) }
+      let(:tags) { ['My : tag'] }
+
+      before do
+        allow(new_dro).to receive(:request_cocina_object).and_return(request_cocina_object)
+        allow(Sdr::Repository).to receive(:register).and_return(registered_cocina_object)
+        allow(Sdr::Repository).to receive(:accession)
+      end
+
+      it 'registers the object and repopulates the model' do
+        new_dro.create!(user_name:)
+
+        expect(Sdr::Repository).to have_received(:register)
+          .with(request_cocina_object:, user_name:, tags:, workflow_name: nil)
+        expect(new_dro.persisted?).to be true
+        expect(new_dro.external_identifier).to eq(registered_cocina_object.externalIdentifier)
+        expect(new_dro.changed?).to be false
+      end
+
+      it 'registers the object with an initial workflow when provided' do
+        new_dro.create!(user_name:, workflow_name: 'goobiWF')
+
+        expect(Sdr::Repository).to have_received(:register)
+          .with(request_cocina_object:, user_name:, tags:, workflow_name: 'goobiWF')
+      end
+
+      it 'does not accession the object by default' do
+        new_dro.create!(user_name:)
+
+        expect(Sdr::Repository).not_to have_received(:accession)
+      end
+
+      it 'accessions the registered object when requested' do
+        new_dro.create!(user_name:, accession: true)
+
+        expect(Sdr::Repository).to have_received(:accession).with(cocina_object: registered_cocina_object, user_name:)
+      end
+    end
+
+    context 'when building the real request cocina object' do
+      let(:new_dro) do
+        described_class.new(source_id: 'new:source-id', content_type: Cocina::Models::ObjectType.book,
+                            access_view: 'world', access_download: 'world',
+                            apo_druid: 'druid:hv992ry2431')
+      end
+      let(:registered_cocina_object) { build(:dro_with_metadata) }
+
+      before do
+        allow(Sdr::Repository).to receive(:register).and_return(registered_cocina_object)
+      end
+
+      it 'constructs and registers a valid Cocina::Models::RequestDRO' do
+        new_dro.create!(user_name:)
+
+        expect(Sdr::Repository).to have_received(:register) do |args|
+          request_cocina_object = args[:request_cocina_object]
+          expect(request_cocina_object).to be_a(Cocina::Models::RequestDRO)
+          expect(request_cocina_object.type).to eq(Cocina::Models::ObjectType.book)
+          expect(request_cocina_object.identification.sourceId).to eq('new:source-id')
+          expect(request_cocina_object.administrative.hasAdminPolicy).to eq('druid:hv992ry2431')
+          expect(request_cocina_object.access.view).to eq('world')
+          expect(request_cocina_object.access.download).to eq('world')
+
+          expect(args[:user_name]).to eq(user_name)
+        end
+      end
+    end
   end
 
   describe 'change tracking' do
@@ -140,7 +357,7 @@ RSpec.describe CocinaModels::Dro do
 
     it 'tracks changes to a nested folio catalog link attribute' do
       cocina_object_with_link = build(:dro_with_metadata, folio_instance_hrids: ['in11403803'])
-      dro_with_link = described_class.new(cocina_object_with_link)
+      dro_with_link = described_class.build_from_cocina_object(cocina_object_with_link)
       folio_link = dro_with_link.folio_catalog_links.first
       expect(folio_link.changed?).to be false
       folio_link.catalog_record_id = 'in99999999'
@@ -254,7 +471,7 @@ RSpec.describe CocinaModels::Dro do
 
     context 'when access combination is invalid' do
       let(:access_view) { 'stanford' }
-      let(:access_download) { 'none' }
+      let(:access_download) { 'world' }
 
       it 'is not valid and adds an access error' do
         expect(dro).not_to be_valid
@@ -406,7 +623,7 @@ RSpec.describe CocinaModels::Dro do
 
     context 'when embargo access combination is invalid' do
       let(:embargo_view) { 'stanford' }
-      let(:embargo_download) { 'none' }
+      let(:embargo_download) { 'world' }
 
       it 'is not valid and adds an embargo_access error' do
         expect(dro).not_to be_valid
@@ -436,10 +653,29 @@ RSpec.describe CocinaModels::Dro do
     context 'when embargo_release_date is absent' do
       let(:embargo_release_date) { nil }
       let(:embargo_view) { 'stanford' }
-      let(:embargo_download) { 'none' }
+      let(:embargo_download) { 'world' }
 
       it 'skips embargo validation' do
         expect(dro).to be_valid
+      end
+    end
+  end
+
+  describe 'apo_druid' do
+    context 'when initialized from a cocina object' do
+      let(:cocina_object) { build(:dro_with_metadata, admin_policy_id: 'druid:bc123df4567') }
+
+      it 'maps apo_druid from the cocina object administrative.hasAdminPolicy' do
+        expect(dro.apo_druid).to eq('druid:bc123df4567')
+      end
+    end
+
+    context 'when apo_druid is blank' do
+      before { dro.apo_druid = nil }
+
+      it 'is not valid' do
+        expect(dro).not_to be_valid
+        expect(dro.errors[:apo_druid]).to include("can't be blank")
       end
     end
   end
@@ -567,6 +803,65 @@ RSpec.describe CocinaModels::Dro do
 
       it 'is valid' do
         expect(dro).to be_valid
+      end
+    end
+  end
+
+  describe 'barcode' do
+    context 'when barcode is nil' do
+      it 'is valid' do
+        expect(dro).to be_valid
+      end
+    end
+
+    context 'when barcode is blank' do
+      before { dro.barcode = ' ' }
+
+      it 'is normalized to nil and is valid' do
+        expect(dro).to be_valid
+        expect(dro.barcode).to be_nil
+      end
+    end
+
+    context 'when barcode is a valid standard barcode' do
+      before { dro.barcode = '36105010362304' }
+
+      it 'is valid' do
+        expect(dro).to be_valid
+      end
+    end
+
+    context 'when barcode is a valid business barcode' do
+      before { dro.barcode = '20503740296' }
+
+      it 'is valid' do
+        expect(dro).to be_valid
+      end
+    end
+
+    context 'when barcode is a valid California Historical Society barcode' do
+      before { dro.barcode = '405000111956' }
+
+      it 'is valid' do
+        expect(dro).to be_valid
+      end
+    end
+
+    context 'when barcode is a California Historical Society barcode with an invalid length' do
+      before { dro.barcode = '40500011195' }
+
+      it 'is not valid and adds a barcode error' do
+        expect(dro).not_to be_valid
+        expect(dro.errors[:barcode]).to include('is not a valid barcode')
+      end
+    end
+
+    context 'when barcode is invalid' do
+      before { dro.barcode = 'not-a-barcode' }
+
+      it 'is not valid and adds a barcode error' do
+        expect(dro).not_to be_valid
+        expect(dro.errors[:barcode]).to include('is not a valid barcode')
       end
     end
   end

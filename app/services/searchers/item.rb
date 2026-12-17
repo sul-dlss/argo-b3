@@ -3,7 +3,7 @@
 module Searchers
   # Searcher for items (DROs, collections, or APOs)
   class Item
-    PER_PAGE = 20
+    PER_PAGE = 50
 
     # fl fields to request from Solr
     FIELD_LIST = [
@@ -12,11 +12,12 @@ module Searchers
       Search::Fields::APO_TITLE,
       Search::Fields::AUTHOR,
       Search::Fields::BARE_DRUID,
+      Search::Fields::CATALOG_RECORD_ID,
       Search::Fields::COLLECTION_DRUIDS,
       Search::Fields::COLLECTION_TITLES,
       Search::Fields::CONTENT_TYPES,
       Search::Fields::ID,
-      Search::Fields::IDENTIFIERS,
+      Search::Fields::ALL_TAGS,
       Search::Fields::OBJECT_TYPES,
       Search::Fields::PROJECTS,
       Search::Fields::PUBLICATION_DATE,
@@ -28,13 +29,9 @@ module Searchers
       Search::Fields::TICKETS,
       Search::Fields::TITLE,
       Search::Fields::WORKFLOW_ERRORS,
-      Search::Fields::FIRST_SHELVED_IMAGE
-    ].freeze
-
-    # Primary facets that are included in the main item search request
-    FACETS = [
-      Search::Facets::CONTENT_TYPES,
-      Search::Facets::OBJECT_TYPES
+      Search::Fields::LAST_WORKFLOW_ERROR_DATE,
+      Search::Fields::FIRST_SHELVED_IMAGE,
+      Search::Fields::LAST_UPDATED_DATE
     ].freeze
 
     def self.call(...)
@@ -42,28 +39,32 @@ module Searchers
     end
 
     # @param search_form [SearchForm]
-    def initialize(search_form:)
+    # @param user_scope [Permissions::UserScope] the permission scope of the requesting user
+    # @param per_page [Integer] the number of results per page
+    def initialize(search_form:, user_scope:, per_page: PER_PAGE)
       @search_form = search_form
+      @user_scope = user_scope
+      @per_page = per_page
     end
 
     # @return [SearchResults::Items] search results
     def call
-      SearchResults::Items.new(solr_response:, per_page: PER_PAGE)
+      SearchResults::Items.new(solr_response:, per_page:)
     end
 
     private
 
-    attr_reader :search_form
+    attr_reader :search_form, :user_scope, :per_page
 
     def solr_response
       Search::SolrService.post(request: solr_request)
     end
 
     def solr_request
-      Search::ItemQueryBuilder.call(search_form:).merge(
+      Search::ItemQueryBuilder.call(search_form:, user_scope:).merge(
         {
           fl: FIELD_LIST,
-          rows:,
+          rows: per_page,
           start:,
           sort:,
           'json.facet': facet_json
@@ -72,20 +73,16 @@ module Searchers
     end
 
     def facet_json
-      Search::FacetsBuilder.call(facet_configs: FACETS).to_json
+      Search::FacetsBuilder.call(facet_configs: Search::Facets::PRIMARY, search_form:).to_json
     end
 
-    def rows
-      search_form.blank? ? 0 : PER_PAGE
-    end
-
-    # @return [String, nil] Solr sort value or nil if none
+    # @return [String] Solr sort value
     def sort
-      Search::SortOptions.find_config_by_sort_field(search_form.sort)&.sort_value
+      Search::SortOptions.sort_value_for(search_form.sort)
     end
 
     def start
-      (search_form.page - 1) * rows
+      (search_form.page - 1) * per_page
     end
   end
 end

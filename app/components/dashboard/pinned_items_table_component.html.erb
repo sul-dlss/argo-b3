@@ -1,0 +1,33 @@
+<%= render Dashboard::SectionComponent.new(id: 'pinned-items-section', label:, pinned: true, expanded: expanded?, classes:) do %>
+  <%= render SdrViewComponents::Tables::TableComponent.new(
+        empty_message: t('dashboard.pinned_items.empty'),
+        label:,
+        show_label: false,
+        responsive: true
+      ) do |component| %>
+    <% component.with_header(label: t('dashboard.headers.title')) %>
+    <% component.with_header(label: t('dashboard.headers.druid')) %>
+    <% component.with_header(label: t('dashboard.headers.collection')) %>
+    <% component.with_header(label: t('dashboard.headers.apo')) %>
+    <% component.with_header(label: t('dashboard.headers.unpin'), classes: 'pin-column') %>
+    <% pinned_item_docs.each do |item_doc| %>
+      <% component.with_row do |row_component| %>
+        <% row_component.with_cell do %>
+          <%= title_link(item_doc) %>
+        <% end %>
+        <% row_component.with_cell do %>
+          <%= item_doc.bare_druid %>
+        <% end %>
+        <% row_component.with_cell do %>
+          <%= render SdrViewComponents::Tables::ListCellComponent.new(item_values: collection_link_values(item_doc)) %>
+        <% end %>
+        <% row_component.with_cell do %>
+          <%= apo_link(item_doc) %>
+        <% end %>
+        <% row_component.with_cell(classes: 'pin-column') do %>
+          <%= render Pin::PinnedObjectComponent.new(druid: item_doc.druid, pinned: true) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

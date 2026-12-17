@@ -1,0 +1,69 @@
+<%= render layout: 'contents/step_layout', locals: { title: @title, manage_files_flow: @manage_files_flow, heading: @manage_files_label } do %>
+  <%# The item form has no fields on this step; the footer's buttons submit it. %>
+  <%= render SdrViewComponents::TabForm::HiddenFieldsFormComponent.new(model: @contents_item_form, url: content_path(@contents_item_form.druid), id: 'item_form') %>
+
+  <div class="b3-form">
+    <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: t('edit.contents.steps.structure'), classes: 'mb-3') %>
+
+    <% if @content.content_file_sets.any? %>
+      <%= render Edit::ContentCsvSectionComponent.new(structural_csv_form: @structural_csv_form, labels_csv_form: @labels_csv_form,
+                                                      url: content_path(@content.druid),
+                                                      csv_download_path: csv_content_structure_path(content_id: @content_token),
+                                                      labels_csv_download_path: labels_csv_content_structure_path(content_id: @content_token)) %>
+    <% end %>
+
+    <%= fields_for :contents_item_form, @contents_item_form do |item_form| %>
+      <%= render SdrViewComponents::Forms::InvalidFeedbackComponent.new(field_name: :content, form: item_form, classes: 'mb-3') %>
+    <% end %>
+
+    <% if @content.content_file_binaries.none? %>
+      <p>No files.</p>
+      <%= render Edit::StructuringResultAlertComponent.new(structuring_result: @structuring_result, populator_selection: @populator_selection) %>
+    <% else %>
+      <% unassociated_count = @content.content_file_binaries.unassociated.count %>
+      <% if unassociated_count.positive? %>
+        <p data-unassociated-files-target="unassociated"><%= t('edit.contents.structure.unassociated_files', count: unassociated_count) %></p>
+      <% end %>
+      <%= render Edit::StructuringResultAlertComponent.new(structuring_result: @structuring_result, populator_selection: @populator_selection) %>
+      <%= render Edit::StructureButtonComponent.new(content_record: @content) %>
+      <% if @content.content_file_sets.any? %>
+        <%# Reloaded when a resource changes (see content_file_sets/show). %>
+        <%= turbo_frame_tag @content, 'structure-validation', src: validation_content_structure_path(@content_token), refresh: 'morph', data: { controller: 'reloadable-frame' } %>
+
+        <% content_file_sets = @content.content_file_sets.to_a %> <%# This avoids extra queries. %>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
+          <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h3, text: "Resources (#{number_with_delimiter(content_file_sets.size)})", classes: 'mb-0 me-auto') %>
+          <fieldset class="d-flex flex-wrap gap-2" data-disable-actions-target="disableable">
+            <% if @populator_selection.numbered_labels? %>
+              <%= render SdrViewComponents::Elements::ButtonFormComponent.new(link: labels_content_structure_path(content_id: @content_token),
+                                                                              label: t('edit.contents.structure.buttons.update_labels'),
+                                                                              method: :patch,
+                                                                              variant: :'outline-primary',
+                                                                              size: :sm) %>
+            <% end %>
+            <%# Reloads the page on the add and edit files step. %>
+            <%= render SdrViewComponents::Elements::ButtonFormComponent.new(link: content_structure_path(content_id: @content_token),
+                                                                            method: :delete,
+                                                                            variant: :'outline-danger',
+                                                                            size: :sm,
+                                                                            classes: 'd-inline-flex align-items-center',
+                                                                            confirm: t('edit.contents.structure.buttons.delete_all_confirm')) do %>
+              <%= delete_icon(classes: 'me-2', aria: { hidden: true }) %><%= t('edit.contents.structure.buttons.delete_all') %>
+            <% end %>
+          </fieldset>
+        </div>
+        <% content_file_sets.each_with_index do |content_file_set, index| %>
+          <div class="mb-2">
+            <%= turbo_frame_tag content_file_set, class: 'mb-2' do %>
+              <%= render Show::FileSetComponent.new(content_file_set:, content_token: @content_token, content_file_set_counter: index,
+                                                    content_file_set_total: content_file_sets.size, separate_shelve: @separate_shelve) %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= render Item::ManageFilesStepFooterComponent.new(manage_files_flow: @manage_files_flow, form_id: 'item_form', druid: @contents_item_form.druid,
+                                                        content_token: @content_token, draft_actions_presenter: @draft_actions_presenter, sticky: true) %>
+  </div>
+<% end %>

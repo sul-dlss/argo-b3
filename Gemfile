@@ -9,7 +9,9 @@ gem 'propshaft'
 # Use postgresql as the database for Active Record
 gem 'pg'
 # Use the Puma web server [https://github.com/puma/puma]
-gem 'puma', '>= 5.0'
+gem 'puma'
+# HTTP/2 proxy for Puma, for X-Sendfile asset serving and HTTP caching [https://github.com/basecamp/thruster]
+gem 'thruster', require: false
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
 gem 'importmap-rails'
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
@@ -35,23 +37,28 @@ gem 'solid_queue'
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', require: false
 
-# Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem 'image_processing'
-
 # Additional gems
 gem 'action_policy'
 gem 'barby' # generates barcodes; used in TracksheetService
-gem 'blanks' # ActiveRecord-like forms.
 gem 'cocina_display'
+gem 'cocina-models'
 gem 'config'
 gem 'csv'
+gem 'dor-event-client'
 gem 'dor-services-client'
+gem 'druid-tools'
 gem 'dry-monads'
+gem 'folio_client'
+gem 'globus_client'
 gem 'honeybadger'
+gem 'kaminari'
+gem 'marcel' # For MIME type detection
 gem 'mission_control-jobs'
+gem 'noticed', '~> 3.0' # user notifications
 gem 'okcomputer'
-gem 'prawn', '~> 1'  # PDF generation; used in TracksheetService
-gem 'prawn-table'    # table support for Prawn PDFs
+gem 'positioning' # For ordering ContentFileSets and ContentFiles
+gem 'prawn' # PDF generation; used in TracksheetService
+gem 'prawn-table' # table support for Prawn PDFs
 gem 'preservation-client'
 gem 'purl_fetcher-client'
 gem 'roo' # work with newer Excel files and other types (xlsx, ods, csv).
@@ -59,7 +66,9 @@ gem 'roo' # work with newer Excel files and other types (xlsx, ods, csv).
 gem 'rsolr'
 gem 'rubyzip'
 gem 'sdr_view_components'
+gem 'state_machines-activerecord'
 gem 'view_component'
+gem 'voids', '~> 4.0' # ActiveRecord-like form objects built on ActiveModel
 
 group :development, :test do
   # Security audit for known security defects in code (use config/brakeman.ignore to ignore issues)
@@ -70,6 +79,7 @@ group :development, :test do
   gem 'debug', require: 'debug/prelude'
   gem 'factory_bot_rails'
   gem 'herb'
+  gem 'i18n-tasks', require: false
   gem 'parallel_tests'
   gem 'rspec_junit_formatter' # used by CircleCI
   gem 'rspec-rails'
@@ -85,6 +95,7 @@ end
 
 group :development do
   gem 'erb_lint', require: false
+  gem 'faker'
   gem 'lookbook'
   gem 'overmind'
   # Use console on exceptions pages [https://github.com/rails/web-console]
@@ -94,14 +105,11 @@ end
 group :test do
   gem 'capybara'
   gem 'capybara-lockstep'
-  gem 'cocina-models' # only need RSpec matchers here
   gem 'cyperful', require: false
   gem 'selenium-webdriver'
   gem 'webmock'
 end
 
 group :deployment do
-  gem 'capistrano-passenger', require: false
-  gem 'capistrano-rails', require: false
-  gem 'dlss-capistrano', require: false
+  gem 'kamal', require: false
 end

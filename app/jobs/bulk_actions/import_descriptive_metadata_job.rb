@@ -2,14 +2,14 @@
 
 module BulkActions
   # Job to import descriptive metadata from a CSV file
-  class ImportDescriptiveMetadataJob < ClosingCsvJob
+  class ImportDescriptiveMetadataJob < BaseCsvJob
     # Import descriptive metadata from single CSV row
     class JobItem < BaseCsvJobItem
       # Job to import descriptive metadata from single CSV row
       def perform # rubocop:disable Metrics/AbcSize
         return unless check_update_ability?
 
-        import_result = DescriptiveCsv::Import.import(csv_row: row)
+        import_result = DescriptiveCsv::Import.import(csv_row: row, druid: cocina_object.externalIdentifier)
         return failure!(message: import_result.failure.to_sentence) if import_result.failure?
 
         description = import_result.value!
@@ -28,7 +28,7 @@ module BulkActions
         @cocina_object = cocina_object.new(description:)
         Sdr::Repository.update(cocina_object:, user_name: user_id, description: description_msg)
 
-        close_version_if_needed!
+        deposit_if_needed!
         success!(message: 'Successfully updated')
       rescue Dor::Services::Client::UnprocessableContentError => e
         failure!(message: "indexing validation failed for #{cocina_object.externalIdentifier}: #{e.message}")

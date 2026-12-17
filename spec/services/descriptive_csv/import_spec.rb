@@ -3,7 +3,60 @@
 require 'rails_helper'
 
 RSpec.describe DescriptiveCsv::Import do
-  subject(:updated) { described_class.import(csv_row: csv.first) }
+  subject(:updated) { described_class.import(csv_row:, druid:) }
+
+  let(:csv_row) { csv.first }
+  let(:druid) { csv_row['druid'].presence || 'druid:bc123df4567' }
+  let(:purl) { "#{Settings.purl.url}/#{druid.delete_prefix('druid:')}" }
+
+  context 'with a druid' do
+    let(:druid) { 'druid:bc123df4567' }
+    let(:csv) { CSV.parse("title1.value\nA title\n", headers: true) }
+
+    it 'derives the purl from the druid' do
+      result = described_class.import(csv_row: csv.first, druid:)
+
+      expect(result.value!.purl).to eq purl
+    end
+
+    context 'when the spreadsheet contains a purl' do
+      let(:csv) { CSV.parse("title1.value,purl\nA title,https://example.com/wrong\n", headers: true) }
+
+      it 'uses the purl derived from the druid' do
+        result = described_class.import(csv_row: csv.first, druid:)
+
+        expect(result.value!.purl).to eq purl
+      end
+    end
+  end
+
+  context 'without a druid' do
+    let(:druid) { nil }
+    let(:csv) { CSV.parse("title1.value\nA title\n", headers: true) }
+
+    it 'returns a request description, which does not have a purl' do
+      result = described_class.import(csv_row: csv.first, druid:)
+
+      expect(result.value!).to be_a(Cocina::Models::RequestDescription)
+      expect(result.value!.to_h).not_to have_key(:purl)
+      expect(result.value!.title.first.value).to eq('A title')
+    end
+
+    context 'when the spreadsheet was downloaded from another object' do
+      let(:csv) do
+        CSV.parse("druid,source_id,purl,title1.value\nbc123df4567,sul:123,https://purl/bc123df4567,A title\n",
+                  headers: true)
+      end
+
+      it 'ignores the druid, source_id, and purl columns' do
+        result = described_class.import(csv_row: csv.first, druid:)
+
+        expect(result.value!).to be_a(Cocina::Models::RequestDescription)
+        expect(result.value!.to_h).not_to have_key(:purl)
+        expect(result.value!.title.first.value).to eq('A title')
+      end
+    end
+  end
 
   context 'with a valid csv' do
     let(:csv) do
@@ -166,7 +219,7 @@ RSpec.describe DescriptiveCsv::Import do
               "type": "SIRSI"
             }]
           },
-          "purl": "https://sul-purl-stage.stanford.edu/bb041bm1345"
+          "purl": "#{Settings.purl.url}/bb041bm1345"
         }
       JSON
     end
@@ -209,7 +262,7 @@ RSpec.describe DescriptiveCsv::Import do
     end
 
     let(:expected) do
-      Cocina::Models::Description.new(title: [{ value: 'my title' }], purl: 'https://purl')
+      Cocina::Models::Description.new(title: [{ value: 'my title' }], purl:)
     end
 
     it 'ignores the empty field' do
@@ -232,7 +285,7 @@ RSpec.describe DescriptiveCsv::Import do
     let(:expected) do
       Cocina::Models::Description.new(
         title: [{ value: 'Title 2' }],
-        purl: 'https://purl/jr825qh8124',
+        purl:,
         contributor: [
           { name: [
             { parallelValue: [
@@ -262,7 +315,7 @@ RSpec.describe DescriptiveCsv::Import do
     let(:expected_hash) do
       {
         title: [{ value: 'my great contributor' }],
-        purl: 'https://purl/jr825qh8124'
+        purl:
       }.tap do |h|
         h[:contributor] = [expected_contributor] if expected_contributor
       end
@@ -494,7 +547,7 @@ RSpec.describe DescriptiveCsv::Import do
       let(:expected_hash) do
         {
           title: [{ value: title }],
-          purl: 'https://purl/jr825qh8124'
+          purl:
         }.tap do |h|
           h[:form] = [expected_form] if expected_form
         end
@@ -662,7 +715,7 @@ RSpec.describe DescriptiveCsv::Import do
       let(:expected_hash) do
         {
           title: [{ value: title }],
-          purl: 'https://purl/jr825qh8124'
+          purl:
         }.tap do |h|
           form_value =
             if expected_form

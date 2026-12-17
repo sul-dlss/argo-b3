@@ -37,12 +37,20 @@ class RegistrationCsvConverter
   end
 
   def convert_row(row)
-    cocina_object = Cocina::Models::RequestDRO.new(model_params(row))
-    Success(cocina_object:,
+    request_cocina_object = Cocina::Models::RequestDRO.new(model_params(row))
+    if webarchive_seed_without_collection?(request_cocina_object)
+      return Failure(StandardError.new(I18n.t('edit.items.fields.collection_druids.validations.webarchive_seed')))
+    end
+
+    Success(request_cocina_object:,
             workflow_name: params[:initial_workflow] || row.fetch('initial_workflow'),
             tags: tags(row) + ticket_tags(row))
   rescue Cocina::Models::ValidationError => e
     Failure(e)
+  end
+
+  def webarchive_seed_without_collection?(request_cocina_object)
+    CocinaSupport.webarchive_seed?(request_cocina_object) && request_cocina_object.structural.isMemberOf.empty?
   end
 
   def model_params(row) # rubocop:disable Metrics/AbcSize
@@ -61,9 +69,8 @@ class RegistrationCsvConverter
   end
 
   def administrative(row)
-    {
-      hasAdminPolicy: params[:administrative_policy_object] || row.fetch('administrative_policy_object')
-    }
+    admin_policy_object = params[:administrative_policy_object] || row.fetch('administrative_policy_object')
+    { hasAdminPolicy: DruidSupport.prefixed_druid_from(admin_policy_object) }
   end
 
   def identification(row)
@@ -93,7 +100,7 @@ class RegistrationCsvConverter
 
   def ticket_tags(row)
     tickets = params[:tickets].presence || values_from_repeating_column(row, 'tickets')
-    tickets.map { |tag| "Ticket : #{tag}" }
+    tickets.map { |tag| "#{TicketTagForm::TICKET_TAG_PREFIX}#{tag}" }
   end
 
   def values_from_repeating_column(row, column_name)
@@ -136,7 +143,7 @@ class RegistrationCsvConverter
   def structural(row)
     {}.tap do |structural|
       collection = params[:collection] || row['collection']
-      structural[:isMemberOf] = [collection] if collection
+      structural[:isMemberOf] = [DruidSupport.prefixed_druid_from(collection)] if collection
       reading_order = params[:reading_order] || row['reading_order']
       structural[:hasMemberOrders] = [{ viewingDirection: reading_order }] if reading_order.present?
     end

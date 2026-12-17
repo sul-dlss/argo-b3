@@ -1,4 +1,259 @@
-// Styles for the show page
-.nav-underline .nav-link {
-  width: 8.5rem;
+// A box in a Show::BoxRowComponent, which sets its width.
+.show-box {
+  > .border {
+    height: 180px;
+    overflow-y: auto;
+    scrollbar-color: var(--stanford-70-black) transparent;
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--stanford-70-black);
+    }
+  }
+}
+
+// A box in a Show::CompactBoxRowComponent (e.g., the Multi-Item Deposit summaries).
+// Design standard deviation: LAY-6. The designer's 170px x 75px has no Bootstrap utility; 82px fits a heading and value.
+// With text-break, as in other boxes, a longer value wraps and scrolls.
+.box-row-compact > .show-box {
+  width: 170px;
+
+  > .border {
+    height: 82px;
+  }
+}
+
+// Object show page
+.object-show {
+  .embargo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+  }
+
+  .object-type-badge {
+    width: 240px;
+    height: 38px;
+  }
+
+  .read-only-badge {
+    // Keeps the badge's height from when it was inside the h1.
+    line-height: $headings-line-height;
+  }
+
+  .use-access-copyright-section .card {
+    background-color: rgb(var(--stanford-fog-light-rgb));
+    border: 0;
+  }
+
+  .nav-underline .nav-link {
+    width: fit-content;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  // So that when the tables are stacked, there isn't extra space.
+  .split-table caption {
+    padding: 0;
+  }
+
+  // So that when the tables are stacked, there isn't a border below caption.
+  .split-table-right caption {
+    @include media-breakpoint-down(xl) {
+      border-bottom: 0;
+    }
+  }
+
+  .file-set-card {
+    background-color: var(--stanford-fog-light);
+  }
+
+  .dotted-underline-links a {
+    color: black;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+
+    &:hover {
+      text-decoration-style: solid;
+    }
+  }
+}
+
+// Filename column; with text-break, long filenames wrap at about 25 characters.
+.file-set-filename {
+  min-width: 25ch;
+  width: 30%;
+}
+
+// Workflow process Note column; with text-break, long messages wrap at about 25 characters.
+.workflow-process-note {
+  min-width: 25ch;
+}
+
+@mixin object-type-colors($color, $color-rgb) {
+  .object-type-bg {
+    background-color: $color;
+  }
+
+  .object-type-bg-light {
+    background-color: rgba(#{$color-rgb}, 0.1);
+  }
+
+  .border.object-type-border {
+    --bs-border-color: #{$color};
+  }
+
+  .pinned {
+    --bs-btn-active-color: #{$color};
+    --bs-btn-disabled-color: #{$color};
+
+    color: $color;
+  }
+}
+
+.object-type-item {
+  @include object-type-colors($item-color, $item-color-rgb);
+}
+
+.object-type-collection {
+  @include object-type-colors($collection-color, $collection-color-rgb);
+}
+
+.object-type-apo {
+  @include object-type-colors($admin-policy-color, $admin-policy-color-rgb);
+}
+
+.object-type-agreement {
+  @include object-type-colors($agreement-color, $agreement-color-rgb);
+}
+
+.object-type-virtual-object {
+  @include object-type-colors($virtual-object-color, $virtual-object-color-rgb);
+}
+
+.object-type-search {
+  @include object-type-colors($search-color, $search-color-rgb);
+}
+
+.object-type-tag {
+  .pinned {
+    --bs-btn-active-color: black;
+    --bs-btn-disabled-color: black;
+
+    color: black;
+  }
+}
+
+.object-type-bulk-action {
+  @include object-type-colors($search-color, $search-color-rgb);
+}
+
+// Multi-Item Deposit summary boxes (issue #966). The colors are the design's; the Stanford palette has no match.
+.object-type-multi-item-deposit {
+  .object-type-bg-light {
+    background-color: #f8f7f6;
+  }
+
+  .border.object-type-border {
+    --bs-border-color: #c4bbb5;
+  }
+}
+
+// The when (row header) cells of the events table are not bold.
+#events-table tbody th {
+  font-weight: normal;
+}
+
+// Table rows with a button that shows / hides a following data row (e.g., technical metadata for a file).
+// The row can also be clicked.
+.toggle-row {
+  cursor: pointer;
+}
+
+.toggle-row-header {
+  width: 1%;
+}
+
+.toggle-row-button {
+  .toggle-row-icon {
+    display: inline-block;
+
+    @include transition($accordion-icon-transition);
+  }
+
+  &:not(.collapsed) .toggle-row-icon {
+    transform: rotate(-180deg);
+  }
+}
+
+// A button that shows / hides content below it in the same table cell (e.g., a file's technical metadata).
+.technical-metadata-toggle {
+  .toggle-cell-icon {
+    display: inline-block;
+
+    @include transition($accordion-icon-transition);
+  }
+
+  &:not(.collapsed) .toggle-cell-icon {
+    transform: rotate(90deg);
+  }
+}
+
+// The toggled data row. Bootstrap tables set the cell background from --bs-table-bg.
+.toggle-row-data > td {
+  --bs-table-bg: var(--stanford-fog-light);
+}
+
+.workflow-section {
+  border: 1px solid var(--stanford-40-black);
+
+  & + & {
+    margin-top: 1rem;
+  }
+}
+
+.workflow-section-heading {
+  margin: 0;
+  font-size: 1rem;
+  background-color: var(--stanford-fog-light);
+
+  // Full-width toggle, so the whole header is clickable.
+  .collapsible-section-toggle {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    gap: 0.75rem;
+    text-align: start;
+  }
+}
+
+.workflow-section-body {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--stanford-40-black);
+}
+
+.workflow-in-progress {
+  color: #ad4e00;
+}
+
+// The status box's Deposit dropdown form, wider than the box, and the left nav's Decommission dropdown form, wider
+// than the nav. They are narrower on small screens, so that they fit.
+.deposit-dropdown-menu,
+.decommission-dropdown-menu {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+// Pencils (and other icon buttons) beside a box heading are black on the box's colored background (issue #1743):
+// filled black on hover, with the blue pencils' focus indicator, and Primary Black 50 when disabled.
+// #000 is the design's; the Stanford palette's black (#2e2d29) is not pure black.
+.box-heading-action .icon-button.btn {
+  --bs-btn-color: #000;
+  --bs-btn-hover-color: white;
+  --bs-btn-hover-bg: #000;
+  --bs-btn-active-color: white;
+  --bs-btn-active-bg: #000;
+  --bs-btn-disabled-color: var(--stanford-50-black);
+  --bs-btn-disabled-opacity: 1;
 }

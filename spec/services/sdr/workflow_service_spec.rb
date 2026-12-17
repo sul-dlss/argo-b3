@@ -10,6 +10,20 @@ RSpec.describe Sdr::WorkflowService do
     allow(Dor::Services::Client).to receive(:object).and_return(object_client)
   end
 
+  describe '.milestones' do
+    let(:milestones_client) { instance_double(Dor::Services::Client::Milestones, list: milestones) }
+    let(:milestones) { [{ milestone: 'accessioned', at: Time.zone.parse('2026-01-01'), version: '1' }] }
+
+    before do
+      allow(object_client).to receive(:milestones).and_return(milestones_client)
+    end
+
+    it 'returns the milestones' do
+      expect(described_class.milestones(druid:)).to eq(milestones)
+      expect(Dor::Services::Client).to have_received(:object).with(druid)
+    end
+  end
+
   describe '#workflows_for' do
     subject(:service) { described_class.workflows_for(druid:) }
 
@@ -59,6 +73,168 @@ RSpec.describe Sdr::WorkflowService do
       expect(service.second.workflow_name).to eq('assemblyWF')
       expect(service.second).not_to be_complete
       expect(service.second.error_count).to eq(1)
+    end
+  end
+
+  describe '.assembly_stopped_with_error?' do
+    subject(:stopped) { described_class.assembly_stopped_with_error?(druid:, version: 2) }
+
+    let(:workflow_name) { 'gisAssemblyWF' }
+    let(:error_version) { 2 }
+    let(:other_status) { 'waiting' }
+    let(:xml) do
+      <<~XML
+        <workflows objectId="druid:bc123cd4567">
+          <workflow objectId="druid:bc123cd4567" id="#{workflow_name}">
+            <process version="1" status="completed" name="start-gis-assembly-workflow"/>
+            <process version="2" status="completed" name="start-gis-assembly-workflow"/>
+            <process version="#{error_version}" status="error" name="extract-boundingbox"/>
+          </workflow>
+          <workflow objectId="druid:bc123cd4567" id="ocrWF">
+            <process version="2" status="#{other_status}" name="end-ocr"/>
+          </workflow>
+        </workflows>
+      XML
+    end
+
+    before do
+      allow(object_client).to receive(:workflows).and_return(Dor::Services::Response::Workflows.new(xml: Nokogiri::XML(xml)))
+    end
+
+    context 'when an assembly workflow has a process in error and nothing is queued or started' do
+      it { is_expected.to be true }
+    end
+
+    context 'when the process in error is in gisDerivativeWF' do
+      let(:workflow_name) { 'gisDerivativeWF' }
+
+      it { is_expected.to be true }
+    end
+
+    context 'when another process is queued' do
+      let(:other_status) { 'queued' }
+
+      it { is_expected.to be false }
+    end
+
+    context 'when another process is started' do
+      let(:other_status) { 'started' }
+
+      it { is_expected.to be false }
+    end
+
+    context 'when the process in error is not in an assembly workflow' do
+      let(:workflow_name) { 'accessionWF' }
+
+      it { is_expected.to be false }
+    end
+
+    context 'when the process in error is for another version' do
+      let(:error_version) { 1 }
+
+      it { is_expected.to be false }
+    end
+  end
+
+  describe '.process_errors' do
+    let(:druids) { ['druid:bc123df4567', 'druid:cd234fg5678', 'druid:df345gh6789'] }
+    let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
+    let(:first_errors) { [build(:workflow_error)] }
+    let(:last_errors) { [build(:workflow_error, workflowName: 'ocrWF', process: 'fetch-files', errorMessage: nil)] }
+
+    before do
+      allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
+      allow(objects_client).to receive(:workflow_errors)
+        .and_return({ 'druid:bc123df4567' => first_errors, 'druid:cd234fg5678' => [] },
+                    { 'druid:df345gh6789' => last_errors })
+    end
+
+    it 'retrieves the Processes in error in slices' do
+      expect(described_class.process_errors(druids:, slice_size: 2))
+        .to eq('druid:bc123df4567' => first_errors, 'druid:cd234fg5678' => [], 'druid:df345gh6789' => last_errors)
+      expect(objects_client).to have_received(:workflow_errors)
+        .with(object_ids: ['druid:bc123df4567', 'druid:cd234fg5678'])
+      expect(objects_client).to have_received(:workflow_errors).with(object_ids: ['druid:df345gh6789'])
+    end
+
+    context 'when the objects client fails' do
+      before do
+        allow(objects_client).to receive(:workflow_errors).and_raise(Dor::Services::Client::Error, 'Oops')
+      end
+
+      it 'raises a workflow service error' do
+        expect { described_class.process_errors(druids:) }
+          .to raise_error(Sdr::WorkflowService::Error, 'Retrieving Processes in error failed: Oops')
+      end
+    end
+  end
+
+  describe '.process_errors_for' do
+    let(:objects_client) { instance_double(Dor::Services::Client::Objects) }
+    let(:process_errors) { [build(:workflow_error)] }
+
+    before do
+      allow(Dor::Services::Client).to receive(:objects).and_return(objects_client)
+      allow(objects_client).to receive(:workflow_errors).and_return({ druid => process_errors })
+    end
+
+    it "returns the object's Processes in error" do
+      expect(described_class.process_errors_for(druid:)).to eq(process_errors)
+      expect(objects_client).to have_received(:workflow_errors).with(object_ids: [druid])
+    end
+  end
+
+  describe '.process_error_summary' do
+    it 'joins the workflow, process, and message' do
+      expect(described_class.process_error_summary(build(:workflow_error)))
+        .to eq('accessionWF:shelve:Error: shelving failed')
+    end
+
+    context 'when there is no message' do
+      it 'omits the message' do
+        expect(described_class.process_error_summary(build(:workflow_error, errorMessage: nil)))
+          .to eq('accessionWF:shelve')
+      end
+    end
+  end
+
+  describe '.unfinished?' do
+    subject(:unfinished) { described_class.unfinished?(druid:, version: 3) }
+
+    let(:xml) do
+      <<~XML
+        <workflows objectId="druid:bc123cd4567">
+          <workflow objectId="druid:bc123cd4567" id="accessionWF">
+            <process version="2" status="waiting" name="shelve"/>
+          </workflow>
+          <workflow objectId="druid:bc123cd4567" id="ocrWF">
+            <process version="3" status="completed" name="start-ocr"/>
+            <process version="3" status="skipped" name="fetch-files"/>
+            #{version_three_process}
+          </workflow>
+        </workflows>
+      XML
+    end
+    let(:version_three_process) { '' }
+
+    before do
+      allow(object_client).to receive(:workflows).and_return(Dor::Services::Response::Workflows.new(xml: Nokogiri::XML(xml)))
+    end
+
+    context "when every Process for the version is completed or skipped, though an earlier version's is not" do
+      it { is_expected.to be false }
+    end
+
+    context 'when a Process for the version is waiting' do
+      let(:version_three_process) { '<process version="3" status="waiting" name="end-ocr"/>' }
+
+      it { is_expected.to be true }
+    end
+
+    context 'when a Process for the version is in error' do
+      let(:version_three_process) { '<process version="3" status="error" name="end-ocr"/>' }
+
+      it { is_expected.to be true }
     end
   end
 

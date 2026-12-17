@@ -2,11 +2,11 @@
 
 module BulkActions
   # Job to update content type and optionally remap resource types
-  class ManageContentTypeJob < ClosingDruidsJob
-    def perform(bulk_action:, druids:, close_version: false, # rubocop:disable Metrics/ParameterLists
+  class ManageContentTypeJob < DruidsJob
+    def perform(bulk_action:, druids:, # rubocop:disable Metrics/ParameterLists
                 new_content_type: nil,
                 current_resource_type: nil, new_resource_type: nil,
-                viewing_direction: nil)
+                viewing_direction: nil, **)
       @current_resource_type = current_resource_type
       @new_content_type = new_content_type
       @new_resource_type = new_resource_type
@@ -35,7 +35,7 @@ module BulkActions
 
         Sdr::Repository.update(cocina_object: build_updated_cocina_object,
                                user_name: user_id, description: 'Updated content type')
-        close_version_if_needed!
+        deposit_if_needed!
 
         success!(message: 'Successfully updated content type')
       end
@@ -47,7 +47,8 @@ module BulkActions
         return model_mutated unless resource_types_should_change?
 
         model_mutated.new(structural: model_mutated.structural.new(
-          contains: Array(cocina_object.structural&.contains).map do |resource|
+          # From the mutated object, which may have changed the files (e.g., their shelve).
+          contains: Array(model_mutated.structural&.contains).map do |resource|
             next resource unless resource.type == current_resource_type
 
             resource.new(type: new_resource_type)

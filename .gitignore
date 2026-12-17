@@ -45,3 +45,8 @@ config/environments/*.local.yml
 
 # Ignore test coverage artifacts
 /coverage
+
+.ruby-version
+
+# playwright-cli session snapshots and logs
+.playwright-cli/

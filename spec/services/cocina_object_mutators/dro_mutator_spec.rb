@@ -6,7 +6,7 @@ RSpec.describe CocinaObjectMutators::DroMutator do
   subject(:result) { described_class.call(cocina_object:, cocina_model:) }
 
   let(:cocina_object) { build(:dro_with_metadata) }
-  let(:cocina_model) { CocinaModels::Dro.new(cocina_object) }
+  let(:cocina_model) { CocinaModels::Dro.build_from_cocina_object(cocina_object) }
 
   context 'when the cocina model has an updated content_type' do
     let(:new_content_type) { Cocina::Models::ObjectType.book }
@@ -35,6 +35,56 @@ RSpec.describe CocinaObjectMutators::DroMutator do
     context 'when the cocina model has a blank viewing_direction' do
       it 'sets hasMemberOrders to empty' do
         expect(result.structural.hasMemberOrders).to be_empty
+      end
+    end
+
+    context 'when the cocina object is a virtual object' do
+      let(:cocina_object) do
+        dro = build(:dro_with_metadata, type: Cocina::Models::ObjectType.image)
+        dro.new(structural: dro.structural.new(hasMemberOrders: [{ members: %w[druid:bc123df4567 druid:gh456jk7890] }]))
+      end
+
+      before { cocina_model.viewing_direction = 'left-to-right' }
+
+      it 'keeps the constituents along with the viewing direction' do
+        expect(result.structural.hasMemberOrders.map(&:to_h))
+          .to eq([{ members: %w[druid:bc123df4567 druid:gh456jk7890], viewingDirection: 'left-to-right' }])
+      end
+    end
+
+    context 'when the viewing direction of a virtual object is cleared' do
+      let(:cocina_object) do
+        dro = build(:dro_with_metadata, type: Cocina::Models::ObjectType.image)
+        dro.new(structural: dro.structural.new(hasMemberOrders: [{ members: %w[druid:bc123df4567],
+                                                                   viewingDirection: 'right-to-left' }]))
+      end
+
+      before { cocina_model.viewing_direction = nil }
+
+      it 'keeps the constituents' do
+        expect(result.structural.hasMemberOrders.map(&:to_h)).to eq([{ members: %w[druid:bc123df4567] }])
+      end
+    end
+  end
+
+  describe 'collections' do
+    let(:cocina_object) { build(:dro_with_metadata, collection_ids: ['druid:bc123df4567']) }
+
+    context 'when the cocina model has updated collection_druids' do
+      let(:collection_druids) { %w[druid:gh456jk7890 druid:mn789pq0123] }
+
+      before { cocina_model.collection_druids = collection_druids }
+
+      it 'sets isMemberOf to the collection druids' do
+        expect(result.structural.isMemberOf).to eq(collection_druids)
+      end
+    end
+
+    context 'when the cocina model has no collection_druids' do
+      before { cocina_model.collection_druids = [] }
+
+      it 'removes the collections from isMemberOf' do
+        expect(result.structural.isMemberOf).to be_empty
       end
     end
   end
@@ -90,6 +140,32 @@ RSpec.describe CocinaObjectMutators::DroMutator do
         expect(result.access.embargo.download).to eq embargo_download
         expect(result.access.embargo.location).to be_nil
         expect(result.lock).to eq(cocina_object.lock)
+      end
+    end
+
+    context 'when embargo attributes are set on a request object' do
+      let(:cocina_object) { Cocina::Models.build_request(request_props, validate: false) }
+      let(:request_props) do
+        {
+          type: Cocina::Models::ObjectType.object,
+          identification: { sourceId: 'new:source-id' },
+          administrative: { hasAdminPolicy: 'druid:bc123df4567' },
+          description: { title: [{ value: 'The Title' }] }
+        }
+      end
+      let(:cocina_model) do
+        CocinaModels::Dro.new(source_id: 'new:source-id', apo_druid: 'druid:bc123df4567',
+                              content_type: Cocina::Models::ObjectType.object,
+                              access_view: 'world', access_download: 'world',
+                              embargo_release_date: DateTime.parse('2040-06-01'),
+                              embargo_view: 'dark', embargo_download: 'none')
+      end
+
+      it 'writes the embargo to the RequestDRO' do
+        expect(result).to be_a(Cocina::Models::RequestDRO)
+        expect(result.access.embargo.releaseDate).to eq DateTime.parse('2040-06-01')
+        expect(result.access.embargo.view).to eq 'dark'
+        expect(result.access.embargo.download).to eq 'none'
       end
     end
 
@@ -258,6 +334,149 @@ RSpec.describe CocinaObjectMutators::DroMutator do
         folio_link = result.identification.catalogLinks.find { |link| link.catalog == 'folio' }
         expect(folio_link.catalogRecordId).to eq('in11403803')
         expect(folio_link.refresh).to be false
+      end
+    end
+  end
+
+  describe 'barcode' do
+    context 'when the cocina model has a barcode' do
+      before { cocina_model.barcode = '36105010362304' }
+
+      it 'writes the barcode to the DROWithMetadata identification' do
+        expect(result.identification.barcode).to eq('36105010362304')
+      end
+    end
+  end
+
+  describe 'file access' do
+    subject(:result) { described_class.call(cocina_object:, cocina_model:, file_access_overwrite:) }
+
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: 'druid:bc123df4567').new(
+        access: { view: 'world', download: 'world' },
+        structural: {
+          contains: [{
+            type: Cocina::Models::FileSetType.file,
+            externalIdentifier: 'bc123df4567_1',
+            label: 'Object 1',
+            version: 1,
+            structural: {
+              contains: [{
+                type: Cocina::Models::ObjectType.file,
+                externalIdentifier: 'druid:bc123df4567/report.pdf',
+                label: 'report.pdf',
+                filename: 'report.pdf',
+                version: 1,
+                access: { view: 'world', download: 'world' },
+                administrative: { publish: true, sdrPreserve: sdr_preserve, shelve: true }
+              }]
+            }
+          }]
+        }
+      )
+    end
+    let(:file_access_overwrite) do
+      Contents::FileAccessOverwrite.new(previous_access: cocina_object.access,
+                                        access: { view: 'stanford', download: 'stanford' }, overwrite:)
+    end
+    let(:overwrite) { true }
+    let(:sdr_preserve) { true }
+    let(:file) { result.structural.contains.first.structural.contains.first }
+
+    context 'when the access changed' do
+      before { cocina_model.update(access_view: 'stanford', access_download: 'stanford') }
+
+      it 'applies it to the files' do
+        expect(file.access).to have_attributes(view: 'stanford', download: 'stanford')
+        expect(file.administrative).to have_attributes(publish: true, sdrPreserve: true, shelve: true)
+      end
+    end
+
+    context 'when the access changed without overwriting file access' do
+      let(:overwrite) { false }
+
+      before { cocina_model.update(access_view: 'stanford', access_download: 'stanford') }
+
+      it 'does not change the files' do
+        expect(file.access).to have_attributes(view: 'world', download: 'world')
+      end
+    end
+
+    context 'when changed to dark without a file access overwrite' do
+      let(:file_access_overwrite) { nil }
+
+      before { cocina_model.update(access_view: 'dark', access_download: 'none') }
+
+      it 'makes the files dark and unshelved, which cocina requires' do
+        expect(file.access).to have_attributes(view: 'dark', download: 'none')
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: false)
+      end
+    end
+
+    context 'when changed to dark with a file that is not preserved' do
+      let(:file_access_overwrite) { nil }
+      let(:sdr_preserve) { false }
+
+      before { cocina_model.update(access_view: 'dark', access_download: 'none') }
+
+      it 'removes the file and the file set it empties' do
+        expect(result.structural.contains).to be_empty
+      end
+    end
+  end
+
+  describe 'file shelve' do
+    let(:cocina_object) do
+      build(:dro_with_metadata, id: 'druid:bc123df4567', type: previous_content_type).new(
+        access: { view: 'world', download: 'world' },
+        structural: {
+          contains: [{
+            type: Cocina::Models::FileSetType.file,
+            externalIdentifier: 'bc123df4567_1',
+            label: 'File 1',
+            version: 1,
+            structural: {
+              contains: [{
+                type: Cocina::Models::ObjectType.file,
+                externalIdentifier: 'druid:bc123df4567/archive.warc',
+                label: 'archive.warc',
+                filename: 'archive.warc',
+                version: 1,
+                access: { view: 'world', download: 'world' },
+                administrative: { publish: false, sdrPreserve: true, shelve: true }
+              }]
+            }
+          }]
+        }
+      )
+    end
+    let(:previous_content_type) { Cocina::Models::ObjectType.webarchive_binary }
+    let(:file) { result.structural.contains.first.structural.contains.first }
+
+    before { cocina_model.content_type = content_type }
+
+    context 'when changed from webarchive-binary to another content type' do
+      let(:content_type) { Cocina::Models::ObjectType.object }
+
+      it 'sets each file to shelve as it publishes' do
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: false)
+      end
+    end
+
+    context 'when the content type stays webarchive-binary' do
+      let(:content_type) { Cocina::Models::ObjectType.webarchive_binary }
+
+      it 'keeps the files shelved' do
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: true)
+      end
+    end
+
+    context 'when changed from another content type' do
+      let(:previous_content_type) { Cocina::Models::ObjectType.object }
+      let(:content_type) { Cocina::Models::ObjectType.image }
+
+      it 'does not change the files' do
+        expect(file.administrative).to have_attributes(publish: false, sdrPreserve: true, shelve: true)
       end
     end
   end

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 
-<html>
+<html lang="en">
   <head>
-    <title><%= content_for(:title) || 'Argo B3' %></title>
+    <title><%= document_title %></title>
 
     <meta name="viewport" content="width=device-width,initial-scale=1">
 
@@ -18,9 +18,6 @@
     <%= capybara_lockstep if defined?(Capybara::Lockstep) %>
 
     <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%# = tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
 
     <link rel="icon" href="/icon.png" type="image/png">
 
@@ -39,30 +36,46 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <%= turbo_stream_from 'notifications', current_user, data: { turbo_permanent: true } %>
+  <body data-controller="preserve-open-dropdowns preserve-flash-alerts">
+    <%= render SdrViewComponents::Elements::SkipLinksComponent.new %>
+    <%# An id keeps morph refreshes from adding duplicate subscriptions (and so duplicate toasts). %>
+    <%= turbo_stream_from 'notifications', current_user, id: 'notifications-stream', data: { turbo_permanent: true } %>
     <%= render HeaderComponent.new %>
-    <div class="container mt-3">
-      <%# This prevents the flash from being cached by turbo. %>
-      <div data-turbo-temporary="true">
-        <% flash.filter { |type, _| type.to_sym != :toast }.each do |flash_type, msg| %>
-          <%= render SdrViewComponents::Elements::AlertComponent.new(variant: flash_type, title: msg) %>
-        <% end %>
-      </div>
-    </div>
+    <%= render Search::FormComponent.new(current_search_form: @search_form, last_search_form: @last_search_form) %>
+    <%= render ImpersonationBannerComponent.new %>
 
-    <%# Toasts can be rendered into this container. %>
-    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080" id="toast-container" data-turbo-permanent="true">
+    <%# Toasts can be rendered into this container, or shown from JS with the toast-container Stimulus controller. %>
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080" id="toast-container" data-turbo-permanent
+         data-controller="toast-container" data-action="toast:show@window->toast-container#show">
     </div>
-    <%# Because the toast-container is permanent, appending via turbo stream. %>
-    <% if flash[:toast].present? %>
-      <%= turbo_stream.append 'toast-container' do %>
-        <!-- Do not disappear in test env to allow for testing, but disappear in other environments. -->
-        <%= render SdrViewComponents::Elements::ToastComponent.new(title: flash[:toast], disappearing: !Rails.env.test?) %>
+    <%# The toast that the toast-container Stimulus controller copies, filling in the title. %>
+    <template id="toast-template">
+      <%= render SdrViewComponents::Elements::ToastComponent.new(title: tag.span(data: { toast_title: true }),
+                                                                 disappearing: !Rails.env.test?) %>
+    </template>
+    <%= render Elements::FlashToastComponent.new %>
+
+    <%# A polite live region outside the parts of a page that are updated in place, for announcing a change once an update is done (e.g., the value picked in a facet search box). %>
+    <div id="page-status" role="status" class="visually-hidden"></div>
+
+    <%# tabindex lets the skip link move focus here. %>
+    <main id="main-container" tabindex="-1">
+      <%# A full-width band above the flash alerts (e.g., the dashboard's heading). %>
+      <%= yield :page_header %>
+      <%# Below a page header, the flash takes up space only when it has alerts, so the band meets the content below it. %>
+      <%= tag.div class: ['container', content_for?(:page_header) ? 'flash-below-page-header' : 'mt-3'] do %>
+        <%# This prevents the flash from being cached by turbo. The preserve-flash-alerts controller keeps alerts across morphs. %>
+        <div id="flash-alerts" data-turbo-temporary="true">
+          <%# flash[:dismissible] lists the flash types whose alerts have a close button (e.g., ['success']). %>
+          <% dismissible_types = Array(flash[:dismissible]).map(&:to_s) %>
+          <% flash.reject { |type, _| %w[toast dismissible].include?(type.to_s) }.each do |flash_type, msg| %>
+            <%= render SdrViewComponents::Elements::AlertComponent.new(variant: flash_type, title: msg, dismissible: dismissible_types.include?(flash_type.to_s)) %>
+          <% end %>
+        </div>
       <% end %>
-    <% end %>
 
-    <%= yield %>
+      <%= yield %>
+    </main>
     <%= render SdrViewComponents::Structure::FooterComponent.new %>
   </body>
 </html>

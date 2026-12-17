@@ -16,10 +16,10 @@ RSpec.describe Search::HierarchicalFacetComponent, type: :component do
     ]
   end
 
-  let(:search_form) { SearchForm.new }
+  let(:search_form) { ResultsSearchForm.new }
   let(:form_field) { :tags }
-  let(:facet_path_helper) { Search::Facets::TAGS.facet_path_helper }
-  let(:facet_children_path_helper) { Search::Facets::TAGS.facet_children_path_helper }
+  let(:facet_path_helper) { Search::FacetPathResolver.index_path_helper(facet_config: Search::Facets::TAGS, search_form:) }
+  let(:facet_children_path_helper) { Search::FacetPathResolver.children_path_helper(facet_config: Search::Facets::TAGS, search_form:) }
   let(:facet_search_path_helper) { nil }
 
   before do
@@ -29,7 +29,7 @@ RSpec.describe Search::HierarchicalFacetComponent, type: :component do
   it 'renders the hierarchical facet' do
     render_inline(component)
 
-    expect(page).to have_css('section[aria-label="Tags"] h3', text: 'Tags')
+    expect(page).to have_css('section[aria-label="Tag"] h3', text: 'Tag')
     # There is a turbo-frame around the facet values
     expect(page).to have_css('turbo-frame#tags-facet-page1 ul')
 
@@ -38,17 +38,17 @@ RSpec.describe Search::HierarchicalFacetComponent, type: :component do
   end
 
   context 'when facet search is enabled' do
-    let(:facet_search_path_helper) { Search::Facets::TAGS.facet_search_path_helper }
+    let(:facet_search_path_helper) { Search::FacetPathResolver.search_path_helper(facet_config: Search::Facets::TAGS, search_form:) }
 
     it 'renders the facet search input' do
       render_inline(component)
 
-      expect(page).to have_field('Search these tags', type: 'text')
+      expect(page).to have_field('Search tag', type: 'text')
     end
   end
 
   context 'when paging is enabled' do
-    let(:facet_page_path_helper) { Search::Facets::TAGS.facet_path_helper }
+    let(:facet_page_path_helper) { Search::FacetPathResolver.index_path_helper(facet_config: Search::Facets::TAGS, search_form:) }
 
     before do
       allow(facet_counts).to receive(:total_pages).and_return(3)

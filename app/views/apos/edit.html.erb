@@ -1,0 +1,16 @@
+<%= page_title(t('edit.apos.edit.title'), name: @title) %>
+
+<%= render Layout::ContainerComponent.new(heading: t('edit.apos.edit.title'), subtitle: @title) do %>
+
+  <%= form_with(model: @edit_apo_form, url: apo_path(@druid), method: :patch, class: 'b3-form') do |form| %>
+    <%= form.hidden_field :lock %>
+
+    <%= render Edit::ApoFieldsComponent.new(form:, agreement_options: @agreement_options) %>
+
+    <%= render Edit::VersionDescriptionComponent.new(form:, label_classes: 'fw-bold', container_classes: 'my-field') %>
+
+    <%= render Elements::FormFooterComponent.new(cancel_path: object_path(@druid), confirm_cancel: true) do %>
+      <%= render SdrViewComponents::Forms::SubmitComponent.new(label: t('edit.apos.edit.buttons.deposit')) %>
+    <% end %>
+  <% end %>
+<% end %>

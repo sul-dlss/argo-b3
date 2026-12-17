@@ -1,0 +1,12 @@
+<%# The report covers a search, so object-type-search sets the boxes' colors. %>
+<div class="object-type-search">
+  <%= render Show::CompactBoxRowComponent.new do %>
+    <% boxes.each do |heading, value| %>
+      <div class="show-box">
+        <%= render Show::CompactBoxComponent.new(heading:, heading_level: :h4) do %>
+          <p class="mb-0 fs-4"><%= value %></p>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

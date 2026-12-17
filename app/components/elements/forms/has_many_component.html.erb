@@ -1,0 +1,17 @@
+<%= tag.div class: container_classes, data: { controller: 'has-many' } do %>
+  <div data-has-many-target="container">
+    <template data-has-many-target="template">
+      <%= form.fields_for field_name, template_record, child_index: 'NEW_RECORD' do |nested_form| %>
+        <%= render Elements::Forms::HasManyRowComponent.new(form: nested_form, form_component:) %>
+      <% end %>
+    </template>
+
+    <%= form.fields_for field_name do |nested_form| %>
+      <%= render Elements::Forms::HasManyRowComponent.new(form: nested_form, form_component:) %>
+    <% end %>
+  </div>
+
+  <%= render SdrViewComponents::Elements::ButtonComponent.new(label: add_button_label,
+                                                              variant: :'outline-primary',
+                                                              data: { action: 'has-many#add' }) %>
+<% end %>

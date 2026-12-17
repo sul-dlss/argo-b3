@@ -31,13 +31,13 @@ RSpec.describe BulkActions::ManageLicenseAndRightsStatementsJob do
   let(:job_item) do
     described_class::JobItem.new(druid:, index: 0, job:).tap do |item|
       allow(item).to receive(:open_new_version_if_needed!)
-      allow(item).to receive(:close_version_if_needed!)
       allow(item).to receive(:check_update_ability?).and_return(true)
     end
   end
 
   before do
     allow(described_class::JobItem).to receive(:new).and_return(job_item)
+    allow(File).to receive(:open).and_call_original
     allow(File).to receive(:open).with(bulk_action.log_filepath, 'a').and_return(log)
     allow(Sdr::Repository).to receive(:find).with(druid:).and_return(cocina_object)
     allow(Sdr::Repository).to receive(:update)
@@ -47,9 +47,6 @@ RSpec.describe BulkActions::ManageLicenseAndRightsStatementsJob do
     job.perform_now
 
     expect(job_item).to have_received(:check_update_ability?)
-    expect(job_item)
-      .to have_received(:open_new_version_if_needed!)
-      .with(description: 'Updated license, copyright statement, and/or use and reproduction statement')
 
     expect(Sdr::Repository).to have_received(:update) do |args|
       updated_cocina_object = args[:cocina_object]
@@ -59,8 +56,6 @@ RSpec.describe BulkActions::ManageLicenseAndRightsStatementsJob do
       expect(args[:user_name]).to eq(bulk_action.user.sunetid)
       expect(args[:description]).to eq('Updated license, copyright statement, and/or use and reproduction statement')
     end
-
-    expect(job_item).to have_received(:close_version_if_needed!)
 
     expect(bulk_action.reload.druid_count_total).to eq(1)
     expect(bulk_action.druid_count_success).to eq(1)
@@ -78,7 +73,6 @@ RSpec.describe BulkActions::ManageLicenseAndRightsStatementsJob do
     it 'does not update the object' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(bulk_action.reload.druid_count_total).to eq(1)
@@ -95,9 +89,8 @@ RSpec.describe BulkActions::ManageLicenseAndRightsStatementsJob do
     it 'marks the row successful without updating' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
-      expect(log.string).to include('No changes made for')
+      expect(log.string).to include("#{druid}\tSuccess: No changes made")
 
       expect(bulk_action.reload.druid_count_total).to eq(1)
       expect(bulk_action.druid_count_success).to eq(1)
@@ -111,7 +104,6 @@ RSpec.describe BulkActions::ManageLicenseAndRightsStatementsJob do
     it 'fails and does not update' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
       expect(log.string).to include('Not an item or collection')
 

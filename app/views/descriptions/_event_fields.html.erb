@@ -1,3 +1,4 @@
+<% row_index = description_row_index %>
 <%
   if event.nil?
     curated = true
@@ -25,11 +26,11 @@
 <div class="border rounded p-2 mb-2" data-item data-field-type="event" data-controller="description-field">
   <% if curated %>
     <%# Preserve full original JSON so location codes, date encoding, notes survive round-trip %>
-    <input type="hidden" name="description[event][][_original]" value="<%= event.to_json %>">
+    <input type="hidden" name="item[description_fields][event][<%= row_index %>][_original]" value="<%= event.to_json %>">
 
     <div class="row g-2 mb-2 align-items-center">
       <div class="col-auto">
-        <select class="form-select" name="description[event][][type]" aria-label="Event type">
+        <select class="form-select" name="item[description_fields][event][<%= row_index %>][type]" aria-label="Event type">
           <option value="">-- type --</option>
           <option value="acquisition"      <%= 'selected' if event_type == 'acquisition' %>>Acquisition</option>
           <option value="broadcast"        <%= 'selected' if event_type == 'broadcast' %>>Broadcast</option>
@@ -49,7 +50,7 @@
         <div class="col">
           <input type="text"
                  class="form-control"
-                 name="description[event][][date_start_value]"
+                 name="item[description_fields][event][<%= row_index %>][date_start_value]"
                  value="<%= date_start_val %>"
                  placeholder="Start date"
                  aria-label="Start date">
@@ -57,7 +58,7 @@
         <div class="col">
           <input type="text"
                  class="form-control"
-                 name="description[event][][date_end_value]"
+                 name="item[description_fields][event][<%= row_index %>][date_end_value]"
                  value="<%= date_end_val %>"
                  placeholder="End date"
                  aria-label="End date">
@@ -66,14 +67,14 @@
         <div class="col">
           <input type="text"
                  class="form-control"
-                 name="description[event][][date_value]"
+                 name="item[description_fields][event][<%= row_index %>][date_value]"
                  value="<%= date_val %>"
                  placeholder="Date (e.g. 1978, 2001-06-15)"
                  aria-label="Event date">
         </div>
       <% end %>
       <div class="col-auto">
-        <button class="btn btn-sm btn-outline-danger"
+        <button type="button" class="btn btn-sm btn-outline-danger"
                 data-action="description-editor#removeItem"
                 aria-label="Remove event">&times;</button>
       </div>
@@ -82,7 +83,7 @@
       <div class="col">
         <input type="text"
                class="form-control"
-               name="description[event][][publisher_value]"
+               name="item[description_fields][event][<%= row_index %>][publisher_value]"
                value="<%= publisher_val %>"
                placeholder="Publisher (optional)"
                aria-label="Publisher">
@@ -90,13 +91,13 @@
       <div class="col">
         <input type="text"
                class="form-control"
-               name="description[event][][place_value]"
+               name="item[description_fields][event][<%= row_index %>][place_value]"
                value="<%= place_val %>"
                placeholder="Place (e.g. New York)"
                aria-label="Event place">
       </div>
     </div>
-    <%= render 'descriptions/json_toggle', json_data: event || {}, field_name: 'description[event][][_raw_json]' %>
+    <%= render 'descriptions/json_toggle', json_data: event || {}, field_name: "item[description_fields][event][#{row_index}][_raw_json]" %>
 
   <% else %>
     <%# Complex event (parallelEvent, structured date range, multi-contributor) — raw JSON escape hatch %>
@@ -112,12 +113,12 @@
           This event contains <%= reasons.to_sentence %> and must be edited as JSON.
         </p>
         <textarea rows="8" class="form-control font-monospace"
-                  name="description[event][][_raw_json]"
+                  name="item[description_fields][event][<%= row_index %>][_raw_json]"
                   aria-label="Event JSON"
                   data-controller="json-formatter"
                   data-action="blur->json-formatter#format"><%= JSON.pretty_generate(event) %></textarea>
       </div>
-      <button class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
+      <button type="button" class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
               data-action="description-editor#removeItem"
               aria-label="Remove event">&times;</button>
     </div>

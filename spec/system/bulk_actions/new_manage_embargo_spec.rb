@@ -18,11 +18,13 @@ RSpec.describe 'Create a new manage embargo bulk action' do
       click_link bulk_action_label
 
       expect(page).to have_css('h1', text: bulk_action_label)
+      expect(page).to have_field('Upload a CSV or Excel file', type: 'file')
+      expect(page).to have_text('The spreadsheet must include columns for:')
       attach_file 'Upload a CSV or Excel file', 'spec/fixtures/files/manage_embargo.csv'
 
       fill_in 'Describe this bulk action', with: 'Update embargoes for test items'
 
-      expect(page).to have_checked_field('Close version once action is complete')
+      expect(page).to have_checked_field('Deposit objects once action is complete')
       click_button 'Submit'
 
       expect(page).to have_current_path(bulk_actions_path)
@@ -54,6 +56,22 @@ RSpec.describe 'Create a new manage embargo bulk action' do
 
       expect(page).to have_invalid_feedback('Upload a CSV or Excel file',
                                             text: 'missing headers: release_date.')
+    end
+  end
+
+  context 'with a file that has location-based access but no location column' do
+    it 'shows an error message' do
+      visit new_bulk_actions_manage_embargo_path
+
+      expect(page).to have_css('h1', text: bulk_action_label)
+      attach_file 'Upload a CSV or Excel file', 'spec/fixtures/files/manage_embargo_missing_location.csv'
+
+      fill_in 'Describe this bulk action', with: 'Update embargoes for test items'
+
+      click_button 'Submit'
+
+      expect(page).to have_invalid_feedback('Upload a CSV or Excel file',
+                                            text: 'missing headers: location.')
     end
   end
 end

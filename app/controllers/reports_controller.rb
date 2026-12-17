@@ -2,6 +2,10 @@
 
 # Controller for reports
 class ReportsController < ApplicationController
+  # Sends report chunks to the client as they are received from Solr, rather than buffering the whole report.
+  include ActionController::Live
+  include PriorSearchConcern
+
   before_action :set_report_form, only: %i[download preview]
 
   # Reports don't require authorization.
@@ -26,11 +30,12 @@ class ReportsController < ApplicationController
     Reports::Fields::ACCESS_RIGHTS
   ].freeze
 
-  CITATION_FIELDS = [
+  DESCRIPTION_FIELDS = [
     Reports::Fields::AUTHORS,
     Reports::Fields::PUBLICATION_PLACE,
     Reports::Fields::PUBLISHER,
-    Reports::Fields::PUBLICATION_CREATED_DATE
+    Reports::Fields::PUBLICATION_CREATED_DATE,
+    Reports::Fields::GENRE
   ].freeze
 
   HISTORY_FIELDS = [
@@ -62,10 +67,17 @@ class ReportsController < ApplicationController
     Reports::Fields::PRESERVATION_SIZE
   ].freeze
 
+  # The number of rows shown in the report preview.
+  PREVIEW_ROWS = 5
+
   def show
     @report_form = ReportForm.new(fields: FREQUENTLY_USED_FIELDS.map(&:field))
-    set_from_last_search_cookie
-    @report_form.source = 'results' if @search_form.present?
+    set_source_search
+    return if @source_search_form.blank?
+
+    @report_form.source = 'results'
+    @example_druids = Searchers::DruidList.call(search_form: @source_search_form, user_scope: current_user_scope,
+                                                limit: 6)
   end
 
   def download
@@ -81,11 +93,11 @@ class ReportsController < ApplicationController
   private
 
   def report_params
-    params.expect(report: [:source, :druid_list, { fields: [] }])
+    ReportForm.params_from(params)
   end
 
   def rows
-    params[:commit] == 'Preview' ? 5 : 10_000_000
+    action_name == 'preview' ? PREVIEW_ROWS : 10_000_000
   end
 
   def add_report_response_headers
@@ -103,16 +115,18 @@ class ReportsController < ApplicationController
     end
   end
 
+  # The search the form carries, as on a bulk action form (see PriorSearchConcern#source_search_form).
   def generate_report_from_last_search(stream: nil)
-    form_params, @total_results = cookies.signed[:last_search]&.values_at('form', 'total_results')
-    search_form = SearchForm.new(form_params).without(:page)
+    search_form = (source_search_form || ResultsSearchForm.new).without(:page)
 
-    Searchers::Report.call(search_form:, fields: @report_form.fields, rows:, stream:)
+    Searchers::Report.call(search_form:, fields: @report_form.fields, rows:, stream:,
+                           user_scope: current_user_scope)
   end
 
   def generate_report_from_druids(stream: nil)
     druids = DruidSupport.parse_list(@report_form.druid_list)
-    Searchers::ReportByDruid.call(druids:, fields: @report_form.fields, rows:, stream:)
+    Searchers::ReportByDruid.call(druids:, fields: @report_form.fields, rows:, stream:,
+                                  user_scope: current_user_scope)
   end
 
   def set_report_form

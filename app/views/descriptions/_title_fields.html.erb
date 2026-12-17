@@ -1,3 +1,4 @@
+<% row_index = description_row_index %>
 <%
   if title.nil?
     curated_simple = true
@@ -22,11 +23,11 @@
 <div data-item data-field-type="title" data-controller="description-field" class="mb-2">
   <% if curated_struct %>
     <%# Preserve full original so status, non-editable attrs survive round-trip %>
-    <input type="hidden" name="description[title][][_original]" value="<%= title.to_h.to_json %>">
+    <input type="hidden" name="item[description_fields][title][<%= row_index %>][_original]" value="<%= title.to_h.to_json %>">
 
     <div class="border rounded p-2 mb-2">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <select class="form-select" style="width: auto" name="description[title][][type]" aria-label="Title type">
+        <select class="form-select" style="width: auto" name="item[description_fields][title][<%= row_index %>][type]" aria-label="Title type">
           <option value=""            <%= 'selected' if title_type.blank? %>>— title type —</option>
           <option value="alternative" <%= 'selected' if title_type == 'alternative' %>>Alternative</option>
           <option value="uniform"     <%= 'selected' if title_type == 'uniform' %>>Uniform</option>
@@ -35,7 +36,7 @@
           <option value="parallel"    <%= 'selected' if title_type == 'parallel' %>>Parallel</option>
           <option value="supplied"    <%= 'selected' if title_type == 'supplied' %>>Supplied</option>
         </select>
-        <button class="btn btn-sm btn-outline-danger"
+        <button type="button" class="btn btn-sm btn-outline-danger"
                 data-action="description-editor#removeItem"
                 aria-label="Remove title">&times;</button>
       </div>
@@ -44,14 +45,14 @@
           <div class="col">
             <input type="text"
                    class="form-control"
-                   name="description[title][][struct_parts][][value]"
+                   name="item[description_fields][title][<%= row_index %>][struct_parts][][value]"
                    value="<%= part.value %>"
                    placeholder="Value"
                    aria-label="Title part value">
           </div>
           <div class="col-auto">
             <select class="form-select"
-                    name="description[title][][struct_parts][][type]"
+                    name="item[description_fields][title][<%= row_index %>][struct_parts][][type]"
                     aria-label="Title part type">
               <option value="">-- type --</option>
               <option value="main title"          <%= 'selected' if part.type == 'main title' %>>Main title</option>
@@ -63,21 +64,23 @@
           </div>
         </div>
       <% end %>
-      <%= render 'descriptions/json_toggle', json_data: title.to_h, field_name: 'description[title][][_raw_json]' %>
+      <%= render 'descriptions/json_toggle', json_data: title.to_h, field_name: "item[description_fields][title][#{row_index}][_raw_json]" %>
     </div>
 
   <% elsif curated_simple %>
+    <%# Keeps the fields this form does not show (e.g., a source URI) when the entry is saved. %>
+    <%= hidden_field_tag "item[description_fields][title][#{row_index}][_original]", (title&.to_h || {}).to_json, id: nil %>
     <div class="row g-2 mb-2 align-items-center">
       <div class="col">
         <input type="text"
                class="form-control"
-               name="description[title][][value]"
+               name="item[description_fields][title][<%= row_index %>][value]"
                value="<%= title&.value %>"
                placeholder="Title"
                aria-label="Title value">
       </div>
       <div class="col-auto">
-        <select class="form-select" name="description[title][][type]" aria-label="Title type">
+        <select class="form-select" name="item[description_fields][title][<%= row_index %>][type]" aria-label="Title type">
           <option value=""          <%= 'selected' if title_type.blank? %>>Main title</option>
           <option value="alternative" <%= 'selected' if title_type == 'alternative' %>>Alternative</option>
           <option value="uniform"     <%= 'selected' if title_type == 'uniform' %>>Uniform</option>
@@ -88,12 +91,12 @@
         </select>
       </div>
       <div class="col-auto">
-        <button class="btn btn-sm btn-outline-danger"
+        <button type="button" class="btn btn-sm btn-outline-danger"
                 data-action="description-editor#removeItem"
                 aria-label="Remove title">&times;</button>
       </div>
     </div>
-    <%= render 'descriptions/json_toggle', json_data: title.to_h, field_name: 'description[title][][_raw_json]' %>
+    <%= render 'descriptions/json_toggle', json_data: title.to_h, field_name: "item[description_fields][title][#{row_index}][_raw_json]" %>
 
   <% else %>
     <%# Deeply nested structuredValue — raw JSON escape hatch %>
@@ -103,12 +106,12 @@
           This title contains nested structured values and must be edited as JSON.
         </p>
         <textarea rows="8" class="form-control font-monospace"
-                  name="description[title][][_raw_json]"
+                  name="item[description_fields][title][<%= row_index %>][_raw_json]"
                   aria-label="Title JSON"
                   data-controller="json-formatter"
                   data-action="blur->json-formatter#format"><%= JSON.pretty_generate(title.to_h) %></textarea>
       </div>
-      <button class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
+      <button type="button" class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
               data-action="description-editor#removeItem"
               aria-label="Remove title">&times;</button>
     </div>

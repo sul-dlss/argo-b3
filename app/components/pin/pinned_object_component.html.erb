@@ -1,0 +1,16 @@
+<% if pinned %>
+  <%= render SdrViewComponents::Elements::IconButtonFormComponent.new(link: pinned_object_path(druid),
+                                                                      icon: :pin,
+                                                                      label: 'Unpin',
+                                                                      method: :delete,
+                                                                      classes: 'pin pinned',
+                                                                      icon_classes: 'fs-4') %>
+<% else %>
+  <%= render SdrViewComponents::Elements::IconButtonFormComponent.new(link: pinned_objects_path,
+                                                                      icon: :unpin,
+                                                                      label: 'Pin',
+                                                                      method: :post,
+                                                                      params: { druid: },
+                                                                      classes: 'pin not-pinned',
+                                                                      icon_classes: 'fs-4') %>
+<% end %>

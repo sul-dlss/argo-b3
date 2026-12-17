@@ -1,33 +1,24 @@
-<div class="container py-2" data-controller="report">
+<%= page_title(t('reports.title')) %>
+
+<%= render Layout::ContainerComponent.new(heading: t('reports.title'), data: { controller: 'report', report_preview_url_value: preview_report_path }) do %>
   <%= form_with model: @report_form, url: download_report_path do |form| %>
-    <fieldset data-controller="radio">
-      <legend>Select source of items for report:</legend>
+    <%= render Elements::Forms::SelectSourceComponent.new(
+          form:, search_form: @source_search_form, total_results: @total_results, example_druids: @example_druids,
+          label: 'Select source of items for report',
+          radio_action: 'report#update',
+          druids_radio_data: { report_target: 'sourceRadio' },
+          druid_list_data: { report_target: 'druidListInput', action: 'input->report#updateSubmit change->report#update' }
+        ) %>
 
-      <div class="form-check mt-3">
-        <%= form.radio_button :source, 'results', class: 'form-check-input', disabled: !defined?(@search_form), data: { radio_target: 'radio', action: 'radio#toggle report#updateSubmit' } %>
-        <%= form.label :source_results, 'From last search', class: 'form-check-label' %>
-
-        <% if defined?(@search_form) %>
-          <p><%= @total_results %> items for: <%= @search_form.to_s %></p>
-        <% end %>
-      </div>
-
-      <div class="form-check">
-        <%= form.radio_button :source, 'druids', class: 'form-check-input', data: { radio_target: 'radio', action: 'radio#toggle report#updateSubmit', report_target: 'sourceRadio' } %>
-        <%= form.label :source_druids, 'From druid list', class: 'form-check-label' %>
-
-        <%= form.label :druid_list, 'Enter druid list', class: 'form-label visually-hidden' %>
-        <%= form.textarea :druid_list, rows: 5, class: 'form-control', data: { report_target: 'druidListInput', action: 'input->report#updateSubmit' } %>
-      </div>
-    </fieldset>
-
-    <fieldset class="mt-4" data-controller="checkbox-select">
-      <legend>Select fields to include in report:</legend>
+    <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: 'Select fields to include in report', classes: 'mt-4',
+                                                               data: { controller: 'checkbox-select' }) do %>
 
       <div class="mb-2">
-        <a href="#" class="fw-bold" data-action="click->checkbox-select#checkAll">Select All</a>
+        <%= render SdrViewComponents::Elements::ButtonComponent.new(label: 'Select all', variant: :link, classes: 'p-0 align-baseline fw-bold',
+                                                                    data: { action: 'click->checkbox-select#checkAll' }) %>
         |
-        <a href="#" class="fw-bold" data-action="click->checkbox-select#checkNone">Deselect All</a>
+        <%= render SdrViewComponents::Elements::ButtonComponent.new(label: 'Deselect all', variant: :link, classes: 'p-0 align-baseline fw-bold',
+                                                                    data: { action: 'click->checkbox-select#checkNone' }) %>
       </div>
 
       <div class="row">
@@ -36,7 +27,7 @@
         </div>
 
         <div class="col">
-          <%= render Report::FieldsSectionComponent.new(form:, label: 'Citation', field_configs: ReportsController::CITATION_FIELDS) %>
+          <%= render Report::FieldsSectionComponent.new(form:, label: 'Description', field_configs: ReportsController::DESCRIPTION_FIELDS) %>
           <%= render Report::FieldsSectionComponent.new(form:, label: 'History', field_configs: ReportsController::HISTORY_FIELDS, classes: 'mt-3') %>
         </div>
 
@@ -45,13 +36,25 @@
           <%= render Report::FieldsSectionComponent.new(form:, label: 'Content', field_configs: ReportsController::CONTENT_FIELDS, classes: 'mt-3') %>
         </div>
       </div>
-    </fieldset>
+    <% end %>
 
-    <div class="d-flex gap-2 my-3">
-      <%= form.submit 'Download', class: 'btn btn-primary', formtarget: '_blank' %>
-      <%= form.submit 'Preview', class: 'btn btn-primary', formaction: preview_report_path, data: { turbo_frame: 'report-preview' } %>
-    </div>
+    <%= render Elements::FormFooterComponent.new(classes: 'mb-3') do %>
+      <%= render SdrViewComponents::Forms::SubmitComponent.new(value: 'Download', variant: :primary, formtarget: '_blank') do %>
+        <%= new_tab_label('Download') %>
+      <% end %>
+    <% end %>
   <% end %>
 
-  <%= turbo_frame_tag 'report-preview' %>
-</div>
+  <%= render SdrViewComponents::Elements::HorizontalRuleComponent.new(classes: 'my-4') %>
+
+  <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, variant: :h3, text: 'Preview', classes: 'mt-4') %>
+  <p>The first <%= ReportsController::PREVIEW_ROWS %> rows of the report, updated when you change the source or fields.</p>
+  <div class="visually-hidden" role="status" data-report-target="status"></div>
+  <%= turbo_frame_tag 'report-preview', data: { report_target: 'preview' } %>
+  <template data-report-target="loadingTemplate">
+    <%= render SdrViewComponents::Elements::SpinnerComponent.new(message: 'Loading preview...') %>
+  </template>
+  <template data-report-target="errorTemplate">
+    <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :danger, text: 'The preview could not be loaded. Change a field to try again.') %>
+  </template>
+<% end %>

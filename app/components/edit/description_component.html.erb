@@ -1,0 +1,99 @@
+<% if source_id_field? %>
+  <%= render SdrViewComponents::Forms::TextFieldComponent.new(
+        form:,
+        field_name: :source_id,
+        label_text: t('edit.items.fields.source_id.label'),
+        label_classes: 'fw-bold',
+        label_mark_required: true
+      ) %>
+<% end %>
+
+<%# A description spreadsheet cannot be uploaded while the description is refreshed from FOLIO. %>
+<div data-controller="disable-when-checked">
+  <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.folio_information.label'),
+                                                             classes: folio_information_classes) do %>
+    <%# The FOLIO Instance HRID and Barcode labels are regular weight, set apart from the bold fieldset legend,
+        rather than bold as DESIGN_STANDARDS FORM-2 says (issue #1753). %>
+    <%= render Edit::CatalogRecordIdComponent.new(form:) %>
+
+    <%= render SdrViewComponents::Elements::AlertComponent.new(variant: :info) do %>
+      <p class="mb-0"><%= refresh_help_text %></p>
+    <% end %>
+
+    <%= render SdrViewComponents::Forms::CheckboxComponent.new(
+          form:,
+          field_name: :catalog_link_refresh,
+          label_text: t('edit.items.fields.catalog_link_refresh.label'),
+          container_classes: 'my-field',
+          input_data: { disable_when_checked_target: 'checkbox', action: 'disable-when-checked#toggle' }
+        ) %>
+
+    <% if item_fields? %>
+      <%= render Edit::SerialsComponent.new(form:) %>
+    <% end %>
+
+    <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.additional_catalog_record_ids.label')) do %>
+      <%= render Elements::Forms::HasManyComponent.new(form:, field_name: :additional_folio_catalog_links,
+                                                       form_component: Edit::AdditionalCatalogRecordIdComponent,
+                                                       container_classes: 'my-fieldset',
+                                                       add_button_label: t('edit.items.fields.additional_catalog_record_ids.add_button')) %>
+    <% end %>
+
+    <% if item_fields? %>
+      <%= render Edit::BarcodeComponent.new(form:) %>
+    <% end %>
+  <% end %>
+
+  <% if field_editor? %>
+    <%# Proof of concept: the description is edited either with the field editor or by uploading a spreadsheet.
+        The outer fieldset is hidden and disabled while Refresh on deposit is checked, and toggle disables the
+        section that is not chosen, so only the chosen way's fields are submitted. %>
+    <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.description_source.label'),
+                                                               hidden_label: true,
+                                                               data: { disable_when_checked_target: 'dependent' }) do %>
+      <div data-controller="toggle">
+        <%= render SdrViewComponents::Forms::ToggleComponent.new(form:,
+                                                                 field_name: :description_source,
+                                                                 label_text: t('edit.items.fields.description_source.label'),
+                                                                 label_classes: 'fw-bold',
+                                                                 container_classes: 'my-field') do |component| %>
+          <% component.with_left_toggle_option(form:, field_name: :description_source,
+                                               label: t('edit.items.fields.description_source.fields'),
+                                               value: DescriptionFieldsFormConcern::DESCRIPTION_SOURCE_FIELDS,
+                                               data: { toggle_target: 'radio', toggle_section: 'fields',
+                                                       action: 'toggle#toggle' }) %>
+          <% component.with_right_toggle_option(form:, field_name: :description_source,
+                                                label: t('edit.items.fields.description_source.spreadsheet'),
+                                                value: DescriptionFieldsFormConcern::DESCRIPTION_SOURCE_SPREADSHEET,
+                                                data: { toggle_target: 'radio', toggle_section: 'spreadsheet',
+                                                        action: 'toggle#toggle' }) %>
+        <% end %>
+
+        <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.description_fields.label'),
+                                                                   hidden_label: true,
+                                                                   data: { toggle_target: 'section',
+                                                                           toggle_section: 'fields' }) do %>
+          <%= render SdrViewComponents::Forms::InvalidFeedbackComponent.new(form:, field_name: :description_fields,
+                                                                            classes: 'mb-3') %>
+          <%= render partial: 'descriptions/editor',
+                     locals: { description: form.object.description_for_field_editor, druid: form.object.druid,
+                               form_id: form.id } %>
+        <% end %>
+
+        <%= render SdrViewComponents::Forms::FieldsetComponent.new(label: t('edit.items.fields.description_source.spreadsheet'),
+                                                                   hidden_label: true,
+                                                                   data: { toggle_target: 'section',
+                                                                           toggle_section: 'spreadsheet' }) do %>
+          <%= render Edit::DescriptionCsvFileComponent.new(form:, druid_token:) %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <%= render Edit::DescriptionCsvFileComponent.new(form:, druid_token:,
+                                                     container_data: { disable_when_checked_target: 'dependent' }) %>
+  <% end %>
+</div>
+
+<% if item_fields? %>
+  <p class="mt-4 mb-5">You can view a preview of your changes on the item page once you click "Save as draft."</p>
+<% end %>

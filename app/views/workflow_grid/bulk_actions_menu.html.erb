@@ -1,0 +1,3 @@
+<%= turbo_frame_tag Search::BulkActionsMenuComponent::WORKFLOW_GRID_FRAME_ID do %>
+  <%= render Search::BulkActionsMenuComponent.new(search_form: @search_form) if @total_results.positive? %>
+<% end %>

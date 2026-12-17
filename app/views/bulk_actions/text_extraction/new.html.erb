@@ -1,0 +1,9 @@
+<%= form_with model: @bulk_action_form, url: @bulk_action_config.create_path do |form| %>
+  <%= render BulkActions::FormComponent.new(bulk_action_config: @bulk_action_config, form:) do %>
+    <%= render Elements::Forms::SelectSourceComponent.new(form:, search_form: @source_search_form, total_results: @total_results, example_druids: @example_druids) %>
+
+    <%= render LanguageSelectorComponent.new(form:) %>
+
+    <%= render Edit::TextExtractionWarningComponent.new(ocr: true, speech_to_text: Sdr::TextExtraction.speech_to_text_types.any?) %>
+  <% end %>
+<% end %>

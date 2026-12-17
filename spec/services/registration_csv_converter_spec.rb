@@ -15,7 +15,7 @@ RSpec.describe RegistrationCsvConverter do
         administrative: { hasAdminPolicy: 'druid:bc123df4567' },
         description: { title: [{ value: 'My new object' }] },
         identification: { sourceId: 'foo:123' },
-        structural: { isMemberOf: ['druid:bk024qs1808'] }
+        structural: { isMemberOf: ['druid:mn456pq7890'] }
       }
     )
   end
@@ -24,8 +24,8 @@ RSpec.describe RegistrationCsvConverter do
     let(:csv_string) do
       <<~CSV
         administrative_policy_object,collection,initial_workflow,content_type,source_id,title,rights_view,rights_download,tags,tags,tickets,tickets
-        druid:bc123df4567,druid:bk024qs1808,accessionWF,book,foo:123,My new object,world,world,csv : test,Project : two,DIGREQ-1234,DIGREQ-5678
-        xdruid:dj123qx4567,druid:bk024qs1808,accessionWF,book,foo:123,A Title,world,world
+        druid:bc123df4567,druid:mn456pq7890,accessionWF,book,foo:123,My new object,world,world,csv : test,Project : two,DIGREQ-1234,DIGREQ-5678
+        xdruid:dj123qx4567,druid:mn456pq7890,accessionWF,book,foo:123,A Title,world,world
       CSV
     end
 
@@ -35,6 +35,36 @@ RSpec.describe RegistrationCsvConverter do
       expect(results.first.value![:tags]).to eq(['csv : test', 'Project : two', 'Ticket : DIGREQ-1234',
                                                  'Ticket : DIGREQ-5678'])
       expect(results.second.success?).to be false
+    end
+  end
+
+  context 'when a web archive seed has no collection' do
+    let(:csv_string) do
+      <<~CSV
+        administrative_policy_object,collection,initial_workflow,content_type,source_id,title,rights_view,rights_download
+        druid:bc123df4567,,accessionWF,webarchive-seed,foo:123,https://example.com,world,world
+        druid:bc123df4567,druid:mn456pq7890,accessionWF,webarchive-seed,foo:456,https://example.org,world,world
+      CSV
+    end
+
+    it 'fails the seed without a collection' do
+      expect(results.first.failure.message).to eq('A web archive seed must be in a collection.')
+      expect(results.second.success?).to be true
+    end
+  end
+
+  context 'when druids in CSV lack the druid: prefix' do
+    let(:csv_string) do
+      <<~CSV
+        administrative_policy_object,collection,initial_workflow,content_type,source_id,title,rights_view,rights_download
+        bc123df4567,mn456pq7890,accessionWF,book,foo:123,My new object,world,world
+      CSV
+    end
+
+    it 'adds the druid: prefix to the admin policy and collection' do
+      expect(results.size).to be 1
+      expect(results.first.success?).to be true
+      expect(results.first.value![:request_cocina_object]).to eq(expected_cocina)
     end
   end
 
@@ -50,7 +80,7 @@ RSpec.describe RegistrationCsvConverter do
     let(:params) do
       {
         administrative_policy_object: 'druid:bc123df4567',
-        collection: 'druid:bk024qs1808',
+        collection: 'druid:mn456pq7890',
         initial_workflow: 'accessionWF',
         content_type: Cocina::Models::ObjectType.book,
         rights_view: 'world',
@@ -66,7 +96,7 @@ RSpec.describe RegistrationCsvConverter do
       expect(results.first.value![:workflow_name]).to eq('accessionWF')
       expect(results.first.value![:tags]).to eq(['csv : test', 'Project : two', 'Ticket : DIGREQ-1234',
                                                  'Ticket : DIGREQ-5678'])
-      expect(results.first.value![:cocina_object]).to eq(expected_cocina)
+      expect(results.first.value![:request_cocina_object]).to eq(expected_cocina)
     end
   end
 
@@ -81,7 +111,7 @@ RSpec.describe RegistrationCsvConverter do
     let(:params) do
       {
         administrative_policy_object: 'druid:bc123df4567',
-        collection: 'druid:bk024qs1808',
+        collection: 'druid:mn456pq7890',
         initial_workflow: 'accessionWF',
         content_type: Cocina::Models::ObjectType.book,
         tags: ['csv : test', 'Project : two']
@@ -91,7 +121,7 @@ RSpec.describe RegistrationCsvConverter do
     it 'uses default rights' do
       expect(results.size).to be 1
       expect(results.first.success?).to be true
-      expect(results.first.value![:cocina_object]).to eq(expected_cocina.new(access: {}))
+      expect(results.first.value![:request_cocina_object]).to eq(expected_cocina.new(access: {}))
     end
   end
 
@@ -106,7 +136,7 @@ RSpec.describe RegistrationCsvConverter do
     let(:params) do
       {
         administrative_policy_object: 'druid:bc123df4567',
-        collection: 'druid:bk024qs1808',
+        collection: 'druid:mn456pq7890',
         initial_workflow: 'accessionWF',
         content_type: Cocina::Models::ObjectType.book,
         rights_view: 'citation-only',
@@ -117,7 +147,7 @@ RSpec.describe RegistrationCsvConverter do
     it 'returns result with access citation-only model' do
       expect(results.size).to be 1
       expect(results.first.success?).to be true
-      expect(results.first.value![:cocina_object])
+      expect(results.first.value![:request_cocina_object])
         .to eq(expected_cocina.new(access: { 'view' => 'citation-only',
                                              'download' => 'none' }))
     end
@@ -134,7 +164,7 @@ RSpec.describe RegistrationCsvConverter do
     let(:params) do
       {
         administrative_policy_object: 'druid:bc123df4567',
-        collection: 'druid:bk024qs1808',
+        collection: 'druid:mn456pq7890',
         initial_workflow: 'accessionWF',
         content_type: Cocina::Models::ObjectType.book,
         tags: ['csv : test', 'Project : two']
@@ -144,7 +174,7 @@ RSpec.describe RegistrationCsvConverter do
     it 'returns result with access citation-only model' do
       expect(results.size).to be 1
       expect(results.first.success?).to be true
-      expect(results.first.value![:cocina_object])
+      expect(results.first.value![:request_cocina_object])
         .to eq(expected_cocina.new(access: { 'view' => 'citation-only',
                                              'download' => 'none' }))
     end

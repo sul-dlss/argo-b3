@@ -1,0 +1,24 @@
+<%= render Layout::ContainerComponent.new(heading:, data:) do %>
+
+  <%= form_with model: filter_form, url: multi_item_deposit_actions_path, method: :get,
+                id: 'multi-item-deposits-filter', class: 'd-flex gap-3 mb-4 align-items-start' do |form| %>
+    <% if admin? %>
+      <%= render Elements::Forms::MultiSelectFilterComponent.new(form:, field_name: :user_ids, options: filter_form.user_options,
+                                                                 label_text: 'Users') %>
+    <% end %>
+    <%= render Elements::Forms::MultiSelectFilterComponent.new(form:, field_name: :statuses, options: filter_form.status_options,
+                                                               label_text: 'Statuses') %>
+    <%= render SdrViewComponents::Forms::SelectFieldComponent.new(form:, field_name: :submitted_date, options: filter_form.submitted_date_options,
+                                                                  label_text: 'Submitted date') %>
+    <div class="pt-4">
+      <%= render SdrViewComponents::Forms::SubmitComponent.new(label: 'Filter', variant: 'outline-primary') %>
+    </div>
+  <% end %>
+
+  <%= render Elements::Pagination::BriefComponent.new(total_pages:, current_page:, path_func:, total_results: total_count, per_page: limit_value) %>
+
+  <%= render MultiItemDeposit::TableComponent.new(multi_item_deposit_actions:, label: heading, id: 'multi-item-deposits-history-table',
+                                                  show_user: admin?) %>
+
+  <%= render Elements::Pagination::FullComponent.new(total_pages:, current_page:, path_func:) %>
+<% end %>

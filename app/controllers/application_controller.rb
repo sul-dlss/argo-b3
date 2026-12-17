@@ -18,19 +18,31 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # Adding files (e.g., "Register and add files") opens managing files on its first step.
+  def manage_files_first_step_path(druid)
+    edit_content_path(druid, open_on: Contents::ManageFilesFlow::OPEN_ON_FIRST)
+  end
+
+  # A user who followed a link from a Notification (e.g., as an additional recipient) is told what it was about.
   def deny_access
-    flash[:warning] = helpers.t('errors.not_authorized')
+    notification = notification_followed
+    flash[:danger] = if notification
+                       I18n.t('errors.not_authorized_notified', subject: notification.subject_label)
+                     else
+                       helpers.t('errors.not_authorized')
+                     end
     redirect_to main_app.root_path
+  end
+
+  # @return [Noticed::Notification, nil] the current user's Notification whose link was followed, if any
+  def notification_followed
+    notification_id = params[ApplicationNotifier::NOTIFICATION_PARAM]
+    return if notification_id.blank? || current_user.nil?
+
+    current_user.notifications.find_by(id: notification_id)
   end
 
   def forbidden_access
     render plain: 'Forbidden', status: :forbidden
-  end
-
-  def set_from_last_search_cookie
-    return if cookies.signed[:last_search].blank?
-
-    form_params, @total_results = cookies.signed[:last_search]&.values_at('form', 'total_results')
-    @last_search_form = @search_form = SearchForm.new(form_params)
   end
 end

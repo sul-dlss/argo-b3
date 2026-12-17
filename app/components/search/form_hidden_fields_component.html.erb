@@ -1,8 +1,14 @@
+<%= form_builder.hidden_field :advanced if search_form.advanced? %>
 <%= form_builder.hidden_field :query if query_hidden_field? %>
-<%= form_builder.hidden_field :include_google_books if include_google_books_hidden_field? %>
+<%= form_builder.hidden_field :sort if sort_hidden_field? %>
 
 <% search_form.facet_attributes.each do |attr_name, values| %>
-  <% Array(values).each do |value| %>
-    <%= form_builder.hidden_field(attr_name.to_sym, value:, multiple: true) unless attr_name == form_field %>
+  <% next if form_fields.include?(attr_name) %>
+  <% if values.is_a?(Array) %>
+    <% values.each do |value| %>
+      <%= form_builder.hidden_field(attr_name.to_sym, value:, multiple: true) %>
+    <% end %>
+  <% else %>
+    <%= form_builder.hidden_field(attr_name.to_sym, value: values) %>
   <% end %>
 <% end %>

@@ -10,8 +10,8 @@ RSpec.describe CsvUpload::Normalizer do
     context 'with xls file' do
       let(:filepath) { file_fixture('catalog_record_id_and_barcode.xls') }
 
-      it 'reads the CSV' do
-        expect { csv }.to raise_error(CSV::MalformedCSVError)
+      it 'raises an exception since the legacy xls format is not supported' do
+        expect { csv }.to raise_error(described_class::Error, /Unsupported upload file type/)
       end
     end
 
@@ -35,7 +35,31 @@ RSpec.describe CsvUpload::Normalizer do
       let(:filepath) { file_fixture('catalog_record_id_and_barcode.bogus') }
 
       it 'raises an exception' do
-        expect { csv }.to raise_error(RuntimeError, /Unsupported upload file type/)
+        expect { csv }.to raise_error(described_class::Error, /Unsupported upload file type/)
+      end
+    end
+
+    context 'with malformed CSV' do
+      let(:filepath) { tempfile_with(extension: '.csv', content: "druid,sequence\nbc123df4567,\"1\n").path }
+
+      it 'raises an exception' do
+        expect { csv }.to raise_error(described_class::Error)
+      end
+    end
+
+    context 'with corrupt spreadsheet' do
+      let(:filepath) { tempfile_with(extension: '.xlsx', content: 'not a spreadsheet').path }
+
+      it 'raises an exception describing the error' do
+        expect { csv }.to raise_error(described_class::Error, /Spreadsheet could not be opened: /)
+      end
+    end
+
+    context 'with a file that cannot be read' do
+      let(:filepath) { Rails.root.join('tmp/missing.csv') }
+
+      it 'raises an exception describing the error' do
+        expect { csv }.to raise_error(described_class::Error, /File could not be read: No such file or directory/)
       end
     end
 
@@ -58,8 +82,18 @@ RSpec.describe CsvUpload::Normalizer do
     context 'with CSV with invalid bytes' do
       let(:filepath) { file_fixture('invalid_bulk_upload_nonutf8.csv') }
 
-      it 'raises an exception' do
-        expect { csv }.to raise_error(CSV::MalformedCSVError)
+      it 'raises an exception describing the encoding error' do
+        expect { csv }.to raise_error(described_class::Error, 'CSV contains invalid UTF-8 bytes on line 2.')
+      end
+    end
+
+    context 'with a valid Unicode filename' do
+      let(:filepath) do
+        tempfile_with(extension: '.csv', content: "druid,filename\nbc123df4567,café.tif\n").path
+      end
+
+      it 'preserves the filename' do
+        expect(csv).to eq("druid,filename\ndruid:bc123df4567,café.tif\n")
       end
     end
 
@@ -94,5 +128,40 @@ RSpec.describe CsvUpload::Normalizer do
         expect(csv).to eq(expected_csv)
       end
     end
+  end
+
+  describe '#read without headers' do
+    let(:csv) { described_class.read(filepath.to_s, headers: false) }
+
+    context 'with a CSV' do
+      let(:filepath) do
+        tempfile_with(extension: '.csv',
+                      content: "﻿bc123df4567, druid:cd234fg5678,,\n,,\ndruid:df345gh6789,  ,fg456hj7890\n").path
+      end
+
+      it 'keeps the first row and removes blank cells and rows without normalizing druids' do
+        expect(csv).to eq("bc123df4567,druid:cd234fg5678\ndruid:df345gh6789,fg456hj7890\n")
+      end
+    end
+
+    context 'with a CSV that has a line starting with druid,' do
+      let(:filepath) { tempfile_with(extension: '.csv', content: "bc123df4567,cd234fg5678\ndruid,source_id\n").path }
+
+      it 'does not remove preceding lines as a preamble' do
+        expect(csv).to eq("bc123df4567,cd234fg5678\ndruid,source_id\n")
+      end
+    end
+
+    context 'with xlsx file' do
+      let(:filepath) { file_fixture('catalog_record_id_and_barcode.xlsx') }
+
+      it 'reads the header row as a row' do
+        expect(csv).to eq("Druid,Catkey,Barcode\ndruid:bb396kf5077,13157971\nbb631ry3167,13965062\n")
+      end
+    end
+  end
+
+  def tempfile_with(extension:, content:)
+    Tempfile.new(['upload', extension]).tap { |file| file.write(content) && file.flush }
   end
 end

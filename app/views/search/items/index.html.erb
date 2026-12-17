@@ -1,21 +1,22 @@
 <%= turbo_frame_tag 'items-search' do %>
   <% if @results.any? %>
-    <section aria-label="Item, collection, and admin policy results">
-      <h3>
-        Item, collection, and admin policy results
-        (<%= number_with_delimiter(@results.total_results) %> found)
-      </h3>
+    <section aria-label="Item, collection, and APO results">
+      <% heading_text = "Item, collection, and APO results (#{number_with_delimiter(@results.total_results)} found)" %>
+      <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, variant: :h3, text: heading_text) %>
 
       <%# proc that takes a page number and returns the path for that page, used for pagination %>
-      <div class="d-flex sort-pagination d-md-flex justify-content-between" role="navigation" aria-label="Pagination and sorting controls">
-        <% path_func = ->(page) { search_items_path(@search_form.with_attributes(page:)) } %>
+      <nav class="d-flex sort-pagination d-md-flex justify-content-between" aria-label="Pagination, sorting, and bulk actions controls">
+        <% path_func = ->(page) { public_send("#{@search_form.route_scope}_items_path", @search_form.with(page:).attributes) } %>
         <%= render Elements::Pagination::BriefComponent.new(total_pages: @results.total_pages, current_page: @results.page, path_func:, total_results: @results.total_results, per_page: @results.per_page) %>
 
-        <%= render Search::SortComponent.new(search_form: @search_form) %>
-      </div>
+        <div class="d-flex ms-auto">
+          <%= render Search::BulkActionsMenuComponent.new(search_form: @search_form) %>
+          <%= render Search::SortComponent.new(search_form: @search_form) %>
+        </div>
+      </nav>
 
       <ul class="list-unstyled">
-        <%= render Search::ItemResultComponent.with_collection(@results) %>
+        <%= render Search::ItemResultComponent.with_collection(@results, pinned_object_druids: @pinned_object_druids) %>
       </ul>
 
       <%= render Elements::Pagination::FullComponent.new(total_pages: @results.total_pages, current_page: @results.page, path_func:) %>
@@ -24,11 +25,5 @@
 
   <%= render Search::DebugComponent.new(search_form: @search_form, results: @results) %>
 
-  <%= render Search::FacetTurboStreamReplaceComponent.new(facet_config: Search::Facets::OBJECT_TYPES,
-                                                          facet_counts: @results.object_types_facet,
-                                                          search_form: @search_form, facet_component: :checkbox) %>
-
-  <%= render Search::FacetTurboStreamReplaceComponent.new(facet_config: Search::Facets::CONTENT_TYPES,
-                                                          facet_counts: @results.content_types_facet,
-                                                          search_form: @search_form, facet_component: :checkbox) %>
+  <%= render Search::FacetTurboStreamUpdateComponent.with_collection(Search::Facets::PRIMARY, results: @results, search_form: @search_form) %>
 <% end %>

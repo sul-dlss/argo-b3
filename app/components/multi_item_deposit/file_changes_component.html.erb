@@ -1,0 +1,26 @@
+<div class="mb-2">
+  <%= link_to report_path, download: true do %>
+    <%= helpers.download_icon(aria: { hidden: true }, classes: 'me-1') %> <%= t('multi_item_deposit.file_changes.download_report') %>
+  <% end %>
+</div>
+<% if truncated? %>
+  <p><%= t('multi_item_deposit.file_changes.truncated', limit: DISPLAY_LIMIT) %></p>
+<% end %>
+<%= render SdrViewComponents::Tables::TableComponent.new(label:, show_label: false, responsive: true) do |component| %>
+  <% component.with_header(label: t('multi_item_deposit.file_changes.headers.druid')) %>
+  <% component.with_header(label: t('multi_item_deposit.file_changes.headers.file')) %>
+  <% component.with_header(label: t('multi_item_deposit.file_changes.headers.change_type')) %>
+  <% file_changes.each do |file_change| %>
+    <% component.with_row do |row_component| %>
+      <% row_component.with_cell do %>
+        <%= helpers.link_to_object_in_new_tab(bare_druid(file_change), file_change.druid) %>
+      <% end %>
+      <% row_component.with_cell do %>
+        <%= file_change.filepath %>
+      <% end %>
+      <% row_component.with_cell do %>
+        <%= change_type_label(file_change) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

@@ -19,6 +19,7 @@ class DruidSupport
   def self.parse_list(druid_list)
     return [] if druid_list.blank?
 
-    druid_list.split(/\s+/).map(&:strip).map { |druid| prefixed_druid_from(druid) }
+    # split with no argument splits on whitespace and, unlike split(/\s+/), ignores leading whitespace.
+    druid_list.split.map { |druid| prefixed_druid_from(druid) }
   end
 end

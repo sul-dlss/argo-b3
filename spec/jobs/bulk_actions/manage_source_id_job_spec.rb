@@ -18,7 +18,6 @@ RSpec.describe BulkActions::ManageSourceIdJob do
     described_class::JobItem.new(druid:, index: 2, job:, row:).tap do |job_item|
       allow(job_item).to receive(:open_new_version_if_needed!)
       allow(job_item).to receive(:check_update_ability?).and_return(true)
-      allow(job_item).to receive(:close_version_if_needed!)
     end
   end
 
@@ -33,8 +32,10 @@ RSpec.describe BulkActions::ManageSourceIdJob do
 
   before do
     allow(described_class::JobItem).to receive(:new).and_return(job_item)
+    allow(File).to receive(:open).and_call_original
     allow(File).to receive(:open).with(bulk_action.log_filepath, 'a').and_return(log)
     allow(Sdr::Repository).to receive(:update)
+    allow(Sdr::Repository).to receive(:source_id_exists?).and_return(false)
     allow(Dor::Services::Client).to receive(:object).with(druid).and_return(object_client)
   end
 
@@ -45,13 +46,11 @@ RSpec.describe BulkActions::ManageSourceIdJob do
       .to have_received(:new).with(druid:, index: 2, job:, row:)
 
     expect(job_item).to have_received(:check_update_ability?)
-    expect(job_item).to have_received(:open_new_version_if_needed!).with(description: 'Updated source ID')
     expect(Sdr::Repository).to have_received(:update) do |args|
       expect(args[:cocina_object].identification.sourceId).to eq new_source_id
       expect(args[:user_name]).to eq bulk_action.user.sunetid
       expect(args[:description]).to eq 'Updated source ID'
     end
-    expect(job_item).to have_received(:close_version_if_needed!)
 
     expect(bulk_action.reload.druid_count_total).to eq(1)
     expect(bulk_action.druid_count_success).to eq(1)
@@ -66,7 +65,6 @@ RSpec.describe BulkActions::ManageSourceIdJob do
     it 'does not update the source id' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
     end
   end
@@ -77,7 +75,6 @@ RSpec.describe BulkActions::ManageSourceIdJob do
     it 'does not update the source id' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(log.string).to include 'Source is invalid'
@@ -94,7 +91,6 @@ RSpec.describe BulkActions::ManageSourceIdJob do
     it 'does not update the source id' do
       job.perform_now
 
-      expect(job_item).not_to have_received(:open_new_version_if_needed!)
       expect(Sdr::Repository).not_to have_received(:update)
 
       expect(log.string).to include 'No changes to source ID'

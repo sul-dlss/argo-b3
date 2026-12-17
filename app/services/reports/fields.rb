@@ -11,10 +11,7 @@ module Reports
       nil
     end
 
-    Config = Struct.new('ReportFieldConfig',
-                        :field,
-                        :label,
-                        :help_text)
+    Config = Data.define(:field, :label, :help_text)
 
     ACCESS_RIGHTS = Config.new(
       field: Search::Fields::ACCESS_RIGHTS,
@@ -25,18 +22,18 @@ module Reports
     ACCESSIONED_DATE = Config.new(
       field: Search::Fields::FORMATTED_EARLIEST_ACCESSIONED_DATE,
       label: 'Accessioned date',
-      help_text: 'For example: 2020-09-15 08:33:01 PM'
+      help_text: 'For example: 2020-09-15 20:33:01 PT'
     )
 
     APO_DRUID = Config.new(
       field: Search::Fields::BARE_APO_DRUID,
-      label: 'Admin policy ID',
+      label: 'APO ID',
       help_text: 'For example: bf569gy6501'
     )
 
     APO_TITLE = Config.new(
       field: Search::Fields::APO_TITLE,
-      label: 'Admin policy',
+      label: 'APO',
       help_text: 'For example: Google Books'
     )
 
@@ -103,13 +100,19 @@ module Reports
     EMBARGO_RELEASE_DATE = Config.new(
       field: Search::Fields::FORMATTED_EMBARGO_RELEASE_DATE,
       label: 'Embargo release date',
-      help_text: 'For example: 2025-12-04 04:00:00 PM'
+      help_text: 'For example: 2025-12-04'
     )
 
     FILE_COUNT = Config.new(
       field: Search::Fields::FILE_COUNT,
       label: 'Files',
       help_text: 'For example: 42'
+    )
+
+    GENRE = Config.new(
+      field: Search::Fields::GENRES,
+      label: 'Genre',
+      help_text: 'For example: Dataset'
     )
 
     HUMAN_PRESERVED_SIZE = Config.new(
@@ -157,7 +160,7 @@ module Reports
     PUBLISHED_DATE = Config.new(
       field: Search::Fields::FORMATTED_PUBLISHED_EARLIEST_DATE,
       label: 'Published date',
-      help_text: 'For example: 2020-09-15 08:31:34 PM'
+      help_text: 'For example: 2020-09-15 20:31:34 PT'
     )
 
     PUBLISHER = Config.new(
@@ -181,7 +184,7 @@ module Reports
     REGISTERED_DATE = Config.new(
       field: Search::Fields::FORMATTED_REGISTERED_EARLIEST_DATE,
       label: 'Registered date',
-      help_text: 'For example: 2020-09-15 08:31:27 PM'
+      help_text: 'For example: 2020-09-15 20:31:27 PT'
     )
 
     RELEASED_TO = Config.new(

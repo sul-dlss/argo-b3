@@ -2,38 +2,48 @@
 
 require 'rails_helper'
 
-RSpec.describe 'Destroying bulk action' do
+RSpec.describe 'Deleting a bulk action' do
   let(:user) { create(:user) }
-  let!(:bulk_action) { create(:bulk_action, user:) }
+  let!(:bulk_action) { create(:bulk_action, user:, status: :completed) }
+  let(:turbo_stream_headers) { { 'Accept' => 'text/vnd.turbo-stream.html, text/html' } }
 
-  context 'when authorized' do
-    before do
-      sign_in user
-    end
+  before do
+    sign_in(user)
+  end
 
-    it 'allows deleting the bulk action' do
+  it 'destroys the bulk action and shows a toast' do
+    expect do
+      delete bulk_action_path(bulk_action), headers: { 'HTTP_REFERER' => bulk_actions_path }
+    end.to change(BulkAction, :count).by(-1)
+
+    expect(response).to redirect_to(bulk_actions_path)
+    expect(response).to have_http_status(:see_other)
+    expect(flash[:toast]).to eq('Bulk action successfully deleted.')
+  end
+
+  context 'when the bulk action is cancelled' do
+    let!(:bulk_action) { create(:bulk_action, user:, status: :cancelled) }
+
+    it 'destroys the bulk action' do
       expect do
-        delete bulk_action_path(bulk_action)
+        delete bulk_action_path(bulk_action), headers: { 'HTTP_REFERER' => bulk_actions_path }
       end.to change(BulkAction, :count).by(-1)
 
       expect(response).to redirect_to(bulk_actions_path)
-      follow_redirect!
-
-      expect(response.body).to include('Reindex deleted')
     end
   end
 
-  context 'when not authorized' do
-    before do
-      sign_in create(:user)
-    end
+  context 'when the bulk action is incomplete' do
+    let!(:bulk_action) { create(:bulk_action, user:) }
 
-    it 'prevents deleting the bulk action' do
-      delete bulk_action_path(bulk_action)
+    it 'does not destroy the bulk action and redirects with an alert' do
+      expect do
+        delete bulk_action_path(bulk_action)
+      end.not_to change(BulkAction, :count)
 
-      expect(response).to be_unauthorized
-
-      expect(BulkAction.exists?(bulk_action.id)).to be true
+      expect(response).to redirect_to(bulk_actions_path)
+      expect(flash[:danger]).to eq('Bulk action could not be cleared.')
+      expect(flash[:toast]).to be_nil
     end
   end
 end

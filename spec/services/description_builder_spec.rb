@@ -132,9 +132,14 @@ RSpec.describe DescriptionBuilder do
         expect(result[:title].first[:structuredValue]).to eq([{ value: 'A', type: 'main title' }])
       end
 
-      it 'drops the title when raw JSON is invalid' do
-        result = builder.build({ title: [{ _raw_json: '{invalid' }] })
-        expect(result).not_to have_key(:title)
+      it 'raises an error when raw JSON is invalid, rather than dropping the title' do
+        expect { builder.build({ title: [{ _raw_json: '{invalid' }] }) }
+          .to raise_error(DescriptionBuilder::InvalidJsonError)
+      end
+
+      it 'raises an error when raw JSON is not an object' do
+        expect { builder.build({ title: [{ _raw_json: '"a title"' }] }) }
+          .to raise_error(DescriptionBuilder::InvalidJsonError)
       end
     end
   end
@@ -502,6 +507,73 @@ RSpec.describe DescriptionBuilder do
                                }
                              })
       expect(result[:access]).to eq(existing[:access])
+    end
+  end
+
+  describe 'entries submitted by index' do
+    it 'builds the entries in the order submitted' do
+      result = builder.build({ title: { '222222222222' => { value: 'First' }, '111111111111' => { value: 'Second' } } })
+      expect(result[:title]).to eq([{ value: 'First' }, { value: 'Second' }])
+    end
+
+    it 'builds access entries submitted by index' do
+      result = builder.build({ access: { physical_location: { '111111111111' => { value: 'PC0139' } } } })
+      expect(result[:access]).to eq(physicalLocation: [{ value: 'PC0139' }])
+    end
+  end
+
+  describe 'keeping the fields of an entry that the editor does not show' do
+    def original(hash) = hash.to_json
+
+    it 'keeps them for a simple title, replacing its value and type' do
+      result = builder.build({ title: [{ _original: original(value: 'Old', type: 'alternative', status: 'primary'),
+                                         value: 'New', type: '' }] })
+      expect(result[:title]).to eq([{ value: 'New', status: 'primary' }])
+    end
+
+    it 'keeps them for a note' do
+      result = builder.build({ note: [{ _original: original(value: 'Old', displayLabel: 'Summary'),
+                                        value: 'New', type: 'abstract' }] })
+      expect(result[:note]).to eq([{ value: 'New', displayLabel: 'Summary', type: 'abstract' }])
+    end
+
+    it 'keeps them for a language' do
+      result = builder.build({ language: [{ _original: original(code: 'eng', source: { code: 'iso639-2b' }),
+                                            code: 'eng', value: 'English' }] })
+      expect(result[:language]).to eq([{ code: 'eng', source: { code: 'iso639-2b' }, value: 'English' }])
+    end
+
+    it 'keeps the rest of the source of a simple subject, replacing its code' do
+      result = builder.build({ subject: [{ _original: original(value: 'Birds', uri: 'http://id.loc.gov/x',
+                                                               source: { code: 'lcsh', uri: 'http://id.loc.gov/' }),
+                                           value: 'Birds', type: 'topic', source_code: 'fast' }] })
+      expect(result[:subject]).to eq([{ value: 'Birds', uri: 'http://id.loc.gov/x', type: 'topic',
+                                        source: { code: 'fast', uri: 'http://id.loc.gov/' } }])
+    end
+
+    it 'keeps a form source given by value when no source code is entered' do
+      result = builder.build({ form: [{ _original: original(value: 'still image', source: { value: 'MODS' }),
+                                        value: 'still image', type: 'resource type', source_code: '' }] })
+      expect(result[:form]).to eq([{ value: 'still image', source: { value: 'MODS' }, type: 'resource type' }])
+    end
+
+    it 'keeps them for a related resource, replacing only its first title and URL' do
+      related = { type: 'related to', displayLabel: 'See also',
+                  title: [{ value: 'Old' }, { value: 'Second' }],
+                  access: { url: [{ value: 'https://old.example.com', displayLabel: 'Site' }], note: [{ value: 'n' }] } }
+      result = builder.build({ related_resource: [{ _original: original(related), type: 'described by',
+                                                    title_value: 'New', url: 'https://new.example.com' }] })
+      expect(result[:relatedResource]).to eq([{ type: 'described by', displayLabel: 'See also',
+                                                title: [{ value: 'New' }, { value: 'Second' }],
+                                                access: { url: [{ value: 'https://new.example.com',
+                                                                  displayLabel: 'Site' }],
+                                                          note: [{ value: 'n' }] } }])
+    end
+
+    it 'keeps them for a physical location' do
+      result = builder.build({ access: { physical_location: [{ _original: original(value: 'Old', uri: 'http://x'),
+                                                               value: 'New', type: 'location' }] } })
+      expect(result[:access][:physicalLocation]).to eq([{ value: 'New', uri: 'http://x', type: 'location' }])
     end
   end
 end

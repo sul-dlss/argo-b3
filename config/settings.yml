@@ -2,33 +2,58 @@ solr:
   url: http://localhost:8983/solr/argo
 
 reload_intervals:
-  cocina_model: 10000
-  cocina_model_stagger: 1500
+  cocina_model: 20000
   bulk_actions_history: 10000
+  multi_item_deposit_actions_history: 30000
+  bulk_action_show: 5000
   workflow_grid: 10000
+  multiple_items: 2000
+  mount_discovery: 2000
+  multi_item_deposit_show: 30000
 
-argo:
-  url: https://argo.stanford.edu
+support_email: argo-feedback@lists.stanford.edu
 
-google_books_apo: 'druid:bf569gy6501'
+# Host for links in production emails; set per deploy destination (SETTINGS__HOST).
+host: ~
+
+smtp:
+  address: host.docker.internal
+  port: 25
+  # Set false if Postfix starts offering STARTTLS, as its certificate won't match host.docker.internal.
+  enable_starttls_auto: true
 
 dor_services:
   url: "http://localhost:3003"
   # To generate the token: docker-compose run dor-services-app rake generate_token
   token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJGb28ifQ.-BVfLTW9Q1_ZQEsGv4tuzGLs5rESN7LgdtEwUltnKv4
 
+rabbitmq:
+  # Don't attempt connecting in local development; deployed envs have it enabled.
+  enabled: false
+  hostname: localhost
+  vhost: /
+  username: guest
+  password: guest
+
 preservation_catalog:
   url: "https://preservation-catalog-stage-01.stanford.edu"
   token: "mint-token-with-target-preservation-catalog-rake-generate-token"
 
+tech_md_service:
+  url: 'https://techmd-stage.stanford.edu'
+  token: "mint-token-with-target-techmd-service-rake-generate-token"
+
 bulk_actions:
   directory: "tmp/bulk_jobs"
-
-feature_flags:
-  bulk_actions: false
+  # Bytes; objects whose files total more cannot be downloaded with a Download files bulk action.
+  download_files_max_size: 10737418240 # 10 GB
 
 stacks:
   url: "http://stacks.stanford.edu/image"
+  file_url: "https://stacks.stanford.edu/file"
+  # A stacks service token. With the download_all claim, it downloads every file (needed to preserve shelved files);
+  # otherwise, it downloads with the access of a Stanford user.
+  token: ~
 
 purl:
   url: "https://purl.stanford.edu"
@@ -36,5 +61,75 @@ purl:
 purl_fetcher:
   url: "https://purl-fetcher.stanford.edu"
 
+searchworks:
+  url: "https://searchworks.stanford.edu"
+
+earthworks:
+  url: "https://earthworks.stanford.edu"
+
 component_library:
-  url: "https://cdn.jsdelivr.net/gh/sul-dlss/component-library@v2025-09-11"
+  url: "https://cdn.jsdelivr.net/gh/sul-dlss/component-library@v2026-09-28"
+
+file_upload:
+  max_filesize: 10000 # 10GB
+  directory: "tmp/argo-files"
+
+staging_location: 'tmp/sdr-deposit-staging'
+# Multi-Item Deposit stages here, where assembly reads it.
+assembly_location: 'tmp/dor-assembly'
+
+links:
+  license: 'https://sdr.library.stanford.edu/documentation/license-options'
+  use_and_reproduction_statement: 'https://consul.stanford.edu/display/APO/Sample+Access+Condition+statements'
+  copyright: 'https://consul.stanford.edu/display/APO/Sample+Access+Condition+statements'
+
+folio:
+  okapi:
+    url: "https://okapi-dev.example.com"
+    username: "app_sdr"
+    password: "supersecret"
+  tenant_id: "sul"
+
+globus:
+  # Where the root of the Globus collection (endpoint) is on the local Globus mount; varies by deploy environment.
+  directory: '/globus/argo_ingest/development'
+  # Directory within the collection holding each user's upload directories.
+  uploads_path: '/uploads'
+  # Globus collection (endpoint), also the destination in links to the Globus file manager.
+  endpoint_id: endpoint_id
+  client_id: client_id
+  client_secret: client_secret
+  test_mode: false # if test_mode=true (development only), simulates the globus directory creation
+
+mount_locations:
+  - /ars
+  - /datasets
+  - /dor/staging
+  - /dpgthumper2
+  - /dpgthumper
+  - /evis
+  - /gis_workflow_data
+  - /maps
+  - /pwrvault
+  - /smpl2
+  - /spec1
+  - /spec2
+  - /spec3
+  - /third_party
+  - /thumpers/dpgthumper-se1
+  - /thumpers/dpgthumper-se2
+  - /thumpers/dpgthumper-staging
+  - /thumpers/dpgthumper2-se1
+  - /thumpers/se9
+  - /was_unaccessioned_data
+
+ur_apo_druid: 'druid:hv992ry2431'
+# Governs decommissioned items (see Sdr::DecommissionService). Prod's druid; other environments override it in
+# config/deploy.<env>.yml to match DSA's graveyard_admin_policy.druid there.
+graveyard_apo_druid: 'druid:kg712km1576'
+
+feature_flags:
+  # Lets users request speech to text (speechToTextWF) for media objects.
+  speech_to_text_workflow: true
+  # Asks on the Deposit step of edit item and manage files whether to keep the previous version as a public version.
+  new_user_version: true

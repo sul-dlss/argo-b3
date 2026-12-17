@@ -3,53 +3,40 @@
 module BulkActions
   # Component for rendering the bulk actions history section
   class HistorySectionComponent < ApplicationComponent
-    def initialize(bulk_actions:)
+    def initialize(bulk_actions:, filter_form:)
       @bulk_actions = bulk_actions
+      @filter_form = filter_form
       super()
     end
 
-    attr_reader :bulk_actions
+    attr_reader :bulk_actions, :filter_form
+
+    delegate :current_page, :total_pages, :limit_value, :total_count, to: :bulk_actions
+    delegate :admin?, to: :filter_form
+
+    def path_func
+      ->(new_page) { bulk_actions_path(page: new_page, **filter_params) }
+    end
 
     def data
       {
-        controller: 'bulk-actions-history',
-        bulk_actions_history_interval_value: Settings.reload_intervals.bulk_actions_history.to_i
+        controller: 'reload-interval',
+        reload_interval_interval_value: Settings.reload_intervals.bulk_actions_history.to_i
       }
     end
 
-    def values_for(bulk_action)
-      [
-        bulk_action.bulk_action_config.label,
-        bulk_action.description,
-        bulk_action.status.titleize,
-        "#{bulk_action.druid_count_total} / #{bulk_action.druid_count_success} / #{bulk_action.druid_count_fail}",
-        log_file_link_for(bulk_action),
-        export_link_for(bulk_action),
-        button_to('Delete', bulk_action_path(bulk_action),
-                  method: :delete,
-                  data: { turbo_confirm: 'Are you sure you want to delete this bulk action?' },
-                  form: { data: { action: 'turbo:submit-start->bulk-actions-history#disconnect' } },
-                  class: 'btn btn-primary btn-sm')
-      ]
-    end
-
-    def label
-      'Bulk actions history'
+    def heading
+      I18n.t('bulk_actions.heading')
     end
 
     private
 
-    def log_file_link_for(bulk_action)
-      return '' unless bulk_action.log_file?
+    # Pagination links retain the filters that do not select all options.
+    def filter_params
+      params = filter_form.active_filter_params
+      return {} if params.empty?
 
-      link_to('Log', file_bulk_action_path(bulk_action, filename: bulk_action.log_filename), download: true)
-    end
-
-    def export_link_for(bulk_action)
-      return '' unless bulk_action.export_file?
-
-      link_to(bulk_action.export_label,
-              file_bulk_action_path(bulk_action, filename: bulk_action.export_filename), download: true)
+      { filter_form.model_name.param_key => params }
     end
   end
 end

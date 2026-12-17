@@ -1,0 +1,30 @@
+# Deploy to the qa server.
+servers:
+  web:
+    hosts:
+      - argo-b3-qa-a.stanford.edu
+  job:
+    hosts:
+      - argo-b3-qa-a.stanford.edu
+
+env:
+  clear:
+    SETTINGS__HOST: argo-b3-qa.stanford.edu
+    SETTINGS__SOLR__URL: https://sul-solr.stanford.edu/solr/argo_qa
+    SETTINGS__DOR_SERVICES__URL: https://dor-services-qa-lb.stanford.edu
+    SETTINGS__PRESERVATION_CATALOG__URL: https://preservation-catalog-qa.stanford.edu
+    SETTINGS__STACKS__URL: https://stacks-stage.stanford.edu/image
+    SETTINGS__STACKS__FILE_URL: https://stacks-stage.stanford.edu/file
+    SETTINGS__PURL_FETCHER__URL: https://purl-fetcher-stage.stanford.edu
+    SETTINGS__PURL__URL: https://sul-purl-stage.stanford.edu
+    SETTINGS__SEARCHWORKS__URL: https://searchworks-preview-stage.stanford.edu
+    SETTINGS__EARTHWORKS__URL: https://earthworks-stage.stanford.edu
+    SETTINGS__FOLIO__OKAPI__URL: https://folio-test-api.stanford.edu
+    SETTINGS__RABBITMQ__HOSTNAME: sul-rabbit-qa.stanford.edu
+    SETTINGS__TECH_MD_SERVICE__URL: https://dor-techmd-qa-a.stanford.edu
+    SETTINGS__GLOBUS__DIRECTORY: /globus/argo_ingest/qa
+    SETTINGS__GRAVEYARD_APO_DRUID: 'druid:cz332dy1258'
+
+    DATABASE_HOSTNAME: argo-b3-db-qa-a
+
+    HONEYBADGER_ENV: qa

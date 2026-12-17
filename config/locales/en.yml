@@ -28,30 +28,1352 @@
 #       enabled: "ON"
 
 en:
+  layouts:
+    application:
+      product_name: "Argo B3"
   time:
     formats:
-      long: "%B %d, %Y %I:%M %p"
+      date_only: "%Y-%m-%d"
+      date_time: "%Y-%m-%d %H:%M:%S PT"
   errors:
     not_authorized: 'You are not authorized to perform the requested action.'
+    not_authorized_notified: "You were notified about %{subject}, but you don't have permission to view it. Ask SDR support for access."
+    content_busy: 'Files are being staged, discovered, or structured'
+    # Accessioning won't replace text that SDR didn't generate, so it would find nothing to extract.
+    existing_text: "Text can't be extracted because the files already have text files designated as generated outside SDR and/or corrected for accessibility. To extract text, remove those files or change their designations in the structural metadata."
+    language_tag:
+      invalid: 'is not a valid RFC 4646 language tag (e.g., en or en-US)'
+    object_permission:
+      duplicate: 'already has this permission'
+    mount_path:
+      not_found: "does not exist"
+      not_in_mount_location: "must be within a mount location"
+      permission_denied: "Permission denied"
+  permissions:
+    permission_types:
+      admin: 'Admin'
+      read_restricted: 'Read'
+      read_unrestricted: 'Read unrestricted'
+      edit: 'Edit'
+  release_tags:
+    earthworks: "EarthWorks"
+    # Items, unlike collections, need geo coordinates to release to EarthWorks.
+    earthworks_requires_geo: "EarthWorks (requires geo coordinates or release will not be successful)"
+    purl_sitemap: "Search engines"
+    searchworks: "SearchWorks"
+  banner:
+      # To hide banners, set to ''. Banners can include links or other HTML
+      dashboard_html: >-
+        Welcome to the new Argo application! View a demo of enhancements that have been developed.
+  pinned:
+    pin_added: 'Pin added'
+    pin_removed: 'Pin removed'
   search:
     # If not provided, will use humanized field name
     facets:
-      admin_policy_titles: "Admin policies"
-      collection_titles: "Collections"
-      earliest_accessioned_date: "Earliest accessioned"
-      earliest_accessioned_date_from: 'Earliest accessioned from'
-      earliest_accessioned_date_to: 'Earliest accessioned to'
-      formats: "Formats"
-      include_google_books: "Include Google Books"
-      mimetypes: "MIME types"
-      mods_resource_types: "MODS resource types"
-      released_to_earthworks: "Released to Earthworks"
-      released_to_purl_sitemap: "Released to PURL sitemap"
-      released_to_searchworks: "Released to Searchworks"
+      admin_policy_druids: "APO"
+      agreement_druids: "Agreement"
+      collection_druids: "Collection"
+      earliest_accessioned_date: "First deposited date"
+      last_accessioned_date: "Last deposited date"
+      last_opened_date: "Last draft opened date"
+      formats: "Format"
+      mimetypes: "MIME type"
+      dates: "Year"
+      dates_from: "Year from"
+      dates_to: "Year to"
+      access_rights: "Access rights"
+      mods_resource_types: "MODS resource type"
+      multi_item_deposit_action_ids: "Multi-item deposit"
+      released_to_earthworks: "Released to EarthWorks"
+      released_to_earthworks_date_from: "Released to EarthWorks date from"
+      released_to_earthworks_date_to: "Released to EarthWorks date to"
+      released_to_purl_sitemap: "Released to search engines"
+      released_to_purl_sitemap_date_from: "Released to search engines date from"
+      released_to_purl_sitemap_date_to: "Released to search engines date to"
+      released_to_searchworks: "Released to SearchWorks"
+      released_to_searchworks_date_from: "Released to SearchWorks date from"
+      released_to_searchworks_date_to: "Released to SearchWorks date to"
       wps_workflows: "Workflow > Process > Status"
+    facet_plurals:
+      wps_workflows: "Workflows"
+    facet_search_labels:
+      admin_policy_druids: "Search APO"
+      mimetypes: "Search MIME type"
+    facet_search:
+      description: "Choosing a suggestion updates the results."
+      result_count:
+        one: "%{formatted_count} result"
+        other: "%{formatted_count} results"
+      # Below the suggestions when there are more matches than they show.
+      more_matches: "Showing the first %{count} matches."
+      # The suggestions when nothing matches, by the facet's form field.
+      no_matches:
+        admin_policy_druids: "No matching APOs"
+        collection_druids: "No matching collections"
+        genres: "No matching genres"
+        languages: "No matching languages"
+        mimetypes: "No matching MIME types"
+        projects: "No matching projects"
+        regions: "No matching regions"
+        tags: "No matching tags"
+        tickets: "No matching tickets"
+        topics: "No matching topics"
+      # For the facet-autocomplete controller, which puts the count in %{count}.
+      one_suggestion: "1 suggestion"
+      # For the facet-autocomplete controller, which puts the picked suggestion's label in %{label}.
+      picked: "%{label} selected"
+      suggestions: "%{count} suggestions"
     facet_values:
       ever: "Currently released"
       never: "Not released"
       has_orcids: 'Has contributor ORCIDs'
       has_doi: 'Has DOI'
-  
+      _missing_value: 'No value'
+    label: "Search results"
+    advanced: "Advanced search"
+  show:
+    copy_registration_settings:
+      label: "Copy registration settings for"
+      multiple_items: "Multiple items"
+      single_item: "Single item"
+    status:
+      assembling:
+        heading: "Assembling..."
+      deposited:
+        heading: "Deposited"
+      deposit_stopped:
+        heading: "Deposit stopped"
+      draft:
+        heading: "Deposited, in draft"
+        unsaved_content_changes: "Files have unsaved changes. Deposit from \"%{manage_files}\"."
+      initiating:
+        heading: "Initiating deposit..."
+      registered:
+        heading: "Registered"
+      depositing:
+        heading: "Depositing..."
+        body: "Actions unavailable until deposit is complete."
+      error:
+        heading: "Error"
+      staging:
+        heading: "Staging files"
+      staging_failed:
+        heading: "Staging failed"
+        body_html: "Files could not be staged. Contact SDR support at %{email} for assistance."
+      actions:
+        edit_item: "Edit item"
+        edit_agreement: "Edit agreement"
+        edit_collection: "Edit collection"
+        edit_admin_policy: "Edit APO"
+        deposit: "Deposit"
+      deposit_dropdown:
+        cancel: "Cancel"
+    file_sets:
+      buttons:
+        download: "Download %{filepath}"
+        download_files_bulk_action: "Start download files bulk action"
+      files_too_large: "The files total %{total_size}, more than the %{max_size} that can be downloaded."
+      no_files_available: "No files are available to download."
+    overview:
+      edit_agreement: "Edit agreement"
+      edit_apo_and_rights: "Edit APO and rights"
+      edit_apo_collections_rights: "Edit APO, collections, rights"
+      edit_content_type: "Edit content type"
+      edit_default_object_rights: "Edit default object rights"
+      edit_description: "Edit description"
+      edit_permissions: "Edit permissions"
+      edit_source_id: "Edit source ID"
+    released_to:
+      released:
+        heading: "Released to"
+      unreleased:
+        heading: "Not released"
+    errors:
+      deposit_failed: "Depositing failed."
+      discard_failed: "Discarding the draft failed."
+      goobi_redeposit_failed: "The Goobi workflow could not be started. Try again, or contact SDR support if the problem continues."
+      purge_failed: "Purging failed."
+    toasts:
+      deposit_started: "Deposit started."
+      draft_discarded: "Draft discarded."
+      goobi_redeposit_started: "Goobi workflow started."
+      purged: "Object purged."
+      republish_started: "Republishing started"
+    warnings:
+      active_workflow: "This object has an active workflow. Try again when it has finished."
+      cannot_purge: "This object cannot be purged because it has been submitted."
+      content_busy: "Files for this object are being staged, discovered, or structured. Try again when that has finished."
+      goobi_processing: "Goobi is already processing this version. Try again after Goobi has deposited it."
+      invalid_cocina: "This object is currently not available, likely because it is part of an ongoing cocina migration. Please check back later."
+      not_depositable: "This draft cannot be deposited."
+      not_discardable: "This draft cannot be discarded."
+      not_goobi_type: "Only image and book items can be redeposited with Goobi."
+      republish_failed: "Republish is not possible"
+      unsaved_content_changes: "Files have unsaved changes. Save or deposit them from \"%{manage_files}\"."
+  download_files_bulk_actions:
+    create:
+      title: "Download files bulk action created"
+      view_bulk_actions: "View bulk actions"
+  user_versions:
+    errors:
+      update_failed: "Updating the public version failed."
+    toasts:
+      restored: "Public version restored"
+      withdrawn: "Public version withdrawn"
+  object_versions:
+    errors:
+      invalid_cocina_descriptive: "Cocina is not valid, so cannot generate descriptive metadata CSV."
+      invalid_cocina_structural: "Cocina is not valid, so cannot generate structural metadata CSV."
+  workflow_grid:
+    label: "Workflow status"
+  workflow_processes:
+    errors:
+      conflict: "This process has changed since the page was loaded."
+      update_failed: "Process could not be updated: %{message}"
+    toasts:
+      completed: "Completed process."
+      skipped: "Skipped process."
+      waiting: "Retrying process."
+  edit:
+    cancel_confirm: 'Are you sure you want to leave this page? Your changes will not be saved.'
+    sticky_footer:
+      label: 'Document actions'
+    deposit_recipients:
+      label: 'Additional recipients'
+      help_text: 'Other Argo users to notify when this deposit completes or fails. Being notified does not give them access to the object.'
+      placeholder: 'Search by name or SUNet ID'
+    agreements:
+      edit:
+        title: "Edit agreement"
+        tabs:
+          deposit:
+            label: "Deposit"
+        toasts:
+          deposited: "Agreement updated and deposit started."
+          updated: "Agreement updated."
+        warnings:
+          content_busy: "Files for this agreement are being staged, discovered, or structured. Try again when that has finished."
+          assembly_stopped_with_error: "This agreement can't be deposited until the process in error is retried."
+          not_editable: "Agreement is not editable."
+          stale: "This agreement was changed since you opened it. Review the current values and make your changes again."
+      new:
+        title: "Register an agreement"
+        buttons:
+          register: "Register only"
+          register_add_files: "Register and add files"
+        toasts:
+          register: "Agreement registered."
+      fields:
+        title:
+          label: "Title"
+        source_id:
+          label: "Source ID"
+      tabs:
+        deposit:
+          label: "Register"
+          help_text: >-
+            Complete registration of your agreement. Choose "Register and add files" to proceed with your deposit. If
+            you're not ready to deposit your agreement, choose "Register only" to return to it later.
+        details:
+          label: "Agreement details"
+        tags:
+          label: "Tags"
+    apos:
+      edit:
+        title: "Edit and deposit APO"
+        buttons:
+          deposit: "Deposit"
+        toasts:
+          deposited: "APO updated and deposit started."
+        warnings:
+          not_editable: "APO is not editable."
+          stale: "This APO was changed since you opened it. Review the current values and make your changes again."
+      new:
+        title: "Register and deposit APO"
+        buttons:
+          register: "Register and deposit APO"
+        toasts:
+          register: "APO registered and deposit started"
+      fields:
+        access_defaults:
+          label: "Default object rights"
+        agreement_druid:
+          label: "Agreement"
+        copyright:
+          label: "Default copyright"
+        license:
+          label: "Default license"
+        title:
+          label: "Title"
+        object_defaults:
+          label: "Object defaults"
+          help_text: "The following defaults will apply to all newly registered objects."
+        use_and_reproduction_statement:
+          label: "Default use and reproduction"
+    collections:
+      edit:
+        title: "Edit and deposit collection"
+        buttons:
+          deposit: "Deposit"
+        tabs:
+          deposit:
+            label: "Deposit"
+        toasts:
+          deposited: "Collection updated and deposit started."
+        warnings:
+          not_editable: "Collection is not editable."
+          stale: "This collection was changed since you opened it. Review the current values and make your changes again."
+      new:
+        title: "Register and deposit collection"
+        buttons:
+          register: "Register and deposit collection"
+        toasts:
+          register: "Collection registered and deposit started."
+      fields:
+        abstract:
+          label: "Abstract"
+          help_text: "Summarize the contents of the collection."
+        access_view:
+          label: "View access"
+        apo_druid:
+          validations:
+            not_selectable: "must be an APO you can edit"
+        description_choice:
+          title:
+            label: "Enter title and abstract myself"
+      tabs:
+        deposit:
+          label: "Register and deposit"
+          help_text: "Complete registration and deposit your collection."
+        description:
+          label: "Description"
+        release:
+          label: "Release"
+          help_text: >-
+            Check a target to choose what to release to it. "Collection" releases only the collection and stops releasing
+            its member items. "Collection and member items" also releases the member items. Member items with their own
+            release settings are not affected. Leaving a target unchecked releases neither.
+        rights:
+          label: "APO and rights"
+        tags:
+          label: "Tags"
+    contents:
+      fields:
+        content:
+          validations:
+            invalid: "Content errors must be fixed."
+      discovery:
+        spinner: "Discovering files..."
+      labels:
+        add_files_and_deposit: "Add files and deposit"
+        edit_files_and_structure: "Edit files and structure"
+      edit:
+        files_section:
+          label: 'Files'
+          heading: 'Files (%{file_count})'
+        new_files:
+          label: "New files have been added. How should they be structured?"
+          append: "Append files to structure"
+          rebuild: "Rebuild structure"
+          rebuild_help: "Replaces all existing resources, including any changes to labels, order, or file settings."
+        files_required: "Add at least one file to continue."
+        buttons:
+          cancel_confirm: "Discard unsaved changes to files?"
+          discover_files: "Discover files"
+          purge: "Purge item"
+        errors:
+          save_failed: "The item could not be saved. Try again, or contact SDR support if the problem continues."
+        toasts:
+          stale: "This item was changed since you opened it. Review your changes and resubmit."
+        warnings:
+          staging: "Files for this object are being staged. Try again when that has finished."
+      globus:
+        buttons:
+          create: "Create Globus link"
+          open: "Open Globus"
+        checking: "Checking Globus..."
+        errors:
+          create_failed: "The Globus link could not be created. Try again, or contact SDR support if the problem continues."
+        instructions: 'Go to Globus and transfer your files. Once your files are transferred, click "Discover files".'
+        spinner: "Creating Globus link..."
+      structure:
+        spinner: "Structuring files..."
+        unassociated_files:
+          one: "There is 1 file that has not been added to the structure."
+          other: "There are %{count} files that have not been added to the structure."
+        csv:
+          allow_file_deletion: "Allow files to be deleted"
+          download: "Download"
+          heading: "Use a spreadsheet"
+          labels_csv: "Labels CSV"
+          labels_file: "Labels CSV file"
+          labels_help: "Changes the labels of the resources listed, matched by sequence."
+          structural_csv: "Structural metadata CSV"
+          structural_file: "Structural metadata CSV file"
+          structural_help: "Replaces all resources and files with those in the CSV. To delete files that the CSV leaves out, select \"Allow files to be deleted\"."
+          submit: "Structure files"
+          upload: "Upload"
+        toasts:
+          csv: "Structure updated from CSV"
+          delete_all: "All files and resources deleted"
+          labels: "Resource labels updated"
+          labels_csv: "Resource labels updated from CSV"
+        buttons:
+          update_labels: "Update labels if you reordered resources"
+          structure: "Structure files"
+          restructure: "Clear and structure files again"
+          delete_all: "Delete all files and resources"
+          delete_all_confirm: "Are you sure you want to delete all files and resources?"
+        warnings:
+          busy: "Files are being staged, discovered, or structured. Try again when that has finished."
+        results:
+          structured: "Files were structured with the %{populator} model."
+          not_used: "The %{populator} model was not used because:"
+          failed: "Structuring files failed. Try again, or contact SDR support if the problem continues."
+        populators:
+          agreement: 'Agreement (resource per file)'
+          book: "Book (resource per page)"
+          document: "Document (resource per PDF)"
+          object_type: "File (resource per file)"
+          geo: "Geo (single resource)"
+          image: "Image (resource per image)"
+          media: "Media (resource per audio/video file)"
+          three_dimensional: "3D (resource for model)"
+          webarchive_binary: "Webarchive-binary (resource per file)"
+          file_set_per_file: "Default (resource per file)"
+        populator_reasons:
+          hierarchical_filepaths: "the files are organized into folders"
+          no_images: "there are no image files"
+          no_media: "there are no audio or video files"
+          no_models: "there are no 3D model files"
+          no_pdfs: "there are no PDF files"
+      steps:
+        label: "Steps"
+        details: "Item details"
+        files: "Add and edit files"
+        structure: "Structure files"
+        deposit: "Deposit"
+        deposit_help_text: >-
+          Once you have completed all required fields, click Deposit below. You will be redirected to the item page,
+          where you can check the deposit's progress.
+    content_unsaved_changes:
+      toasts:
+        discarded: "Unsaved changes to files discarded"
+      warnings:
+        busy: "Files are being staged, discovered, or structured, so unsaved changes to files were not discarded."
+        staging_failed: "Staging failed, so unsaved changes to files were not discarded. Retry staging, or contact SDR support if the problem continues."
+    content_file_binaries:
+      buttons:
+        delete: 'Delete %{filepath}'
+        delete_confirm:
+          one: 'Deleting %{filepath} will also delete resource %{indexes}. Continue?'
+          other: 'Deleting %{filepath} will also delete resources %{indexes}. Continue?'
+      toasts:
+        deleted: 'File deleted'
+    content_file_sets:
+      all_files_removed: 'Saving will delete this resource.'
+      files_table:
+        empty: 'No files.'
+        label: 'Files for resource %{index}'
+      heading: 'Resource %{index}'
+      buttons:
+        delete: 'Delete resource %{index}'
+        delete_confirm: 'Delete resource %{index} and its files?'
+        move_down: 'Move resource %{index} down'
+        move_up: 'Move resource %{index} up'
+        remove_file: 'Remove %{filepath}'
+      fields:
+        content_files:
+          access:
+            validations:
+              invalid: 'is not a valid combination of view, download, and location'
+          actions:
+            label: 'Actions'
+          corrected_for_accessibility:
+            label: 'Accessible'
+            row_label: '%{filepath} corrected for accessibility'
+          download:
+            label: 'Download'
+            row_label: 'Download access for %{filepath}'
+          filepath:
+            label: 'File name'
+          language_tag:
+            label: 'Language'
+            row_label: 'Language for %{filepath}'
+          location:
+            label: 'Location'
+            row_label: 'Location for %{filepath}'
+          mime_type:
+            label: 'MIME type'
+            row_label: 'MIME type for %{filepath}'
+          preserve:
+            label: 'Preserve'
+            row_label: 'Preserve %{filepath}'
+          publish:
+            label: 'Publish'
+            row_label: 'Publish %{filepath}'
+            validations:
+              required: 'Select publish, preserve, or both.'
+          shelve:
+            label: 'Shelve'
+            row_label: 'Shelve %{filepath}'
+          use:
+            label: 'Role'
+            row_label: 'Role for %{filepath}'
+          view:
+            label: 'View'
+            row_label: 'View access for %{filepath}'
+        file_set_type:
+          label: 'Resource type'
+        label:
+          label: 'Label'
+        new_files:
+          label: 'Add files to resource'
+          validations:
+            exists: '%{filepath}: A file with this name already exists. Remove it first to replace it.'
+      toasts:
+        deleted: 'Resource deleted'
+        moved: 'Resource moved'
+        updated: 'Resource updated'
+    administrative_tags:
+      edit:
+        title: 'Manage tags'
+        buttons:
+          save: 'Save'
+      toasts:
+        updated: 'Tags updated'
+      errors:
+        save_failed: 'The tags could not be saved. Try again, or contact SDR support if the problem continues.'
+    releases:
+      new:
+        title: 'Manage release'
+        buttons:
+          save: 'Save'
+      toasts:
+        updated: 'Release updated'
+      errors:
+        dark: 'Dark objects cannot be released.'
+        save_failed: 'The release could not be saved. Try again, or contact SDR support if the problem continues.'
+    object_apo_defaults:
+      new:
+        title: 'Apply APO defaults'
+        default_version_description: 'Apply APO defaults'
+        governing_apo_html: 'These defaults of the governing APO, %{apo}, will be applied.'
+        embargo: 'The access defaults apply both during the embargo and once it ends. The embargo release date is kept.'
+        buttons:
+          deposit: 'Apply APO defaults and deposit'
+          draft: 'Apply APO defaults and save as draft'
+      toasts:
+        deposit: 'APO defaults applied and deposit started.'
+        draft: 'APO defaults applied.'
+      warnings:
+        not_editable: 'This object is not editable.'
+      errors:
+        save_failed: 'The APO defaults could not be applied. Try again, or contact SDR support if the problem continues.'
+    object_folio_refreshes:
+      new:
+        title: 'Refresh from FOLIO'
+        default_version_description: 'Refresh from FOLIO'
+        title_unavailable: "The FOLIO record couldn't be retrieved. Try again, or contact SDR support if the problem continues."
+        buttons:
+          deposit: 'Refresh from FOLIO and deposit'
+          draft: 'Refresh from FOLIO and save as draft'
+      toasts:
+        deposit: 'Description refreshed from FOLIO and deposit started.'
+        draft: 'Description refreshed from FOLIO.'
+      warnings:
+        not_editable: 'This object is not editable.'
+        not_refreshable: 'This object has no FOLIO Instance HRID to refresh from.'
+      errors:
+        not_deposited: "Description refreshed from FOLIO, but the deposit couldn't be started (%{message}). Try depositing again, or contact SDR support if the problem continues."
+        save_failed: "The description couldn't be refreshed from FOLIO. Try again, or contact SDR support if the problem continues."
+    item_text_extractions:
+      new:
+        title: 'Extract text'
+        default_version_description: 'Extract text'
+        buttons:
+          deposit: 'Extract text and deposit'
+          draft: 'Save as draft'
+      toasts:
+        deposit: 'Text extraction started.'
+        draft: 'Text extraction will run when the item is deposited.'
+      warnings:
+        not_editable: 'Item is not editable.'
+      errors:
+        save_failed: 'Text extraction could not be started. Try again, or contact SDR support if the problem continues.'
+    items:
+      edit:
+        title: "Edit item"
+        buttons:
+          deposit: "Deposit"
+          discard_draft: "Discard draft"
+          discard_draft_confirm: "Discard this draft? All changes since the last version, including added files, will be deleted. This cannot be undone."
+          draft: "Save as draft"
+          draft_edit_files: "Save draft and edit files"
+          purge: "Purge"
+          purge_confirm: "Purge this object? It will be permanently deleted. This cannot be undone."
+        warnings:
+          content_busy: "Files for this item are being staged, discovered, or structured. Try again when that has finished."
+          assembly_stopped_with_error: "This item can't be deposited until the process in error is retried."
+          not_editable: "Item is not editable."
+          stale: "This item was changed since you opened it. Review the current values and make your changes again."
+        tabs:
+          deposit:
+            label: "Deposit"
+            help_text: >-
+              Once you have completed all required fields, click Deposit below. You will be redirected to the item page,
+              where you can check the deposit's progress.
+        toasts:
+          deposited: "Item updated and deposit started."
+          updated: "Item updated."
+      new:
+        title: "Register an item"
+        buttons:
+          register: 'Register only'
+          register_add_files: 'Register and add files'
+        toasts:
+          register: 'Item registered.'
+          staging_started: 'Staging started'
+          staging_completed: 'Staging completed'
+          staging_failed: 'Staging failed'
+          staging_failed_text: 'Contact SDR support at %{email} for assistance.'
+          stacks_staging_failed_text: 'Could not copy %{filepaths} from Stacks into preservation. Upload the files again, or contact SDR support at %{email} for assistance.'
+          preservation_not_found_text: 'Could not check which files are already preserved. Try again shortly, or contact SDR support at %{email} for assistance.'
+      tabs:
+        deposit:
+          label: "Register"
+          help_text: >-
+            Complete registration of your item. Choose "Register and add files" to proceed with your deposit. If you're not
+            ready to deposit your item, choose "Register only" to return to it later.
+        description:
+          label: "Description"
+        details:
+          label: "Item details"
+        release:
+          label: "Release"
+          pane: "Manage release"
+          help_text: >-
+            If the item is not already in a collection, "Follow collection settings" will not have any effect until the item
+            is added to a collection. Choosing "Release" or "Do not release" will override any collection-level release
+            settings for this item.
+        rights:
+          label: "APO, collection, rights"
+        tags:
+          label: "Tags"
+      fields:
+        additional_catalog_record_ids:
+          label: "Additional FOLIO Instance HRIDs"
+          row_label: "Additional FOLIO Instance HRID"
+          add_button: "Add another FOLIO Instance HRID"
+        apo_default:
+          text: "APO default = %{value}"
+          none: "none"
+        apo_druid:
+          label: "APO"
+          apply_defaults: "Apply APO defaults"
+          defaults_applied: "APO defaults applied"
+        barcode:
+          label: "Barcode"
+        catalog_link_refresh:
+          label: "Refresh on deposit"
+          help_text:
+            item: >-
+              If checked, this item will be refreshed every time a new version is saved or deposited.
+              If unchecked, it will not be refreshed.
+            collection: >-
+              If checked, this collection will be refreshed every time a new version is saved or deposited.
+              If unchecked, it will not be refreshed.
+        catalog_record_id:
+          label: "FOLIO Instance HRID"
+          retrieve_title: "Preview FOLIO record"
+          errors:
+            blank: "Enter a FOLIO Instance HRID."
+            not_found: "FOLIO record not found"
+            catalog_error: "Connection with FOLIO couldn't be established"
+          validations:
+            not_found: "was not found in FOLIO"
+            required_for_refresh: "A FOLIO Instance HRID must be provided to allow Refresh on deposit."
+        collection_druids:
+          label: "Collections"
+          placeholder: "Start typing the collection name or druid..."
+          limit_label: "Only view collections in selected APO"
+          validations:
+            webarchive_seed: "A web archive seed must be in a collection."
+        content:
+          validations:
+            invalid: "The files are not valid for the content type. \"Save draft and edit files\" to fix them before depositing."
+            unsaved: "Files have unsaved changes. Save or deposit them from \"%{manage_files}\"."
+        content_type:
+          label: "Content type"
+        copyright:
+          label: "Copyright"
+          help_text_html: "See %{link}."
+          help_link: "sample copyright statements"
+        description_choice:
+          label: "How would you like to enter description?"
+          catalog_id:
+            label: 'Retrieve description from FOLIO'
+          spreadsheet:
+            label: 'Upload description spreadsheet'
+          title:
+            label: 'Enter title myself'
+        description_csv_file:
+          label: "Upload a CSV file"
+          edit_label: "Upload description spreadsheet"
+          download: "Download description spreadsheet"
+          validations:
+            extra_rows: "Only one row of description is allowed."
+            missing_title: "Title value not found."
+            no_rows: "Description row not found."
+            refreshed: "A spreadsheet cannot be uploaded while Refresh on deposit is checked."
+        description_fields:
+          label: "Description fields"
+          validations:
+            invalid: "The description is not valid: %{message} Correct it and try again."
+            missing_title: "Add at least one title."
+        description_source:
+          label: "Edit description"
+          fields: "Edit fields"
+          spreadsheet: "Upload spreadsheet"
+        embargo_release_date:
+          label: "When will this embargo end?"
+          help_text: "YYYY-MM-DD"
+          validations:
+            format: "must be a date in YYYY-MM-DD format"
+        file_choice:
+          label: 'Select how to upload files'
+          upload:
+            label: 'Select files from computer'
+          mount:
+            label: 'Select files from mount'
+          globus:
+            label: 'Globus'
+        folio_information:
+          label: "FOLIO information"
+        goobi:
+          deposit: 'Deposit with Goobi'
+        individual_tags:
+          label: 'Or enter tags individually'
+        license:
+          label: "License"
+          help_link: "Get help selecting a license"
+          help_text: "Assigning a license may improve discovery of your work in web searches."
+        mount_path:
+          label: "Mount path"
+          placeholder: "Start typing a mount..."
+        multiple_tags:
+          label: 'Enter multiple tags'
+          invalid: >-
+            These tags are not valid: %{tags}. Each tag needs two or more terms separated by " : " (e.g., Project : Maps).
+          help_text: >-
+            Enter a list of tags separated by tabs or new lines. You can add Project and Ticket tags here as well.
+            They are added when you save.
+        new_user_version:
+          label: 'Do you want to keep the previous version accessible as a public version?'
+          'yes': 'Yes'
+          'no': 'No'
+        other_tag:
+          label: 'Tag'
+          placeholder: 'Start typing a tag...'
+        overwrite_file_access:
+          label: 'Overwrite file-level rights'
+          help_text: >-
+            When the access settings change, apply them to every file. The files are always made dark when the
+            view access is dark, and are not shelved or published again when it changes from dark.
+        part_label:
+          label: 'Part label'
+        ocr_languages:
+          validations:
+            blank: 'Choose at least one language.'
+        perform_ocr:
+          label: 'Run OCR?'
+        perform_speech_to_text:
+          label: 'Do you want to auto-generate captions or transcripts for the media?'
+        project_tag:
+          label: 'Project name'
+          placeholder: 'Start typing a project...'
+        retrieved_title:
+          label: 'FOLIO title statement'
+        serials:
+          label: 'Serials metadata'
+        sort_key:
+          label: 'Sort key'
+        source_id:
+          label: "Source ID"
+          validations:
+            already_exists: "already exists"
+        source_id_prefix:
+          label: "Source ID prefix"
+        source_id_choice:
+          provided:
+            label: "Enter source ID"
+          generate:
+            label: "Enter prefix to autogenerate source ID"
+        ticket_tag:
+          label: 'Ticket'
+          placeholder: 'Start typing a ticket...'
+        title:
+          label: "Title"
+          validations:
+            required: "title is required if a FOLIO Instance HRID is not provided"
+        use_and_reproduction_statement:
+          label: "Use and reproduction"
+          help_text_html: "See %{link}."
+          help_link: "sample use and reproduction statements"
+        version_description:
+          label: "Version description"
+        viewing_direction:
+          label: "Viewing direction"
+    multi_item_deposits:
+      globus:
+        instructions: >-
+          Go to Globus and transfer your files. Once your files are transferred, click "Discover files and check manifest".
+      show:
+        title: "Multi-item deposit"
+        description: "Your deposit has been submitted and is in progress. If you have errors below, go to the items' pages to address."
+        recipient_description: "%{name}'s deposit has been submitted and is in progress. You were added as a recipient of its notifications."
+      edit:
+        title: "Multi-item deposit"
+        page_titles:
+          discovery: "Multi-item deposit (Discovery)"
+          structure: "Multi-item deposit (Structure)"
+          deposit: "Multi-item deposit (Deposit)"
+        buttons:
+          build_structure: "Check files"
+          deposit: "Check version status and deposit"
+          discard: "Discard"
+          discard_confirm: >-
+            Discard %{name}? Its results and the files discovered for its items will be deleted from Argo;
+            files on the mount or in Globus are not deleted. This cannot be undone.
+          discover: "Discover files and check manifest"
+          next: "Next"
+          previous: "Previous"
+        deposit_results:
+          heading: "Results of checking version status"
+        discovery_results:
+          heading: "Results of checking manifest"
+        structure_results:
+          heading: "Results of checking files"
+          download_structural_metadata: "Download structural metadata"
+        text_extraction:
+          ocr_heading: "For book, image, or document/PDF content types"
+          speech_to_text_heading: "For media content types"
+        discovery_errors_alert:
+          title: "We found errors with the manifest."
+          body: 'Fix the errors listed below and click "%{discover_label}" again.'
+        no_discovery_errors_alert:
+          title: "No errors with manifest"
+          body: 'Click "%{next_label}" to proceed.'
+        structure_errors_alert:
+          title: "We found errors with the files and/or structural metadata CSV."
+          body: >-
+            Fix the errors listed below and click "%{build_structure_label}" again.
+            If you have edited the files in the mount location or Globus, click "%{previous_label}" and
+            run "%{discover_label}" again before proceeding to "%{build_structure_label}".
+        no_structure_errors_alert:
+          title: "No errors with files or structural metadata CSV"
+          body: 'Click "%{next_label}" to proceed.'
+      fields:
+        description:
+          label: "Describe this deposit"
+        discovery:
+          label: "Discover files and check manifest"
+          help_text: >-
+            Upload your manifest and files, and we will check for errors.
+            You can include structural metadata when adding your files or upload it by itself on the next page.
+        file_location:
+          label: "Select how to upload files"
+          globus:
+            label: "Globus"
+          mount:
+            label: "Select files from mount"
+        globus_path:
+          validations:
+            blank: "Create a Globus link before discovering files"
+        mount_path:
+          label: "Mount path"
+          placeholder: "Start typing a mount..."
+        manifest_file:
+          label: "Upload manifest file"
+          retained_html: "Last checked manifest: <strong>%{filename}</strong>. Choose a file to replace it."
+          validations:
+            blank: "Upload a manifest file."
+        manifest_source:
+          label: "Upload manifest"
+          mount:
+            label: "Include with your files below"
+          upload:
+            label: "Upload from a computer"
+          validations:
+            manifest_not_found: "%{filename} not found in the file location"
+        publish_preserve_all:
+          label: "Select publish / preserve settings"
+          default:
+            label: "Default by file type"
+          all:
+            label: "Publish and preserve all files"
+        structural_metadata_csv_choice:
+          label: "Do you want to configure file-specific settings using a structural metadata CSV?"
+          upload:
+            label: "Yes, upload a structural metadata CSV"
+          mount:
+            label: "Yes, use structural metadata CSV found in file location"
+          none:
+            label: "No"
+          validations:
+            not_found: "%{filename} not found in the file location"
+            required: "A structural metadata CSV is required for media items"
+        structural_metadata_csv_file:
+          label: "Upload structural metadata CSV"
+          retained_html: "Last checked structural metadata CSV: <strong>%{filename}</strong>. Choose a file to replace it."
+          template: "Download structural metadata template CSV"
+        recipient_ids:
+          help_text: "Other Argo users to notify when this multi-item deposit completes, with or without errors. They can view this multi-item deposit, but being notified does not give them access to its items. Recipients can't be changed after depositing."
+        version_description:
+          help_text: "The version description will only be applied to items that do not already have one."
+          initial_version_help_text: "Version description is automatically set for initial deposits."
+      toasts:
+        discarded: "Multi-item deposit discarded."
+      wait:
+        message: "Processing %{name}..."
+      warnings:
+        not_discardable: "This multi-item deposit can't be discarded while it is being processed or after it has been submitted."
+    multiple_items:
+      errors:
+        failed: "An error occurred while validating your registrations. Please try again."
+      new:
+        title: "Register items"
+        buttons:
+          clear: "Clear all items and enter again"
+          register: "Register items"
+        invalid_items_alert: >-
+          Fix the errors or delete items below and click "%{register_label}" again, or click "%{clear_label}."
+      validations:
+        no_items: "at least one item is required"
+  access:
+    locations:
+      spec: "Special collections"
+      music: "Music"
+      ars: "ARS"
+      art: "Art"
+      hoover: "Hoover Institute"
+      m&m: "Media and Microtext"
+  progress_stepper:
+    step_number: 'Step %{number}'
+    statuses:
+      completed: 'Completed'
+      in_progress: 'In progress'
+      pending: 'Pending'
+  multi_item_deposit:
+    progress:
+      label: 'Multi-item deposit progress'
+      steps:
+        discovery: 'Discover files and check manifest'
+        structure: 'Configure deposit and check files'
+        deposit: 'Deposit'
+    deposit_status:
+      label: 'Deposit status'
+      headers:
+        druid: 'Druid'
+        status: 'Status'
+      counts:
+        item_count: 'Total items'
+        in_progress: 'Items in progress'
+        errors: 'Items with errors'
+        not_deposited: 'Items not deposited'
+        complete: 'Items complete'
+      download_report: 'Download report'
+      download_report_context: 'for Multi-item deposit %{id}'
+      items_heading: 'Items'
+      report_headers:
+        druid: 'Druid'
+        folder: 'Folder'
+        content_type: 'Content type'
+        file_count: 'Number of files'
+        deposit_type: 'Deposit type'
+        status: 'Status'
+        discovery_warnings: 'Discovery warnings'
+        file_check_warnings: 'File Check warnings'
+    settings:
+      heading: 'Settings'
+      labels:
+        content_types: 'Content types'
+        file_location: 'File location'
+        structural_metadata_csv: 'Structural metadata CSV'
+        publish_preserve: 'Publish/preserve settings'
+        ocr: 'OCR'
+        speech_to_text: 'Captions/transcripts'
+        version_description: 'Version description'
+        item_count: 'Number of items'
+        file_count: 'Total file count'
+        size: 'Total size'
+        started_by: 'Started by'
+        started_at: 'Started at'
+        submitted_at: 'Submitted at'
+        updated_at: 'Updated at'
+      values:
+        globus: 'Globus: %{path}'
+        uploaded: 'Uploaded: %{filename}'
+        from_file_location: 'From file location'
+        publish_preserve_all: 'Publish and preserve all files'
+        default_by_file_type: 'Default by file type'
+        not_applicable: 'Not applicable'
+        not_recorded: 'Not recorded'
+        'yes': 'Yes'
+        'no': 'No'
+    discovery_summary:
+      completed: 'Completed %{completed_at}'
+      content_types: 'Content types'
+      download_report: 'Download report'
+      error_count: 'Items with errors'
+      heading: 'Summary'
+      item_count: 'Total items'
+    structure_summary:
+      download_report: 'Download report'
+      error_count: 'Items with errors'
+      file_count_and_size:
+        one: '%{file_count} file / %{size}'
+        other: '%{file_count} files / %{size}'
+      heading: 'Summary'
+      item_count: 'Total items'
+      mime_types_label: 'MIME types:'
+      started: 'Started %{started_at}'
+      total_size: 'Total size'
+    file_changes:
+      change_types:
+        added: 'added'
+        deleted: 'deleted'
+        updated: 'updated'
+      download_report: 'Download report'
+      headers:
+        druid: 'Druid'
+        file: 'File'
+        change_type: "What's changing"
+      label: 'File changes'
+      truncated: 'Only %{limit} files are displayed. Download the report to see all file changes.'
+    error_details:
+      label: 'Error details'
+      headers:
+        druid: 'Druid'
+        error: 'Error'
+    structure_results_tabs:
+      results: 'Results'
+    summary:
+      label: 'Summary'
+      headers:
+        druid: 'Druid'
+        folder: 'Folder'
+        file_count: 'Number of files'
+        content_type: 'Content type'
+        deposit_type: 'Deposit type'
+        status: 'Status'
+        message: 'Message'
+        manifest_line_number: 'Manifest line number'
+      deposit_types:
+        new_item: 'new item'
+        redeposit: 'redeposit'
+      status_ok: 'OK'
+      error_label: 'Error:'
+      report_statuses:
+        error: 'error'
+        warning: 'warning'
+        ok: 'OK'
+    discover_files:
+      errors:
+        object_not_found: 'Object not found'
+        not_item: 'Not an Item'
+        not_authorized: 'Not authorized to update'
+        unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
+        folder_not_found: 'Folder not found: %{path}'
+        folder_permission_denied: 'Permission denied: %{path}'
+        no_files: 'No files found in folder: %{path}'
+        files_too_large: 'Files larger than 4 TB: %{filepaths}'
+        unexpected: 'An unexpected error occurred during discovery. Contact SDR support for assistance.'
+      warnings:
+        not_openable: 'A new version cannot be opened for this object'
+        not_closeable: 'The open version cannot be closed for this object'
+        draft_file_changes: 'The Draft has file changes that are not deposited; this deposit will replace them'
+        draft_files_not_comparable: "The files of the last deposited version can't be compared with the Draft; this deposit will replace any file changes in the Draft"
+        first_version_files: 'The first version has files that are not deposited; this deposit will replace them'
+        empty_files: 'Empty files: %{filepaths}'
+        empty_folders: 'Empty folders: %{paths}'
+    structure:
+      errors:
+        no_rows: 'No rows for this object in the structural metadata CSV'
+        files_not_in_csv: 'Files not in structural metadata CSV: %{filepaths}'
+        object_changed: 'Object changed since discovery; re-run Discover files'
+        unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
+        unexpected: 'An unexpected error occurred while building the structure. Contact SDR support for assistance.'
+    deposit:
+      errors:
+        object_not_found: 'Object not found'
+        not_authorized: 'Not authorized to update'
+        content_busy: 'Files are being staged, discovered, or structured for this object'
+        object_changed: 'Object changed since discovery; re-run Discover files'
+        unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
+        not_openable: 'A new version cannot be opened for this object'
+        not_closeable: 'The open version cannot be closed for this object'
+        unexpected: 'An unexpected error occurred while checking the deposit. Contact SDR support for assistance.'
+        deposit_failed: 'An unexpected error occurred while depositing. Contact SDR support for assistance.'
+        deposit_abandoned: 'The deposit stopped before it was complete: the draft was discarded or the object purged.'
+      toasts:
+        started: 'Deposit started'
+  dashboard:
+    heading: 'Argo dashboard'
+    go_to_druid:
+      heading: 'Go to a druid'
+      submit: 'Go'
+    register_single:
+      heading: 'Register & deposit single object'
+      item: 'Item'
+      collection: 'Collection'
+      apo: 'APO'
+      agreement: 'Agreement'
+    register_multiple:
+      heading: 'Register or deposit multiple items'
+      register_items: 'Register multiple items'
+      register_csv: 'Register multiple items (via CSV)'
+    admin:
+      heading: 'Admin'
+      manage_permissions: 'Manage permissions'
+      impersonate: 'Impersonate'
+    development:
+      heading: 'Development environment connections'
+      connections: 'Solr: %{solr_url} | DSA: %{dsa_url}'
+    # Column headers shared by the dashboard tables
+    headers:
+      agreement: 'Agreement'
+      apo: 'APO'
+      collection: 'Collection'
+      constituents_count: 'Number of constituents'
+      druid: 'Druid'
+      last_updated: 'Last updated'
+      object_type: 'Object type'
+      search: 'Search'
+      status: 'Status'
+      tag: 'Tag'
+      tags: 'Tags'
+      title: 'Title'
+      unpin: 'Unpin'
+    recent_objects:
+      label: 'Recently viewed'
+      empty: 'No objects have been viewed.'
+      more_tags:
+        one: 'and 1 more tag'
+        other: 'and %{count} more tags'
+    multi_item_deposits:
+      view_all: 'View all multi-item deposits'
+    recent_drafts_and_deposits:
+      label: 'Recent drafts and deposits'
+      view_all: 'View complete list of your recent drafts and deposits'
+    pinned_searches:
+      label: 'Pinned searches'
+      empty: 'No searches have been pinned.'
+    pinned_items:
+      label: 'Pinned items'
+      empty: 'No items have been pinned.'
+    pinned_collections:
+      label: 'Pinned collections'
+      empty: 'No collections have been pinned.'
+    pinned_apos:
+      label: 'Pinned APOs'
+      empty: 'No APOs have been pinned.'
+    pinned_tags:
+      label: 'Pinned tags'
+      empty: 'No tags have been pinned.'
+    pinned_virtual_objects:
+      label: 'Pinned virtual objects'
+      empty: 'No virtual objects have been pinned.'
+  reports:
+    title: 'Druid report'
+  aggregate_reports:
+    title: 'Aggregate report'
+  bulk_actions:
+    label: 'Bulk action'
+    menu: 'Bulk actions menu'
+    heading: 'Bulk actions'
+    tabs:
+      history: 'Recent bulk actions'
+      menu: 'Bulk actions menu'
+    sections:
+      pages: 'Bulk action pages'
+      perform_actions: 'Perform actions'
+      register_and_deposit: 'Register and deposit'
+      tags_and_reporting: 'Tags and reporting'
+      modify_objects: 'Modify objects'
+      structural_metadata: 'Manage structural metadata'
+      rights_and_administrative_metadata: 'Manage rights and administrative metadata'
+      descriptive_metadata: 'Manage descriptive metadata'
+      permissions: 'Manage permissions'
+    cancel: 'Cancel'
+    cancel_confirm: 'Cancel this bulk action? Changes already made to objects will not be undone.'
+    cancel_failed: 'Bulk action could not be cancelled.'
+    cancel_success: 'Bulk action is being cancelled.'
+    clear: 'Clear'
+    delete_failed: 'Bulk action could not be cleared.'
+    delete_success: 'Bulk action successfully deleted.'
+    delete_confirm: 'Delete this bulk action from history? Its log and export files will also be deleted. This cannot be undone.'
+    show:
+      register_more_items: 'Register more items'
+    redeposit:
+      note: 'If objects are not already in draft state, a new draft will be opened before depositing.'
+      fields:
+        version_description:
+          help_text: 'The version description will be applied to objects that are not drafts (drafts keep current version description).'
+    decommission:
+      confirm: 'Decommission the selected items? This cannot be undone.'
+      note: 'Each item is tagged with the ticket, made dark, removed from its collections and releases, emptied of files, governed by the SDR Graveyard APO with its defaults, and deposited. Items with a draft or an active workflow are not decommissioned. This cannot be undone.'
+  decommission:
+    label: "Decommission"
+    cancel: "Cancel"
+    confirm: "Decommission %{title}? It will be made dark, removed from its collections and releases, emptied of files, and governed by the SDR Graveyard APO. This cannot be undone."
+    jira_ticket:
+      label: "JIRA ticket"
+      help_text: "The SDRO ticket recording the request (e.g., SDRO-123), added as a tag and to the version description."
+    toasts:
+      decommissioned: "Item decommissioned. Accessioning started."
+      already_decommissioned: "This item has already been decommissioned."
+    errors:
+      failed: "Decommissioning failed. Try again, or contact SDR support if the problem continues."
+      invalid_jira_ticket: "Enter the JIRA ticket as SDRO- followed by a number (e.g., SDRO-123)."
+      not_item: "Only items can be decommissioned."
+      never_deposited: "This item has never been deposited. Purge it instead."
+      draft: "This item has a draft. Deposit or discard the draft, then decommission the item."
+      active_workflow: "This item has an active workflow or a process in error. Try again when the workflow has finished or the process is retried."
+      content_busy: "Files for this item are being staged, discovered, or structured. Try again when that has finished."
+  multi_item_deposit_actions:
+    # Shared by the header, the dashboard, and bulk action show pages.
+    new: 'Deposit multiple items'
+    history:
+      heading: 'Multi-item deposits'
+      empty: 'No multi-item deposits yet'
+  admin:
+    impersonation:
+      heading: 'Impersonate'
+      start: "You are now impersonating the selected workgroups."
+      stop: "You have stopped impersonating."
+      invalid: "You must select workgroups to enable impersonation."
+    workgroup_permissions:
+      heading: 'Workgroup permissions'
+      buttons:
+        delete: 'Delete permission for %{target}'
+      toasts:
+        updated: 'Permission updated'
+        deleted: 'Permission deleted'
+    object_permissions:
+      heading: 'Edit %{object_type} permissions'
+      table_label: 'Permissions'
+      actions_header: 'Actions'
+      empty: 'No permissions.'
+      fields:
+        workgroup:
+          label: 'Workgroup'
+          prompt: 'Select or enter a workgroup'
+        permission_type:
+          label: 'Permission'
+      buttons:
+        add: 'Add'
+        delete: 'Delete %{permission} permission for %{workgroup}'
+      toasts:
+        added: 'Permission added'
+        deleted: 'Permission deleted'
+  notifiers:
+    deposit_complete:
+      title: 'Deposit complete'
+      text: 'Version %{version} of %{label} was deposited.'
+      subject_label: '%{title} (%{bare_druid})'
+      detail: 'Version %{version} was deposited.'
+    deposit_failed:
+      title: 'Deposit failed'
+      text: 'Version %{version} of %{label} failed to deposit.'
+      subject_label: '%{title} (%{bare_druid})'
+      staging_failed: 'Staging failed. %{reason}'
+      process_errors: '%{errors}. Retry the process from the item page, or contact SDR support at %{email} for assistance.'
+    bulk_action_finished:
+      title: 'Bulk action finished'
+      title_with_errors: 'Bulk action finished with errors'
+      text: '%{label} successfully completed.'
+      text_with_errors:
+        one: '%{label} completed with 1 error.'
+        other: '%{label} completed with %{count} errors.'
+      subject_label: '%{label} (%{description})'
+      detail_with_errors: '%{failure_count} of %{total_count} objects failed.'
+    bulk_action_object_deposits_settled:
+      title: 'Bulk-action deposits finished with errors'
+      text:
+        one: 'Objects deposited by %{label} finished with errors in 1 object.'
+        other: 'Objects deposited by %{label} finished with errors in %{formatted_count} objects.'
+      subject_label: '%{label} (%{description})'
+      detail:
+        one: '1 object has errors.'
+        other: '%{formatted_count} objects have errors.'
+    multi_item_deposit_discovery_finished:
+      title: 'Discovery finished'
+      title_with_errors: 'Discovery finished with errors'
+      text: 'Discovery successfully completed for %{name}.'
+      text_with_errors:
+        one: 'Discovery found errors in 1 item of %{name}.'
+        other: 'Discovery found errors in %{formatted_count} items of %{name}.'
+      detail_with_errors:
+        one: '1 item has errors.'
+        other: '%{formatted_count} items have errors.'
+    multi_item_deposit_file_check_finished:
+      title: 'File check finished'
+      title_with_errors: 'File check finished with errors'
+      text: 'File check successfully completed for %{name}.'
+      text_with_errors:
+        one: 'File check found errors in 1 item of %{name}.'
+        other: 'File check found errors in %{formatted_count} items of %{name}.'
+      detail_with_errors:
+        one: '1 item has errors.'
+        other: '%{formatted_count} items have errors.'
+    multi_item_deposit_settled:
+      title: 'Multiple-item deposit complete'
+      title_with_errors: 'Multiple-item deposit complete with errors'
+      text: 'All items of %{name} were deposited.'
+      text_with_errors:
+        one: '%{name} completed with errors in 1 item.'
+        other: '%{name} completed with errors in %{formatted_count} items.'
+      detail_with_errors:
+        one: '1 of %{formatted_total_count} items has errors.'
+        other: '%{formatted_count} of %{formatted_total_count} items have errors.'
+    multi_item_deposit_initiation_errors:
+      title: 'Multiple-item deposit initiation found errors'
+      text:
+        one: 'Nothing in %{name} was deposited because 1 item has errors.'
+        other: 'Nothing in %{name} was deposited because %{formatted_count} items have errors.'
+      detail:
+        one: 'Nothing was deposited because 1 item has errors.'
+        other: 'Nothing was deposited because %{formatted_count} items have errors.'
+  notifications:
+    heading: 'Notifications'
+    tabs:
+      recent: 'Recent'
+      email_settings: 'Email settings'
+    recent:
+      table_label: 'Recent notifications'
+      headers:
+        deposit_or_action: 'Deposit or action'
+        notification: 'Notification'
+        sent: 'Sent'
+      empty: 'No notifications.'
+      time_ago: '%{time} ago'
+    email_settings:
+      intro: 'You will always see notifications in Argo. Choose which ones are also emailed to %{email_address}.'
+      legend: 'Email me when'
+      notifier_kinds:
+        bulk_action_object_deposits_settled_with_errors:
+          label: 'Bulk action deposits finish with errors'
+        file_check_finished:
+          label: 'Multiple-item deposit file check finishes with or without errors'
+        multi_item_deposit_settled:
+          label: 'Multiple-item deposit finishes with or without errors'
+        deposit_failed:
+          label: 'Single-item deposit fails'
+        deposit_complete:
+          label: 'Single-item deposit finishes (when someone added you as a recipient)'
+          help_text: 'A single-item deposit for which you have been tagged as an additional notification recipient finishes successfully.'
+      save: 'Save'
+      toasts:
+        saved: 'Email settings saved.'

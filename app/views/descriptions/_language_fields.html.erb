@@ -1,9 +1,12 @@
+<% row_index = description_row_index %>
 <div class="mb-2" data-item data-field-type="language" data-controller="description-field">
+  <%# Keeps the fields this form does not show (e.g., a source URI) when the entry is saved. %>
+  <%= hidden_field_tag "item[description_fields][language][#{row_index}][_original]", language.to_h.to_json, id: nil %>
   <div class="row g-2 align-items-center">
     <div class="col-auto">
       <input type="text"
              class="form-control"
-             name="description[language][][code]"
+             name="item[description_fields][language][<%= row_index %>][code]"
              value="<%= language&.code %>"
              placeholder="Code (e.g. eng)"
              aria-label="Language code"
@@ -12,16 +15,16 @@
     <div class="col">
       <input type="text"
              class="form-control"
-             name="description[language][][value]"
+             name="item[description_fields][language][<%= row_index %>][value]"
              value="<%= language&.value %>"
              placeholder="Label (e.g. English)"
              aria-label="Language label">
     </div>
     <div class="col-auto">
-      <button class="btn btn-sm btn-outline-danger"
+      <button type="button" class="btn btn-sm btn-outline-danger"
               data-action="description-editor#removeItem"
               aria-label="Remove language">&times;</button>
     </div>
   </div>
-  <%= render 'descriptions/json_toggle', json_data: language.to_h, field_name: 'description[language][][_raw_json]' %>
+  <%= render 'descriptions/json_toggle', json_data: language.to_h, field_name: "item[description_fields][language][#{row_index}][_raw_json]" %>
 </div>

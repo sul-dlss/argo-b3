@@ -1,3 +1,4 @@
+<% row_index = description_row_index %>
 <%
   # Determine contributor shape from the hash.
   # Simple:    name[0].value present          → curated form
@@ -15,13 +16,13 @@
 <div class="border rounded p-2 mb-2" data-item data-field-type="contributor" data-controller="description-field">
   <% if curated %>
     <%# Preserve full original JSON so role codes/URIs survive the round-trip %>
-    <input type="hidden" name="description[contributor][][_original]" value="<%= contributor.to_json %>">
+    <input type="hidden" name="item[description_fields][contributor][<%= row_index %>][_original]" value="<%= contributor.to_json %>">
 
     <div class="row g-2 mb-2">
       <div class="col">
         <input type="text"
                class="form-control"
-               name="description[contributor][][name_value]"
+               name="item[description_fields][contributor][<%= row_index %>][name_value]"
                value="<%= name_val %>"
                placeholder="Name"
                aria-label="Contributor name">
@@ -30,7 +31,7 @@
         <div class="col-auto">
           <input type="text"
                  class="form-control"
-                 name="description[contributor][][life_dates]"
+                 name="item[description_fields][contributor][<%= row_index %>][life_dates]"
                  value="<%= life_dates %>"
                  placeholder="Life dates (e.g. 1869-1939)"
                  aria-label="Life dates"
@@ -38,7 +39,7 @@
         </div>
       <% end %>
       <div class="col-auto">
-        <select class="form-select" name="description[contributor][][type]" aria-label="Contributor type">
+        <select class="form-select" name="item[description_fields][contributor][<%= row_index %>][type]" aria-label="Contributor type">
           <option value="person"       <%= 'selected' if contributor&.dig(:type) == 'person' %>>Person</option>
           <option value="organization" <%= 'selected' if contributor&.dig(:type) == 'organization' %>>Organization</option>
           <option value="conference"   <%= 'selected' if contributor&.dig(:type) == 'conference' %>>Conference</option>
@@ -47,14 +48,14 @@
       <div class="col-auto d-flex align-items-center gap-1">
         <input class="form-check-input"
                type="checkbox"
-               name="description[contributor][][primary]"
+               name="item[description_fields][contributor][<%= row_index %>][primary]"
                value="1"
-               id="primary-<%= contributor.object_id %>"
+               id="primary-<%= row_index %>"
                <%= 'checked' if contributor&.dig(:status) == 'primary' %>>
-        <label class="form-check-label small" for="primary-<%= contributor.object_id %>">Primary</label>
+        <label class="form-check-label small" for="primary-<%= row_index %>">Primary</label>
       </div>
       <div class="col-auto">
-        <button class="btn btn-sm btn-outline-danger"
+        <button type="button" class="btn btn-sm btn-outline-danger"
                 data-action="description-editor#removeItem"
                 aria-label="Remove contributor">&times;</button>
       </div>
@@ -64,14 +65,14 @@
         <div class="col">
           <input type="text"
                  class="form-control"
-                 name="description[contributor][][role_value]"
+                 name="item[description_fields][contributor][<%= row_index %>][role_value]"
                  value="<%= role_val %>"
                  placeholder="Role (e.g. author, editor, publisher)"
                  aria-label="Role">
         </div>
       </div>
     <% end %>
-    <%= render 'descriptions/json_toggle', json_data: contributor || {}, field_name: 'description[contributor][][_raw_json]' %>
+    <%= render 'descriptions/json_toggle', json_data: contributor || {}, field_name: "item[description_fields][contributor][#{row_index}][_raw_json]" %>
 
   <% else %>
     <%# Complex contributor — raw JSON escape hatch %>
@@ -81,12 +82,12 @@
           This contributor has a complex name structure and must be edited as JSON.
         </p>
         <textarea rows="8" class="form-control font-monospace"
-                  name="description[contributor][][_raw_json]"
+                  name="item[description_fields][contributor][<%= row_index %>][_raw_json]"
                   aria-label="Contributor JSON"
                   data-controller="json-formatter"
                   data-action="blur->json-formatter#format"><%= JSON.pretty_generate(contributor) %></textarea>
       </div>
-      <button class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
+      <button type="button" class="btn btn-sm btn-outline-danger mt-4 flex-shrink-0"
               data-action="description-editor#removeItem"
               aria-label="Remove contributor">&times;</button>
     </div>

@@ -3,30 +3,57 @@
 require 'rails_helper'
 
 RSpec.describe Search::ItemResultComponent, type: :component do
-  let(:component) { described_class.new(result:) }
+  let(:component) { described_class.new(result:, pinned_object_druids:) }
   let(:result) { SearchResults::Item.new(solr_doc:, index: 2) }
+  let(:pinned_object_druids) { Set.new }
   let(:solr_doc) { build(:solr_item, druid:, title:, apo_druid:) }
   let(:title) { 'Test Title' }
-  let(:druid) { 'druid:ab123cd4567' }
+  let(:druid) { 'druid:bb123cd4567' }
   let(:apo_druid) { 'druid:xy987zt6543' }
 
   context 'with a basic item' do
     it 'renders the result' do
       render_inline(component)
 
-      caption = page.find('table#item-result-ab123cd4567 caption')
-      expect(caption).to have_css('span', text: '2.')
-      expect(caption).to have_link('Test Title', href: "/objects/#{druid}")
+      table = page.find('table#item-result-bb123cd4567')
+      expect(table).to have_no_css('caption')
+      expect(table['aria-label']).to eq('Test Title')
+      heading = page.find('h3.h4.search-result-heading')
+      expect(heading).to have_css('span', text: '2.')
+      expect(heading).to have_link('Test Title', href: "/objects/#{druid}/track?search_position=2")
+      expect(heading).to have_button('Pin')
 
-      expect(page).to have_table_value('item-result-ab123cd4567', 'DRUID', druid)
-      expect(page).to have_table_value('item-result-ab123cd4567', 'Object Type', 'item')
-      expect(find_table_value_cell('item-result-ab123cd4567', 'Admin Policy'))
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Druid', 'bb123cd4567')
+      expect(page).to have_css('.object-type-item .object-type-pill.rounded-pill.fs-5.fw-bold', text: 'Item')
+      expect(find_table_value_cell('item-result-bb123cd4567', 'APO'))
         .to have_link('University Archives', href: "/objects/#{apo_druid}")
-      expect(page).to have_css "svg[aria-label='Placeholder: Responsive image']", text: 'Test Title'
-      expect(page).to have_table_value('item-result-ab123cd4567', 'Content Type', 'book')
-      expect(page).to have_table_value('item-result-ab123cd4567', 'Access Rights', 'dark, stanford')
-      expect(find_table_value_cell('item-result-ab123cd4567', 'Old Argo'))
-        .to have_link('Test Title', href: "https://argo.stanford.edu/view/#{druid}")
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Content type', 'Book')
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Released to', 'Not released')
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Access rights', 'Dark, Stanford')
+    end
+  end
+
+  context 'when the item is pinned' do
+    let(:pinned_object_druids) { Set[druid] }
+
+    it 'renders an unpin button beside the result title' do
+      render_inline(component)
+
+      heading = page.find('h3.search-result-heading')
+      expect(heading).to have_button('Unpin')
+      expect(heading).to have_css('.bi-pin-fill')
+    end
+  end
+
+  context 'when the result is an agreement' do
+    let(:solr_doc) { build(:solr_item, :agreement, druid:, title:) }
+
+    it 'does not render a pin button' do
+      render_inline(component)
+
+      heading = page.find('h3.search-result-heading')
+      expect(heading).to have_no_button('Pin')
+      expect(heading).to have_no_button('Unpin')
     end
   end
 
@@ -38,7 +65,7 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     it 'renders the collection links' do
       render_inline(component)
 
-      cell = find_table_value_cell('item-result-ab123cd4567', 'Collections')
+      cell = find_table_value_cell('item-result-bb123cd4567', 'Collection')
       expect(cell).to have_link(collection_titles.first, href: "/objects/#{collection_druids.first}")
       expect(cell).to have_link(collection_titles.last, href: "/objects/#{collection_druids.last}")
     end
@@ -50,7 +77,7 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     it 'renders the project links' do
       render_inline(component)
 
-      cell = find_table_value_cell('item-result-ab123cd4567', 'Projects')
+      cell = find_table_value_cell('item-result-bb123cd4567', 'Project')
       expect(cell).to have_link('Project 1', href: '/search?projects%5B%5D=Project+1')
       expect(cell).to have_link('Project 2 : Project 2a', href: '/search?projects%5B%5D=Project+2+%3A+Project+2a')
     end
@@ -63,18 +90,36 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     it 'renders the source ID' do
       render_inline(component)
 
-      expect(page).to have_table_value('item-result-ab123cd4567', 'Source ID', source_id)
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Source ID', source_id)
     end
   end
 
-  context 'when identifiers are present' do
-    let(:solr_doc) { build(:solr_item, druid:, identifiers:) }
-    let(:identifiers) { %w[test:source-123 folio:a13335677] }
+  context 'when a FOLIO instance HRID is present' do
+    let(:solr_doc) do
+      build(:solr_item, druid:, source_id:).merge(Search::Fields::CATALOG_RECORD_ID => folio_instance_hrid)
+    end
+    let(:source_id) { 'test:source-123' }
+    let(:folio_instance_hrid) { 'a13335677' }
 
-    it 'renders the identifiers' do
+    it 'renders the FOLIO instance HRID' do
       render_inline(component)
 
-      expect(page).to have_table_value('item-result-ab123cd4567', 'IDs', 'test:source-123, folio:a13335677')
+      expect(page).to have_table_value('item-result-bb123cd4567', 'FOLIO Instance HRID', folio_instance_hrid)
+    end
+  end
+
+  context 'when tags are present' do
+    let(:tags) { ['Tag 1', 'Tag 2 : Tag 2a', 'Project : Project 1', 'Ticket : TESTREQ-1'] }
+    let(:solr_doc) { build(:solr_item, druid:, tags:) }
+
+    it 'renders links for non-project and non-ticket tags' do
+      render_inline(component)
+
+      cell = find_table_value_cell('item-result-bb123cd4567', 'Tag')
+      expect(cell).to have_link('Tag 1', href: '/search?tags%5B%5D=Tag+1')
+      expect(cell).to have_link('Tag 2 : Tag 2a', href: '/search?tags%5B%5D=Tag+2+%3A+Tag+2a')
+      expect(cell).to have_no_link('Project : Project 1')
+      expect(cell).to have_no_link('Ticket : TESTREQ-1')
     end
   end
 
@@ -85,7 +130,7 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     it 'renders the released to values' do
       render_inline(component)
 
-      expect(page).to have_table_value('item-result-ab123cd4567', 'Released to', 'Earthworks and Searchworks')
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Released to', 'Earthworks and Searchworks')
     end
   end
 
@@ -96,7 +141,7 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     it 'renders the ticket links' do
       render_inline(component)
 
-      cell = find_table_value_cell('item-result-ab123cd4567', 'Tickets')
+      cell = find_table_value_cell('item-result-bb123cd4567', 'Ticket')
       expect(cell).to have_link('ticket-001', href: '/search?tickets%5B%5D=ticket-001')
       expect(cell).to have_link('ticket-002', href: '/search?tickets%5B%5D=ticket-002')
     end
@@ -109,7 +154,7 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     it 'renders the status' do
       render_inline(component)
 
-      expect(page).to have_table_value('item-result-ab123cd4567', 'Status', 'v1 accessioned')
+      expect(page).to have_table_value('item-result-bb123cd4567', 'Status', 'v1 accessioned')
     end
   end
 
@@ -117,11 +162,25 @@ RSpec.describe Search::ItemResultComponent, type: :component do
     let(:solr_doc) { build(:solr_item, druid:, workflow_errors:) }
     let(:workflow_errors) { ['Error 1', 'Error 2'] }
 
-    it 'renders the workflow errors' do
+    it 'renders the workflow errors without an error date' do
       render_inline(component)
 
-      cell = find_table_value_cell('item-result-ab123cd4567', 'Errors')
+      cell = find_table_value_cell('item-result-bb123cd4567', 'Errors')
       expect(cell).to have_css('span.text-danger', text: 'Error 1; Error 2')
+      expect(page).to have_no_css('th', text: 'Error date')
+    end
+
+    context 'with an error date' do
+      let(:solr_doc) { build(:solr_item, druid:, workflow_errors:, last_workflow_error_date:) }
+      let(:last_workflow_error_date) { Time.utc(2026, 11, 9, 18, 30, 5) }
+
+      it 'renders the error date in Pacific time after the errors' do
+        render_inline(component)
+
+        expect(page).to have_table_value('item-result-bb123cd4567', 'Error date', '2026-11-09 10:30:05 PT')
+        expect(find_table_row('item-result-bb123cd4567', 'Errors'))
+          .to have_xpath("following-sibling::tr[1][./th[normalize-space()='Error date']]")
+      end
     end
   end
 

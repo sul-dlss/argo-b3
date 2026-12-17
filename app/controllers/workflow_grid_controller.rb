@@ -1,35 +1,45 @@
 # frozen_string_literal: true
 
-# Controller for displaying the workflow grid
-class WorkflowGridController < ApplicationController
-  include SearchFormConcern
-
-  # Workflow grid doesn't require authorization.
-  skip_verify_authorized
-
+# Controller for displaying the workflow grid.
+#
+# The workflow grid is a view of the current search (see WorkflowGridSearchForm), so the search form
+# is built from the request params exactly as it is for the search results view.
+#
+# While any logged in user can see the workflow grid, the search scope for workflow counts and reset
+# selections are restricted to readable objects by the currently logged in/impersonated user.
+# Authorization itself is skipped in SearchApplicationController.
+class WorkflowGridController < SearchApplicationController
   def show
-    set_from_last_search_cookie
-    set_scope
-    set_search_form_for_scope
-
     @templates = workflow_names.index_with do |name|
       template_for(name)
     end
+    @facet_labels = Search::CompositeFacetLabels.call(search_form: @search_form)
 
     # /workflow_grid renders with placeholders.
     # /workflow_grid?placeholder=false renders with real data.
     # The initial load of the workflow grid uses placeholders for faster rendering,
     # then the turbo-frame loads itself with the placeholder parameter to get real data.
-    @workflow_process_counts = Searchers::Workflow.call(search_form: @search_form) unless placeholder?
+    return if placeholder?
+
+    @workflow_process_counts = Searchers::Workflow.call(search_form: @search_form,
+                                                        user_scope: current_user_scope)
+  end
+
+  # The "Bulk actions" menu beside the view toggle, in its own turbo frame so that the grid's periodic reload
+  # doesn't replace it (closing it while open). It is shown only when the search has results.
+  def bulk_actions_menu
+    @total_results = Searchers::ItemCount.call(search_form: @search_form, user_scope: current_user_scope)
+    render layout: false
   end
 
   # Resets workflow errors to waiting
+  # Note that effectively a user can reset workflow steps for any object for which they have read permissions.
   def reset
-    set_search_form # This is from the posted search form.
     @workflow_name = params[:workflow_name]
     @process_name = params[:process_name]
     ResetWorkflowErrorsJob.perform_later(search_form: @search_form, workflow_name: @workflow_name,
-                                         process_name: @process_name)
+                                         process_name: @process_name,
+                                         effective_groups: current_effective_groups)
   end
 
   private
@@ -49,23 +59,6 @@ class WorkflowGridController < ApplicationController
 
   def expires_in
     24.hours
-  end
-
-  def set_search_form_for_scope
-    # It is already set to last search form if scope is last_search
-    @search_form = SearchForm.new if @scope == 'all'
-    @search_form = SearchForm.new(include_google_books: true) if @scope == 'all_gb'
-  end
-
-  def set_scope
-    # Scope is provided by the scope param or a default is selected based on whether there is a last search cookie.
-    @scope = if (params[:scope] == 'last_search' || params[:scope].blank?) && @last_search_form.present?
-               'last_search'
-             elsif params[:scope] == 'all_gb'
-               'all_gb'
-             else
-               'all'
-             end
   end
 
   def placeholder?

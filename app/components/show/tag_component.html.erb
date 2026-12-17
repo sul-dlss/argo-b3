@@ -1,0 +1,17 @@
+<%= render Show::BoxComponent.new(heading: 'Tags') do |box| %>
+  <% box.with_heading_action do %>
+    <%= render SdrViewComponents::Elements::IconButtonLinkComponent.new(icon: :edit, label: 'Manage tags',
+                                                                        link: edit_object_tags_path(solr_doc.druid),
+                                                                        disabled: !tag?) %>
+  <% end %>
+  <ul class="object-type-tag mb-0 dotted-underline-links">
+    <% tags.each do |object_tag| %>
+      <li>
+        <span class="d-inline-flex align-items-end gap-1">
+          <%= link_to object_tag, search_path_for(object_tag) %>
+          <%= render Pin::PinnedTagComponent.new(tag: object_tag, pinned: pinned?(object_tag), compact: true) %>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

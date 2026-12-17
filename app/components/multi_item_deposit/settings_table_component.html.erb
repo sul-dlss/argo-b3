@@ -1,0 +1,17 @@
+<%= render SdrViewComponents::Tables::TableComponent.new(id: 'settings-table', classes: 'mb-5') do |component| %>
+  <% component.with_caption do %><%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, classes: 'mb-3', text: t('multi_item_deposit.settings.heading')) %><% end %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.content_types'), value: content_types) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.file_location'), value: file_location) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.structural_metadata_csv'), value: structural_metadata_csv) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.publish_preserve'), value: publish_preserve) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.ocr'), value: ocr) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.speech_to_text'), value: speech_to_text) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.version_description'), value: version_description) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.item_count'), value: item_count) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.file_count'), value: file_count) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.size'), value: size) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.started_by'), value: started_by) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.started_at'), value: started_at) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.submitted_at'), value: submitted_at) %>
+  <% component.with_row(label: t('multi_item_deposit.settings.labels.updated_at'), value: updated_at) %>
+<% end %>

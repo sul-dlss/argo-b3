@@ -1,21 +1,23 @@
 <%= render Search::FacetSectionComponent.new(label:, show: show?) do %>
+  <% if checkbox? %>
+    <%= tag.p 'Selecting a value updates the results.', id: checkbox_description_id, class: 'visually-hidden' %>
+  <% end %>
+
+  <% if operator_form_field %>
+    <%= render Search::FacetOperatorToggleComponent.new(search_form:, form_field:, operator_form_field:) %>
+  <% end %>
+
   <%= helpers.turbo_frame_tag frame_id do %>
-    <ul class="facet-values list-unstyled">
+    <%= tag.ul class: 'facet-values list-unstyled', data: { controller: ('visit' if checkbox?) } do %>
       <% facet_counts.each do |facet_count| %>
-        <li>
-          <%= render Search::FacetValueComponent.new(count: facet_count.count,
-                                                     search_form:,
-                                                     form_field:,
-                                                     exclude_form_field:,
-                                                     value: facet_count.value,
-                                                     exclude_selected: search_form.selected?(key: exclude_form_field, value: facet_count.value),
-                                                     data: { turbo_frame: '_top' }) %>
-        </li>
+        <li><%= render facet_value_component(facet_count) %></li>
       <% end %>
-    </ul>
+    <% end %>
 
     <%= render Search::FacetPageLinkComponent.new(facet_counts:, search_form:, facet_path_helper: facet_page_path_helper, form_field:) %>
   <% end %>
 
   <%= render Search::FacetSearchComponent.new(form_field:, search_form:, facet_search_path_helper:, classes: 'mt-4') %>
+
+  <%= render Search::YearRangeComponent.new(search_form:) if year_range? %>
 <% end %>

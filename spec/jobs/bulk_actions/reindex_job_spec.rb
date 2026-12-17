@@ -12,6 +12,7 @@ RSpec.describe BulkActions::ReindexJob do
   let(:object_client) { instance_double(Dor::Services::Client::Object, reindex: true) }
 
   before do
+    allow(File).to receive(:open).and_call_original
     allow(File).to receive(:open).with(bulk_action.log_filepath, 'a').and_return(log)
     allow(Dor::Services::Client).to receive(:object).and_return(object_client)
   end
@@ -50,10 +51,10 @@ RSpec.describe BulkActions::ReindexJob do
         expect(bulk_action.reload.druid_count_success).to eq 1
         expect(bulk_action.druid_count_fail).to eq 2
 
-        expect(log.string).to include "Reindex successful for #{druids[0]}"
-        expect(log.string).to include "Error: StandardError StandardError for #{druids[1]}"
-        expect(log.string).to include 'Error: Dor::Services::Client::ConnectionFailed ' \
-                                      "Dor::Services::Client::ConnectionFailed for #{druids[2]}"
+        expect(log.string).to include "#{druids[0]}\tSuccess: Reindex successful"
+        expect(log.string).to include "#{druids[1]}\tError: StandardError StandardError"
+        expect(log.string).to include "#{druids[2]}\tError: Dor::Services::Client::ConnectionFailed " \
+                                      'Dor::Services::Client::ConnectionFailed'
       end
     end
   end

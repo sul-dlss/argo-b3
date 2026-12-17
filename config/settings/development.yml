@@ -1,5 +1,9 @@
 solr:
   url: http://localhost:8983/solr/argo
 
-feature_flags:
-  bulk_actions: true
+mount_locations:
+  - <%= Rails.root.join('tmp') %>
+
+globus:
+  test_mode: true
+  directory: <%= Rails.root.join('tmp', 'globus') %>

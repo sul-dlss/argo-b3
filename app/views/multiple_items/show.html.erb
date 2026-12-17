@@ -1,0 +1,13 @@
+<%= page_title(t('edit.multiple_items.new.title')) %>
+
+<% content_for :head do %>
+  <meta name="turbo-refresh-method" content="morph">
+  <meta name="turbo-refresh-scroll" content="preserve">
+<% end %>
+
+<%= render Layout::ContainerComponent.new(heading: t('edit.multiple_items.new.title'), data: {
+                                            controller: 'scheduled-refresh',
+                                            scheduled_refresh_interval_value: Settings.reload_intervals.multiple_items
+                                          }) do %>
+  <%= render Elements::RosetteSpinnerComponent.new(size: :large, message: 'Validating...', message_position: :bottom, classes: 'align-items-center') %>
+<% end %>
