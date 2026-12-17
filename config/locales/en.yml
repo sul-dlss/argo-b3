@@ -727,6 +727,15 @@ en:
             missing_title: "Title value not found."
             no_rows: "Description row not found."
             refreshed: "A spreadsheet cannot be uploaded while Refresh on deposit is checked."
+        description_fields:
+          label: "Description fields"
+          validations:
+            invalid: "The description is not valid: %{message} Correct it and try again."
+            missing_title: "Add at least one title."
+        description_source:
+          label: "Edit description"
+          fields: "Edit fields"
+          spreadsheet: "Upload spreadsheet"
         embargo_release_date:
           label: "When will this embargo end?"
           help_text: "YYYY-MM-DD"

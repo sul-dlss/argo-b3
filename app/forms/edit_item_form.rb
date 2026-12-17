@@ -7,14 +7,20 @@ class EditItemForm < CocinaModels::Dro
   model_name_for :item
 
   # description_hash and tags are derived from other fields rather than submitted.
+  # description_fields is a nested hash, permitted below rather than as a scalar.
   def self.immutable_attributes
-    %i[description_hash tags]
+    %i[description_hash tags description_fields]
+  end
+
+  def self.permitted_params
+    super + [{ description_fields: DescriptionBuilder::PERMITTED_PARAMS }]
   end
 
   include Voids::PermittedParams
   include EditCocinaObjectFormConcern
   include LockFormConcern
   include DescriptionCsvFormConcern
+  include DescriptionFieldsFormConcern
   include EmbargoFormConcern
   include FileAccessFormConcern
   include ContentDepositFormConcern
@@ -31,7 +37,7 @@ class EditItemForm < CocinaModels::Dro
 
   # catalog_record_id is not form-only, since changing it can move refresh and serials to another Folio catalog link.
   form_only_attributes :with_embargo, :limit_collection_by_apo, :description_csv_file, :overwrite_file_access,
-                       :recipient_ids
+                       :recipient_ids, :description_source, :description_fields
 
   private
 

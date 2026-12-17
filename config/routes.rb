@@ -166,6 +166,11 @@ Rails.application.routes.draw do
     resource :apo_defaults, only: %i[new create], controller: 'object_apo_defaults'
     resource :decommission, only: %i[create], controller: 'object_decommissions'
     resource :folio_refresh, only: %i[new create], controller: 'object_folio_refreshes'
+    # Proof of concept: previews for the description field editor in the item edit form.
+    resource :description, only: [] do
+      post :render_field
+      post :field_json
+    end
     patch 'workflows/:workflow_name/processes/:process', to: 'workflow_processes#update', as: :workflow_process
   end
 

@@ -207,6 +207,17 @@ RSpec.describe 'Items' do
         expect(page.find_by_id('description-pane').first('input:not([type="hidden"])')[:name]).to eq('item[source_id]')
       end
 
+      it 'offers the description field editor, prefilled with the description, or a spreadsheet upload' do
+        get "/items/#{druid}/edit"
+
+        page = Capybara.string(response.body)
+        expect(page).to have_checked_field('Edit fields')
+        expect(page).to have_unchecked_field('Upload spreadsheet')
+        expect(page).to have_css('input[name^="item[description_fields][title]"][name$="[value]"]' \
+                                 '[value="factory DRO title"]')
+        expect(page).to have_field('item[description_csv_file]')
+      end
+
       context 'with the tab param of the removed Item details tab' do
         it 'opens on the Description tab' do
           get "/items/#{druid}/edit?tab=details"
@@ -695,6 +706,116 @@ RSpec.describe 'Items' do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include('Title column not found.')
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
+    end
+
+    context 'when description fields are provided' do
+      let(:item_params) do
+        { description_source: 'fields',
+          description_fields: { title: [{ value: 'An edited title', type: '' }],
+                                note: [{ value: 'An abstract.', type: 'abstract' }] },
+          version_description: 'Changed type', lock: cocina_object.lock }
+      end
+
+      it 'saves the description from the fields, keeping the fields the editor does not show' do
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(response).to redirect_to(object_path(druid))
+        expect(Sdr::Repository).to have_received(:update)
+          .with(cocina_object: having_attributes(description: having_attributes(
+            title: [having_attributes(value: 'An edited title')],
+            note: [having_attributes(value: 'An abstract.', type: 'abstract')],
+            purl: 'https://purl.stanford.edu/bc123df4567'
+          )), user_name: user.sunetid, description: nil)
+      end
+    end
+
+    context 'when the description fields mix entry shapes and have fields the editor does not show' do
+      let(:item_params) do
+        { description_source: 'fields',
+          description_fields: {
+            title: {
+              '111111111111' => { _original: { structuredValue: [{ value: 'Birds', type: 'main title' }] }.to_json,
+                                  type: '', struct_parts: [{ value: 'Birds', type: 'main title' }] },
+              '222222222222' => { _original: { value: 'Birds of America', type: 'alternative' }.to_json,
+                                  value: 'Birds of America', type: 'alternative' }
+            },
+            subject: {
+              '333333333333' => { _original: { value: 'Birds', type: 'topic', source: { code: 'lcsh' } }.to_json,
+                                  value: 'Birds', type: 'topic', source_code: 'lcsh' },
+              '444444444444' => { _struct_original: { source: { code: 'lcsh' } }.to_json,
+                                  struct_parts: [{ value: 'Birds', type: 'topic' }, { value: 'Ohio', type: 'place' }] }
+            },
+            language: {
+              '555555555555' => { _original: { code: 'eng', value: 'English', source: { code: 'iso639-2b' } }.to_json,
+                                  code: 'eng', value: 'English (edited)' }
+            },
+            form: {
+              '666666666666' => { _original: { value: 'still image', type: 'resource type',
+                                               source: { value: 'MODS resource types' } }.to_json,
+                                  value: 'still image', type: 'resource type', source_code: '' }
+            }
+          },
+          version_description: 'Changed type', lock: cocina_object.lock }
+      end
+
+      it 'saves every entry, keeping the fields the editor does not show' do
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(Sdr::Repository).to have_received(:update) do |cocina_object:, **|
+          description = cocina_object.description.to_h
+          expect(description[:title].pluck(:value, :type))
+            .to eq([[nil, nil], ['Birds of America', 'alternative']])
+          expect(description[:subject].pluck(:value)).to eq(['Birds', nil])
+          expect(description[:subject].last[:structuredValue].pluck(:value)).to eq(%w[Birds Ohio])
+          expect(description[:language]).to match([hash_including(code: 'eng', value: 'English (edited)',
+                                                                  source: hash_including(code: 'iso639-2b'))])
+          expect(description[:form].first[:source]).to include(value: 'MODS resource types')
+        end
+      end
+    end
+
+    context 'when the description fields are unchanged' do
+      let(:item_params) do
+        { description_source: 'fields', description_fields: { title: [{ value: 'factory DRO title', type: '' }] },
+          version_description: 'Changed type', lock: cocina_object.lock }
+      end
+
+      it 'does not save' do
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(response).to redirect_to(object_path(druid))
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
+    end
+
+    context 'when a description field edited as JSON is not valid JSON' do
+      let(:item_params) do
+        { description_source: 'fields', description_fields: { title: [{ _raw_json: '{"value": ' }] },
+          version_description: 'Changed type', lock: cocina_object.lock }
+      end
+
+      it 'renders the error without saving' do
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include('The description is not valid')
+        expect(Sdr::Repository).not_to have_received(:update)
+      end
+    end
+
+    context 'when every title is removed in the description fields' do
+      let(:item_params) do
+        { description_source: 'fields', description_fields: { note: [{ value: 'An abstract.', type: 'abstract' }] },
+          version_description: 'Changed type', lock: cocina_object.lock }
+      end
+
+      it 'renders the error without saving' do
+        patch "/items/#{druid}", params: { item: item_params, commit: }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include('Add at least one title.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end
