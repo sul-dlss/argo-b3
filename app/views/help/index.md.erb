@@ -1,0 +1,9 @@
+<%= @page.markdown %>
+<% @pages_by_section.each do |section, pages| -%>
+## <%= section %>
+
+<% pages.each do |page| -%>
+- [<%= page.title %>](<%= help_page_url(page.id, format: :md) %>): <%= page.summary %>
+<% end -%>
+
+<% end -%>

@@ -1,0 +1,14 @@
+# <%= t('help.header') %>
+
+> <%= @page.summary %>
+
+Each page below is Markdown. Labels in `backticks` are the exact text of buttons, links, and fields on screen.
+
+<% @pages_by_section.each do |section, pages| -%>
+## <%= section %>
+
+<% pages.each do |page| -%>
+- [<%= page.title %>](<%= help_page_url(page.id, format: :md) %>): <%= page.summary %>
+<% end -%>
+
+<% end -%>

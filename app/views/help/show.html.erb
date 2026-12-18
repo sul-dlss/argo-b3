@@ -1,0 +1,8 @@
+<%= page_title @page.title, name: t('help.header') %>
+<%= render Layout::ContainerComponent.new(heading: @page.title, classes: 'help-page') do |container| %>
+  <% container.with_breadcrumb do %>
+    <%= render Elements::BreadcrumbComponent.new(label: t('help.header'), link: help_path) %>
+  <% end %>
+  <p class="lead"><%= @page.summary %></p>
+  <%= sanitize @page.body_html %>
+<% end %>

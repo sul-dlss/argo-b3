@@ -824,6 +824,7 @@ DEPENDENCIES
   puma
   purl_fetcher-client
   rails (~> 8.1.0)
+  redcarpet
   roo
   rsolr
   rspec-rails

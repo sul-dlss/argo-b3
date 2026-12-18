@@ -19,6 +19,11 @@ Rails.application.routes.draw do
   root 'dashboard#index'
   post 'go_to_druid', to: 'dashboard#go_to_druid'
 
+  # The public staff help guide; .md versions and llms.txt are for agents.
+  get 'help', to: 'help#index', as: :help
+  get 'help/:id', to: 'help#show', as: :help_page, constraints: { id: /[a-z0-9-]+/ }
+  get 'llms.txt', to: 'help#llms', as: :llms
+
   # resource :home, only: [:show], controller: 'home'
 
   # Facet and field-value endpoints are shared by every search view. They are mounted under each

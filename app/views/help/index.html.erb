@@ -1,0 +1,13 @@
+<%= page_title @page.title %>
+<%= render Layout::ContainerComponent.new(heading: @page.title, classes: 'help-page') do %>
+  <p class="lead"><%= @page.summary %></p>
+  <%= sanitize @page.body_html %>
+  <% @pages_by_section.each do |section, pages| %>
+    <%= render SdrViewComponents::Elements::HeadingComponent.new(level: :h2, text: section) %>
+    <ul>
+      <% pages.each do |page| %>
+        <li><%= link_to page.title, help_page_path(page.id) %>: <%= page.summary %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

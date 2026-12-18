@@ -28,6 +28,9 @@
 #       enabled: "ON"
 
 en:
+  help:
+    header: "Argo B3 help"
+    go_to_app: "Go to Argo B3"
   layouts:
     application:
       product_name: "Argo B3"
