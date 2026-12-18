@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+
+<html lang="en">
+  <head>
+    <title><%= document_title %></title>
+
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+
+    <%= tag.link rel: 'alternate', type: 'text/plain', href: llms_path, title: 'Help index for agents (llms.txt)' %>
+    <%= tag.link rel: 'icon', href: "#{Settings.component_library.url}/styles/icon.png", type: 'image/png' %>
+    <%= tag.link rel: 'icon', href: "#{Settings.component_library.url}/styles/icon.svg", type: 'image/svg+xml' %>
+
+    <%= stylesheet_link_tag :app %>
+    <%= tag.link rel: 'stylesheet', href: "#{Settings.component_library.url}/styles/sul.css" %>
+    <%= stylesheet_link_tag 'sdr_view_components' %>
+  </head>
+
+  <%# Help pages are public, so they don't render the app's header, which needs a logged-in user. %>
+  <body>
+    <%= render SdrViewComponents::Elements::SkipLinksComponent.new %>
+    <%= render SdrViewComponents::Structure::HeaderComponent.new(title: t('layouts.application.product_name'), variant: :dark, background_color: 'var(--stanford-archway-dark-rgb)') do |header| %>
+      <%= header.with_primary_navigation_link do %>
+        <%= render SdrViewComponents::Elements::Navigation::NavItemComponent.new(text: t('help.go_to_app'), path: root_path) %>
+      <% end %>
+    <% end %>
+
+    <%# tabindex lets the skip link move focus here. %>
+    <main id="main-container" tabindex="-1">
+      <%= yield %>
+    </main>
+    <%= render SdrViewComponents::Structure::FooterComponent.new %>
+  </body>
+</html>

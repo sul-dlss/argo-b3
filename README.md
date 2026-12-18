@@ -491,5 +491,13 @@ Sessions start Docker and the local services only when specs or `bin/dev` first 
 
 To debug, check the workflow's runs in the Actions tab, then the worker task's runs (and their logs) in Claude Code.
 
+## Help guide
+
+A task-oriented staff help guide, written for agents that answer staff questions without access to this repo or a login. Each page is a Markdown file in `docs/help/` with front matter (`title`, `summary`, `section`, `position`); `HelpPage::SECTIONS` sets the section order and `docs/help/index.md` is the index's introduction. The app serves the guide publicly, so each environment describes the version it runs: `/help` and `/help/<page>` as HTML for people, the same paths with `.md` as Markdown, and `/llms.txt` as an index of the Markdown pages for agents.
+
+- Write pages as tasks ("Release a collection to SearchWorks"), with numbered steps and the permissions and object states each step needs. Link to other pages by file name (e.g., `[Run a bulk action](bulk-actions.md)`).
+- Backticks are only for exact on-screen text (buttons, links, headings, field labels). `bin/rake lint` (`help:check_labels`) checks that each one still appears in the app's views, components, Ruby, or locale files.
+- Describe only shipped features, and nothing that shouldn't be public: no druids, workgroup names, people's names, internal hostnames, or ticket links.
+
 ## Design
 Design standards (layout, components, typography, color, accessibility, copy) are in `DESIGN_STANDARDS.md`. Deliberate deviations are marked in the code with a `Design standard deviation:` comment.

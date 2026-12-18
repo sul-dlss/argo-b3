@@ -61,6 +61,7 @@ gem 'prawn' # PDF generation; used in TracksheetService
 gem 'prawn-table' # table support for Prawn PDFs
 gem 'preservation-client'
 gem 'purl_fetcher-client'
+gem 'redcarpet' # renders the help guide's Markdown
 gem 'roo' # work with newer Excel files and other types (xlsx, ods, csv).
 # Note that dropping roo-xls for older xls support since not updated for roo 3.x.
 gem 'rsolr'
