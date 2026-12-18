@@ -29,7 +29,7 @@ RSpec.describe Edit::AccessRightsComponent, type: :component do
       render_inline(component)
 
       expect(page).to have_select('Location', options: ['Special collections', 'Music', 'ARS', 'Art',
-                                                        'Hoover Institute', 'Media and Microtext'])
+                                                        'Hoover Institution', 'Media and Microtext'])
     end
   end
 

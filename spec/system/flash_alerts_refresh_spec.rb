@@ -57,19 +57,21 @@ RSpec.describe 'Flash alerts on pages that refresh themselves' do
     it 'keeps an alert across refreshes until a new alert, a visit to another page, or a reload' do
       visit edit_collection_path(druid)
       expect(page).to have_css('h1', text: 'My collection')
-      expect(page).to have_css('#flash-alerts .alert-danger', text: 'Collection is not editable.')
+      expect(page).to have_css('#flash-alerts .alert-danger', text: 'This collection has an in-progress deposit.')
       mark_alert
 
       # Longer than the show page's refresh interval, several times over.
       3.times { wait_for_refresh }
-      expect(page).to have_css('#flash-alerts .alert-danger', text: 'Collection is not editable.', count: 1)
+      expect(page).to have_css('#flash-alerts .alert-danger', text: 'This collection has an in-progress deposit.',
+                                                              count: 1)
       expect(alert_marked?).to be true
 
       # An action that redirects back with a new alert replaces the old one.
       page.execute_script("document.body.dataset.refreshMarker = 'true'")
       page.execute_script("Turbo.visit('#{edit_collection_path(druid)}')")
       expect(page).to have_no_css('body[data-refresh-marker]')
-      expect(page).to have_css('#flash-alerts .alert-danger', text: 'Collection is not editable.', count: 1)
+      expect(page).to have_css('#flash-alerts .alert-danger', text: 'This collection has an in-progress deposit.',
+                                                              count: 1)
       expect(alert_marked?).to be false
 
       # Reloading clears it.
@@ -79,7 +81,7 @@ RSpec.describe 'Flash alerts on pages that refresh themselves' do
 
       # Visiting another page clears it.
       visit edit_collection_path(druid)
-      expect(page).to have_css('#flash-alerts .alert-danger', text: 'Collection is not editable.')
+      expect(page).to have_css('#flash-alerts .alert-danger', text: 'This collection has an in-progress deposit.')
       page.execute_script("Turbo.visit('#{bulk_actions_path}')")
       expect(page).to have_current_path(bulk_actions_path)
       expect(page).to have_no_css('#flash-alerts .alert')

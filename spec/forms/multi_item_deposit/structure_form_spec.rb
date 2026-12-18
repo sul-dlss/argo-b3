@@ -224,7 +224,7 @@ RSpec.describe MultiItemDeposit::StructureForm do
 
         expect(form).not_to be_valid
         expect(form.errors[:structural_metadata_csv_choice])
-          .to eq(['A structural metadata CSV is required for media items'])
+          .to eq(['A structural metadata CSV is required for media items.'])
       end
     end
 

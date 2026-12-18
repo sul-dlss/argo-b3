@@ -273,7 +273,7 @@ RSpec.describe MultiItemDeposit::DiscoveryForm do
 
       it 'is not valid' do
         expect(form).not_to be_valid
-        expect(form.errors[:globus_path]).to eq(['Create a Globus link before discovering files'])
+        expect(form.errors[:globus_path]).to eq(['Create a Globus link before discovering files.'])
         expect(form.errors[:manifest_source]).to be_empty
       end
     end

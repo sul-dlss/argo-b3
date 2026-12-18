@@ -126,7 +126,7 @@ RSpec.describe 'Multi-item deposit' do
     expect(scrolled_to?('h2:focus')).to be true
     # The next Tab moves on from the results heading.
     expect(tab_moves_past?('h2[data-controller="focus-on-load"]')).to be true
-    expect(page).to have_css('.alert-success', text: 'No errors with manifest')
+    expect(page).to have_css('.alert-success', text: 'Discovery complete without errors.')
     expect(page).to have_no_css('.alert-danger')
     expect(page).to have_no_table('Error details')
     discovery_rows = page.find('table[aria-label="Summary"]').all('tbody tr')
@@ -315,7 +315,7 @@ RSpec.describe 'Multi-item deposit' do
       end
       MultiItemDeposit::DiscoverFilesFinishJob.perform_now(multi_item_deposit_action:)
 
-      expect(page).to have_css('.alert-success', text: 'No errors with manifest')
+      expect(page).to have_css('.alert-success', text: 'Discovery complete without errors.')
       # The Globus directory is kept, so the user can return to it.
       expect(page).to have_field('Globus', checked: true)
       expect(page).to have_link('Open Globus')

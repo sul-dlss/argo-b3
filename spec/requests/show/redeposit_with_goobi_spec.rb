@@ -30,7 +30,7 @@ RSpec.describe 'Redeposit with Goobi' do
       'is not an image or book Item' => [Sdr::GoobiRedepositService::NotGoobiTypeError,
                                          'Only image and book items can be redeposited with Goobi.'],
       'is already being processed by Goobi' => [Sdr::GoobiRedepositService::GoobiProcessingError,
-                                                'Goobi is already processing this version. ' \
+                                                'Goobi is already processing this item. ' \
                                                 'Try again after Goobi has deposited it.'],
       'has an active workflow' => [Sdr::GoobiRedepositService::ActiveWorkflowError,
                                    'This object has an active workflow. Try again when it has finished.']

@@ -178,15 +178,14 @@ class StageFilesJob < ApplicationJob
 
   def staging_failed_text(error:)
     if error.is_a?(Contents::StacksStager::Error)
-      return I18n.t('edit.items.new.toasts.stacks_staging_failed_text', filepaths: error.filepaths.join(', '),
-                                                                        email: Settings.support_email)
+      return I18n.t('edit.items.new.toasts.stacks_staging_failed_text', filepaths: error.filepaths.join(', '))
     end
 
     if error.is_a?(Contents::StacksStager::PreservationNotFoundError)
-      return I18n.t('edit.items.new.toasts.preservation_not_found_text', email: Settings.support_email)
+      return I18n.t('edit.items.new.toasts.preservation_not_found_text')
     end
 
-    I18n.t('edit.items.new.toasts.staging_failed_text', email: Settings.support_email)
+    I18n.t('edit.items.new.toasts.staging_failed_text')
   end
 
   def set_hb_context

@@ -202,7 +202,7 @@ RSpec.describe 'Items' do
 
         page = Capybara.string(response.body)
         expect(page.all('[role="tab"]').map { |tab| tab.text.squish.delete_suffix(' * (contains required fields)') })
-          .to eq(['Description', 'APO, collection, rights', 'Deposit'])
+          .to eq(['Description', 'APO, collections, rights', 'Deposit'])
         expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'Description')
         expect(page.find_by_id('description-pane').first('input:not([type="hidden"])')[:name]).to eq('item[source_id]')
       end
@@ -228,7 +228,7 @@ RSpec.describe 'Items' do
           get "/items/#{druid}/edit?tab=rights"
 
           page = Capybara.string(response.body)
-          expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'APO, collection, rights')
+          expect(page).to have_css('[role="tab"][aria-selected="true"]', text: 'APO, collections, rights')
           expect(page).to have_css('[role="tab"][aria-selected="false"]', text: 'Description')
         end
       end
@@ -315,11 +315,11 @@ RSpec.describe 'Items' do
         get "/items/#{druid}/edit"
 
         page = Capybara.string(response.body)
-        expect(page).to have_field('FOLIO Instance HRID', with: 'in11403803')
+        expect(page).to have_field('FOLIO instance HRID', with: 'in11403803')
         expect(page).to have_field('Refresh on deposit', type: 'checkbox', checked: true)
         expect(page).to have_field('item[additional_folio_catalog_links_attributes][0][catalog_record_id]',
                                    with: 'in222')
-        expect(page).to have_button('Add another FOLIO Instance HRID')
+        expect(page).to have_button('Add another FOLIO instance HRID')
         expect(page).to have_field('Barcode', with: '36105010362304')
         expect(page).to have_field('Part label', with: 'v. 1')
         expect(page).to have_field('Sort key', with: '1')
@@ -950,7 +950,7 @@ RSpec.describe 'Items' do
 
         expect(response).to redirect_to(edit_item_path(druid))
         expect(flash[:danger]).to eq('This item was changed since you opened it. ' \
-                                     'Review the current values and make your changes again.')
+                                     'Review the current settings and make your changes again.')
         expect(Sdr::VersionService).not_to have_received(:open)
         expect(Sdr::Repository).not_to have_received(:update)
       end

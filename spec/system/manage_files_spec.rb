@@ -277,7 +277,7 @@ RSpec.describe 'Manage files' do
       click_and_accept_confirm('Discard unsaved changes to files?', find_link('Cancel'))
 
       expect(page).to have_current_path("/objects/#{druid}")
-      expect(page).to have_toast('Unsaved changes to files discarded')
+      expect(page).to have_toast('Unsaved changes to files discarded.')
 
       # Managing files starts again from the first step.
       visit "/contents/#{druid}/edit"
@@ -408,7 +408,8 @@ RSpec.describe 'Manage files' do
 
       structure_files
 
-      expect(page).to have_css('.alert-info', text: 'Files were structured with the File (resource per file) model.')
+      expect(page).to have_css('.alert-info',
+                               text: 'Files were structured with the File (one resource per file) model.')
       expect(page).to have_css('h3', text: 'Resources (1)')
 
       content_file_set = content.content_file_sets.sole
@@ -552,7 +553,8 @@ RSpec.describe 'Manage files' do
       upload_file('page_0001.png')
       structure_files
 
-      expect(page).to have_css('.alert-info', text: 'Files were structured with the Book (resource per page) model.')
+      expect(page).to have_css('.alert-info',
+                               text: 'Files were structured with the Book (one resource per page) model.')
       expect(mutable_content.content_file_sets.sole).to have_attributes(file_set_type: 'page', label: 'Page 1')
     end
   end
@@ -571,7 +573,8 @@ RSpec.describe 'Manage files' do
       upload_file('page_0001.png')
       structure_files
 
-      expect(page).to have_css('.alert-info', text: 'Files were structured with the Book (resource per page) model.')
+      expect(page).to have_css('.alert-info',
+                               text: 'Files were structured with the Book (one resource per page) model.')
       expect(mutable_content.content_file_sets.sole).to have_attributes(file_set_type: 'page', label: 'Page 1')
     end
   end
@@ -587,16 +590,16 @@ RSpec.describe 'Manage files' do
 
       # The content warnings are also a warning alert.
       within('.alert-warning', text: 'Files were structured with') do
-        expect(page).to have_text('Files were structured with the Default (resource per file) model.')
-        expect(page).to have_text('The Book (resource per page) model was not used because:')
+        expect(page).to have_text('Files were structured with the Default (one resource per file) model.')
+        expect(page).to have_text('The Book (one resource per page) structuring model was not used because:')
         expect(page).to have_css('li', text: 'there are no image files')
       end
 
       # The model is named only once, right after structuring.
       visit current_path
       expect(page).to have_css('h3', text: 'Resources (1)')
-      expect(page).to have_no_text('Book (resource per page)')
-      expect(page).to have_no_text('Default (resource per file)')
+      expect(page).to have_no_text('Book (one resource per page)')
+      expect(page).to have_no_text('Default (one resource per file)')
     end
   end
 

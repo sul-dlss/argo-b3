@@ -39,7 +39,7 @@ RSpec.describe 'Refresh from FOLIO' do
         expect(response).to have_http_status(:ok)
         expect(rendered_page).to have_css('h1', text: 'Refresh from FOLIO')
         expect(rendered_page).to have_text('My item')
-        expect(rendered_page).to have_css('dt', exact_text: 'FOLIO Instance HRID')
+        expect(rendered_page).to have_css('dt', exact_text: 'FOLIO instance HRID')
         expect(rendered_page).to have_css('dd', text: 'a123')
         expect(rendered_page).to have_css('dt', exact_text: 'FOLIO title statement')
         expect(rendered_page).to have_css('dd', text: 'Paying for college')
@@ -325,7 +325,7 @@ RSpec.describe 'Refresh from FOLIO' do
         post "/objects/#{druid}/folio_refresh", params: { folio_refresh: form_params, commit: 'deposit' }
 
         expect(response).to redirect_to(object_path(druid))
-        expect(flash[:danger]).to eq("Description refreshed from FOLIO, but the deposit couldn't be started " \
+        expect(flash[:danger]).to eq("The description was refreshed from FOLIO, but the deposit couldn't be started " \
                                      '(Draft cannot be deposited). Try depositing again, or contact SDR support ' \
                                      'if the problem continues.')
         expect(object_client).to have_received(:refresh_descriptive_metadata_from_ils)

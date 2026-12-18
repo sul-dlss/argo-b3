@@ -58,7 +58,7 @@ RSpec.describe 'Create an item' do
       click_button 'Next'
       expect(page).to have_css('#description-tab.active')
 
-      # 'Enter title myself' is selected by default.
+      # 'Enter title' is selected by default.
       fill_in 'Title', with: 'The Title'
 
       click_button 'Next'
@@ -222,7 +222,7 @@ RSpec.describe 'Create an item' do
 
       find_by_id('description-tab').click
       choose 'Retrieve description from FOLIO'
-      fill_in 'FOLIO Instance HRID', with: 'in11403803'
+      fill_in 'FOLIO instance HRID', with: 'in11403803'
 
       find_by_id('rights-tab').click
       select_searchable_option(apo_title, from: 'APO')
@@ -865,7 +865,7 @@ RSpec.describe 'Create an item' do
         choose 'Retrieve description from FOLIO'
         expect(page).to have_no_text(title)
 
-        fill_in 'FOLIO Instance HRID', with: catalog_record_id
+        fill_in 'FOLIO instance HRID', with: catalog_record_id
         click_button 'Preview FOLIO record'
 
         expect(page).to have_text("FOLIO title statement: #{title}")
@@ -882,7 +882,7 @@ RSpec.describe 'Create an item' do
         find_by_id('description-tab').click
         expect(page).to have_invalid_feedback('item_catalog_record_id', "can't be blank")
 
-        fill_in 'FOLIO Instance HRID', with: catalog_record_id
+        fill_in 'FOLIO instance HRID', with: catalog_record_id
         click_button 'Preview FOLIO record'
 
         expect(page).to have_text("FOLIO title statement: #{title}")
@@ -894,7 +894,7 @@ RSpec.describe 'Create an item' do
         allow(Sdr::Repository).to receive_messages(register: nil, accession: nil, source_id_exists?: false)
 
         choose 'Retrieve description from FOLIO'
-        fill_in 'FOLIO Instance HRID', with: catalog_record_id
+        fill_in 'FOLIO instance HRID', with: catalog_record_id
         click_button 'Preview FOLIO record'
         expect(page).to have_text("FOLIO title statement: #{title}")
 
@@ -908,11 +908,11 @@ RSpec.describe 'Create an item' do
 
       it 'clears the title when the FOLIO Instance HRID is changed' do
         choose 'Retrieve description from FOLIO'
-        fill_in 'FOLIO Instance HRID', with: catalog_record_id
+        fill_in 'FOLIO instance HRID', with: catalog_record_id
         click_button 'Preview FOLIO record'
         expect(page).to have_text("FOLIO title statement: #{title}")
 
-        fill_in 'FOLIO Instance HRID', with: 'in999'
+        fill_in 'FOLIO instance HRID', with: 'in999'
 
         expect(page).to have_no_text(title)
         expect(page).to have_no_css('#item_catalog_record_id.is-invalid')
@@ -926,7 +926,7 @@ RSpec.describe 'Create an item' do
 
       it 'displays an error' do
         choose 'Retrieve description from FOLIO'
-        fill_in 'FOLIO Instance HRID', with: catalog_record_id
+        fill_in 'FOLIO instance HRID', with: catalog_record_id
         click_button 'Preview FOLIO record'
 
         # Marking the input is what reveals the message, and gives it the server-side red border.
@@ -947,7 +947,7 @@ RSpec.describe 'Create an item' do
         # Retrieving without editing the field, so the field itself fires no change event.
         click_button 'Preview FOLIO record'
 
-        expect(page).to have_invalid_feedback('item_catalog_record_id', 'Enter a FOLIO Instance HRID.')
+        expect(page).to have_invalid_feedback('item_catalog_record_id', 'Enter a FOLIO instance HRID.')
         expect(page).to have_no_css('.invalid-feedback', text: "can't be blank")
       end
     end

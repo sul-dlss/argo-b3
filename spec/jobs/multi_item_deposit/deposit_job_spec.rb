@@ -306,7 +306,7 @@ RSpec.describe MultiItemDeposit::DepositJob do
       instance_double(Dor::Services::Client::ObjectVersion::VersionStatus, open?: false, openable?: false)
     end
 
-    it_behaves_like 'completes with an error', 'A new version cannot be opened for this object'
+    it_behaves_like 'completes with an error', "A new draft can't be opened for this object"
   end
 
   context 'when the object is open and cannot be closed' do
@@ -314,7 +314,7 @@ RSpec.describe MultiItemDeposit::DepositJob do
       instance_double(Dor::Services::Client::ObjectVersion::VersionStatus, open?: true, closeable?: false)
     end
 
-    it_behaves_like 'completes with an error', 'The open version cannot be closed for this object'
+    it_behaves_like 'completes with an error', 'A deposit is already in progress for this object'
   end
 
   context 'when checking fails unexpectedly' do

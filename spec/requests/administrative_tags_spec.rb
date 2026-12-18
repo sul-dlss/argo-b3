@@ -64,7 +64,7 @@ RSpec.describe 'Administrative tags' do
           .with(druid:, tags: ['Registered By : jdoe', 'Project : Maps', 'Project : Atlases'])
         expect(Rails.cache).to have_received(:delete).with("objects/solr-doc/#{druid}")
         expect(response).to redirect_to(object_path(druid))
-        expect(flash[:toast]).to eq('Tags updated')
+        expect(flash[:toast]).to eq('Tags updated.')
       end
 
       context 'when the tags are unchanged' do

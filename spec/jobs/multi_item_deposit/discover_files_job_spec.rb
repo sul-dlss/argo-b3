@@ -201,7 +201,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     let(:cocina_object) { build(:collection_with_metadata, id: druid, admin_policy_id: apo_druid) }
 
     it 'records a not an Item error' do
-      expect(perform.discovery_errors).to eq(['Not an Item'])
+      expect(perform.discovery_errors).to eq(['Not an item'])
     end
   end
 
@@ -209,7 +209,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     let(:cocina_object) { build(:admin_policy_with_metadata, id: druid, admin_policy_id: apo_druid) }
 
     it 'records a not an Item error' do
-      expect(perform.discovery_errors).to eq(['Not an Item'])
+      expect(perform.discovery_errors).to eq(['Not an item'])
     end
   end
 
@@ -219,7 +219,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     end
 
     it 'records a not an Item error' do
-      expect(perform.discovery_errors).to eq(['Not an Item'])
+      expect(perform.discovery_errors).to eq(['Not an item'])
     end
   end
 
@@ -249,7 +249,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     let(:version_service) { version_service_double(open?: false, openable?: false, version: 2) }
 
     it 'records a warning' do
-      expect(perform.discovery_warnings).to eq(['A new version cannot be opened for this object'])
+      expect(perform.discovery_warnings).to eq(["A new draft can't be opened for this object"])
     end
   end
 
@@ -257,7 +257,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
     let(:version_service) { version_service_double(open?: true, closeable?: false, version: 2) }
 
     it 'records a warning' do
-      expect(perform.discovery_warnings).to eq(['The open version cannot be closed for this object'])
+      expect(perform.discovery_warnings).to eq(["The open draft can't be deposited for this object"])
     end
   end
 
@@ -275,7 +275,7 @@ RSpec.describe MultiItemDeposit::DiscoverFilesJob do
 
       expect(item_deposit_action.discovery_errors).to eq([])
       expect(item_deposit_action.discovery_warnings)
-        .to eq(['The Draft has file changes that are not deposited; this deposit will replace them'])
+        .to eq(['An open draft has file changes that are not deposited; this deposit will replace them'])
       expect(item_deposit_action.content).to be_present
       expect(Sdr::Repository).to have_received(:find_version).with(druid:, version: 1)
     end

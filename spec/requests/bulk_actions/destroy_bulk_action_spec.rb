@@ -18,7 +18,7 @@ RSpec.describe 'Deleting a bulk action' do
 
     expect(response).to redirect_to(bulk_actions_path)
     expect(response).to have_http_status(:see_other)
-    expect(flash[:toast]).to eq('Bulk action successfully deleted.')
+    expect(flash[:toast]).to eq('Bulk action successfully cleared.')
   end
 
   context 'when the bulk action is cancelled' do

@@ -46,7 +46,7 @@ RSpec.describe 'Create an APO' do
   it 'registers and deposits the APO' do
     visit new_apo_path
 
-    expect(page).to have_css('h1', text: 'Register and deposit APO')
+    expect(page).to have_css('h1', text: 'Register and deposit an APO')
     expect(page).to have_link('Cancel', href: root_path)
 
     fill_in 'Title', with: 'My APO'
@@ -61,7 +61,7 @@ RSpec.describe 'Create an APO' do
     click_button 'Register and deposit APO'
 
     expect(page).to have_current_path("/objects/#{druid}")
-    expect(page).to have_toast('APO registered and deposit started')
+    expect(page).to have_toast('APO registered and deposit started.')
 
     expect(Sdr::Repository).to have_received(:register) do |args|
       request_cocina_object = args[:request_cocina_object]
@@ -89,7 +89,7 @@ RSpec.describe 'Create an APO' do
     select agreement_title, from: 'Agreement'
     click_button 'Register and deposit APO'
 
-    expect(page).to have_css('h1', text: 'Register and deposit APO')
+    expect(page).to have_css('h1', text: 'Register and deposit an APO')
     expect(page).to have_invalid_feedback('Title', "can't be blank")
     expect(page).to have_select('Agreement', selected: agreement_title)
     expect(Sdr::Repository).not_to have_received(:register)

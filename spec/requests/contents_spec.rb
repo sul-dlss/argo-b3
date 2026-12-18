@@ -430,7 +430,7 @@ RSpec.describe 'Contents' do
         get edit_content_path(druid)
 
         expect(Capybara.string(response.body))
-          .to have_css('.alert-info', text: 'Files were structured with the Book (resource per page) model.')
+          .to have_css('.alert-info', text: 'Files were structured with the Book (one resource per page) model.')
         expect(content.reload).to be_structuring_not_in_progress
 
         get edit_content_path(druid)
@@ -448,7 +448,7 @@ RSpec.describe 'Contents' do
       it 'renders the failure' do
         get edit_content_path(druid)
 
-        expect(Capybara.string(response.body)).to have_css('.alert-danger', text: 'Structuring files failed.')
+        expect(Capybara.string(response.body)).to have_css('.alert-danger', text: "The files couldn't be structured.")
       end
     end
 
@@ -1060,7 +1060,7 @@ RSpec.describe 'Contents' do
       get edit_content_path(druid)
 
       page = response.parsed_body
-      expect(page.text).not_to include('Book (resource per page)')
+      expect(page.text).not_to include('Book (one resource per page)')
       expect(page.at_css('.alert-info')).to be_nil
       frame = page.at_css("turbo-frame#structure-validation_content_#{content.id}")
       # The selected content type and access are read from the content, so they are not params.

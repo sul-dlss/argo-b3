@@ -11,7 +11,7 @@ RSpec.describe Edit::StructuringResultAlertComponent, type: :component do
     render_inline(described_class.new(structuring_result: 'structured', populator_selection:))
 
     expect(page).to have_css('.alert-info.alert-dismissible',
-                             text: 'Files were structured with the Book (resource per page) model.')
+                             text: 'Files were structured with the Book (one resource per page) model.')
     expect(page).to have_css('button.btn-close[aria-label="Close"]')
   end
 
@@ -25,8 +25,8 @@ RSpec.describe Edit::StructuringResultAlertComponent, type: :component do
       render_inline(described_class.new(structuring_result: 'structured', populator_selection:))
 
       alert = page.find('.alert-warning')
-      expect(alert).to have_text('Files were structured with the Default (resource per file) model.')
-      expect(alert).to have_text('The Book (resource per page) model was not used because:')
+      expect(alert).to have_text('Files were structured with the Default (one resource per file) model.')
+      expect(alert).to have_text('The Book (one resource per page) structuring model was not used because:')
       expect(alert.all('li').map(&:text)).to eq(['the files are organized into folders', 'there are no image files'])
     end
   end
@@ -35,7 +35,8 @@ RSpec.describe Edit::StructuringResultAlertComponent, type: :component do
     it 'renders the failure in a danger alert' do
       render_inline(described_class.new(structuring_result: 'structuring_failed', populator_selection:))
 
-      expect(page).to have_css('.alert-danger', text: 'Structuring files failed. Try again, or contact SDR support')
+      expect(page).to have_css('.alert-danger',
+                               text: "The files couldn't be structured. Try again, or contact SDR support")
       expect(page).to have_no_text('Book')
     end
   end

@@ -49,8 +49,8 @@ RSpec.describe 'Create a collection' do
     visit root_path
     click_on 'Collection'
 
-    expect(page).to have_css('h1', text: 'Register and deposit collection')
-    expect(page).to have_field('Enter title and abstract myself', checked: true)
+    expect(page).to have_css('h1', text: 'Register and deposit a collection')
+    expect(page).to have_field('Enter title and abstract', checked: true)
     fill_in 'Title', with: 'My collection'
     fill_in 'Abstract', with: 'My abstract.'
     # Unlike the title, the abstract is optional.

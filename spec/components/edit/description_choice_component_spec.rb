@@ -12,7 +12,7 @@ RSpec.describe Edit::DescriptionChoiceComponent, type: :component do
     it 'renders the title state' do
       render_inline(component)
 
-      expect(page).to have_field('Enter title myself', type: 'radio', checked: true)
+      expect(page).to have_field('Enter title', type: 'radio', checked: true)
       expect(page).to have_field('Title', type: 'text', with: 'The Title')
       expect(page).to have_no_field('Abstract')
 
@@ -31,12 +31,12 @@ RSpec.describe Edit::DescriptionChoiceComponent, type: :component do
       render_inline(component)
 
       expect(page).to have_field('Retrieve description from FOLIO', type: 'radio', checked: true)
-      expect(page).to have_field('FOLIO Instance HRID', type: 'text', with: 'in11403803')
+      expect(page).to have_field('FOLIO instance HRID', type: 'text', with: 'in11403803')
       expect(page).to have_field('Barcode', type: 'text', with: '36105010362304')
       expect(page).to have_field('Part label', type: 'text', with: 'v. 1')
       expect(page).to have_field('Sort key', type: 'text', with: '1')
 
-      expect(page).to have_field('Enter title myself', type: 'radio', checked: false)
+      expect(page).to have_field('Enter title', type: 'radio', checked: false)
     end
   end
 
@@ -50,7 +50,7 @@ RSpec.describe Edit::DescriptionChoiceComponent, type: :component do
     it 'renders the description choices without the item-only fields' do
       render_inline(component)
 
-      expect(page).to have_field('Enter title myself', type: 'radio', checked: false)
+      expect(page).to have_field('Enter title', type: 'radio', checked: false)
       expect(page).to have_field('Retrieve description from FOLIO', type: 'radio', checked: true)
       expect(page).to have_field('collection[catalog_record_id]', type: 'text', with: 'in11403803')
       expect(page).to have_button('Preview FOLIO record')
@@ -71,7 +71,7 @@ RSpec.describe Edit::DescriptionChoiceComponent, type: :component do
     it 'renders the title and abstract choice' do
       render_inline(component)
 
-      expect(page).to have_field('Enter title and abstract myself', type: 'radio', checked: true)
+      expect(page).to have_field('Enter title and abstract', type: 'radio', checked: true)
       expect(page).to have_field('Title', type: 'text', with: 'The Title')
       expect(page).to have_field('Abstract', type: 'textarea', with: 'The abstract.')
       expect(page).to have_css('textarea[aria-describedby="collection_abstract_help"]')
@@ -88,7 +88,7 @@ RSpec.describe Edit::DescriptionChoiceComponent, type: :component do
       expect(page).to have_field('Upload description spreadsheet', type: 'radio', checked: true)
       expect(page).to have_field('Upload a CSV file', type: 'file')
 
-      expect(page).to have_field('Enter title myself', type: 'radio', checked: false)
+      expect(page).to have_field('Enter title', type: 'radio', checked: false)
     end
   end
 

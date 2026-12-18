@@ -68,7 +68,7 @@ RSpec.describe 'APOs' do
                                        access_view: 'world', access_download: 'world', license: '' } }
 
         expect(response).to redirect_to('/objects/druid:xz987wv6543')
-        expect(flash[:toast]).to eq('APO registered and deposit started')
+        expect(flash[:toast]).to eq('APO registered and deposit started.')
         expect(Sdr::Repository).to have_received(:register) do |args|
           request_cocina_object = args[:request_cocina_object]
           expect(request_cocina_object.description.title.first.value).to eq('My APO')
@@ -179,7 +179,9 @@ RSpec.describe 'APOs' do
         get "/apos/#{druid}/edit"
 
         expect(response).to redirect_to("/objects/#{druid}")
-        expect(flash[:danger]).to eq('APO is not editable.')
+        expect(flash[:danger]).to eq('This APO has an in-progress deposit. Try again when that has finished. ' \
+                                     'If there is a process in error, retry the process on the "Workflows" tab or ' \
+                                     'contact SDR support.')
       end
     end
 
@@ -266,7 +268,7 @@ RSpec.describe 'APOs' do
 
         expect(response).to redirect_to("/apos/#{druid}/edit")
         expect(flash[:danger]).to eq('This APO was changed since you opened it. ' \
-                                     'Review the current values and make your changes again.')
+                                     'Review the current settings and make your changes again.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end
@@ -278,7 +280,9 @@ RSpec.describe 'APOs' do
         patch "/apos/#{druid}", params: { apo: apo_params }
 
         expect(response).to redirect_to("/objects/#{druid}")
-        expect(flash[:danger]).to eq('APO is not editable.')
+        expect(flash[:danger]).to eq('This APO has an in-progress deposit. Try again when that has finished. ' \
+                                     'If there is a process in error, retry the process on the "Workflows" tab or ' \
+                                     'contact SDR support.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end

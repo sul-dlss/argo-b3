@@ -70,7 +70,7 @@ RSpec.describe 'Show APO' do
     expect(page).to have_css('.object-show.object-type-apo .object-type-badge', text: 'APO')
 
     # Status box
-    expect(page).to have_css('h2', text: 'Depositing...')
+    expect(page).to have_css('h2', text: 'Depositing')
     expect(page).to have_text('Actions unavailable until deposit is complete.')
 
     # Agreement box

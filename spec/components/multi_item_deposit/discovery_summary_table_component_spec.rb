@@ -16,7 +16,7 @@ RSpec.describe MultiItemDeposit::DiscoverySummaryTableComponent, type: :componen
                                    manifest_line_number: 5,
                                    discovery_errors: ['Object not found'], discovery_warnings: ['Empty files: a.txt'])
       create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', path: 'folder1',
-                                   manifest_line_number: 4, discovery_errors: ['Not an Item'])
+                                   manifest_line_number: 4, discovery_errors: ['Not an item'])
       # Another Multi-Item Deposit's Item Deposit.
       create(:item_deposit_action, druid: 'druid:gh567jk8901', discovery_warnings: ['Version cannot be opened'])
     end
@@ -31,7 +31,7 @@ RSpec.describe MultiItemDeposit::DiscoverySummaryTableComponent, type: :componen
 
       rows = table.all('tbody tr')
       expect(rows.map { |row| row.all('td').map { |cell| cell.text.squish } })
-        .to eq([['4', 'bc123df4567 (opens in new tab)', 'folder1', 'Error: Not an Item'],
+        .to eq([['4', 'bc123df4567 (opens in new tab)', 'folder1', 'Error: Not an item'],
                 ['5', 'cd234fg5678 (opens in new tab)', 'folder2', 'Error: Object not found Empty files: a.txt'],
                 ['3', 'df345gh6789 (opens in new tab)', 'folder3', 'Version cannot be opened'],
                 ['2', 'fg456hj7890 (opens in new tab)', 'folder4', 'OK']])

@@ -13,7 +13,7 @@ RSpec.describe Edit::CatalogRecordIdComponent, type: :component do
     render_inline(component)
 
     expect(page).to have_css('[data-controller="catalog-title"][data-catalog-title-url-value="/catalog_titles"]')
-    expect(page).to have_field('FOLIO Instance HRID', type: 'text', with: 'in11403803')
+    expect(page).to have_field('FOLIO instance HRID', type: 'text', with: 'in11403803')
 
     field_row = page.find('input[data-catalog-title-target="hrid"]').ancestor('.d-flex')
     expect(field_row).to have_button('Preview FOLIO record', type: 'button')

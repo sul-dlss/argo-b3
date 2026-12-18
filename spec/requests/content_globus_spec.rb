@@ -76,7 +76,7 @@ RSpec.describe 'Content globus' do
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include('Create Globus link')
         page = Capybara.string(response.body)
-        expect(page).to have_css('.alert-danger[role="alert"]', text: 'The Globus link could not be created.')
+        expect(page).to have_css('.alert-danger[role="alert"]', text: "The Globus link couldn't be created.")
       end
     end
   end

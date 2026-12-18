@@ -15,7 +15,7 @@ RSpec.describe MultiItemDeposit::DiscoverySummaryComponent, type: :component do
       create(:item_deposit_action, multi_item_deposit_action:, manifest_line_number: 3, content_type: 'object',
                                    discovery_errors: ['Object not found'])
       create(:item_deposit_action, multi_item_deposit_action:, manifest_line_number: 2, content_type: 'book',
-                                   discovery_errors: ['Not an Item', 'Folder not found: folder1'])
+                                   discovery_errors: ['Not an item', 'Folder not found: folder1'])
       create(:item_deposit_action, multi_item_deposit_action:, manifest_line_number: 4, content_type: 'book',
                                    discovery_warnings: ['Version cannot be opened'])
       create(:item_deposit_action, multi_item_deposit_action:, manifest_line_number: 5)

@@ -25,9 +25,9 @@ RSpec.describe 'Collections' do
 
       expect(response).to have_http_status(:ok)
       page = Capybara.string(response.body)
-      expect(page).to have_css('h1', text: 'Register and deposit collection')
+      expect(page).to have_css('h1', text: 'Register and deposit a collection')
       expect(page).to have_field('collection[title]')
-      expect(page).to have_field('Enter title and abstract myself', type: 'radio')
+      expect(page).to have_field('Enter title and abstract', type: 'radio')
       expect(page).to have_field('collection[abstract]', type: 'textarea')
       expect(page).to have_field('collection[catalog_record_id]')
       expect(page).to have_field('Upload description spreadsheet', type: 'radio')
@@ -257,7 +257,7 @@ RSpec.describe 'Collections' do
       expect(page).to have_title('Edit and deposit collection – My collection | Argo B3', exact: true)
       expect(page).to have_css('h1', text: 'Edit and deposit collection')
       expect(page).to have_css('h1 + p', text: 'My collection')
-      expect(page).to have_field('FOLIO Instance HRID', with: 'a12345')
+      expect(page).to have_field('FOLIO instance HRID', with: 'a12345')
       expect(page).to have_field('Refresh on deposit', checked: true)
       expect(page).to have_css('.alert-info', text: 'If checked, this collection will be refreshed every time')
       expect(page).to have_field('collection[description_csv_file]', type: 'file')
@@ -321,7 +321,9 @@ RSpec.describe 'Collections' do
         get "/collections/#{druid}/edit"
 
         expect(response).to redirect_to("/objects/#{druid}")
-        expect(flash[:danger]).to eq('Collection is not editable.')
+        expect(flash[:danger]).to eq('This collection has an in-progress deposit. Try again when that has finished. ' \
+                                     'If there is a process in error, retry the process on the "Workflows" tab or ' \
+                                     'contact SDR support.')
       end
     end
 
@@ -422,7 +424,7 @@ RSpec.describe 'Collections' do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(Capybara.string(response.body))
-          .to have_css('.invalid-feedback', text: 'A FOLIO Instance HRID must be provided to allow Refresh on deposit.')
+          .to have_css('.invalid-feedback', text: 'A FOLIO instance HRID must be provided to use "Refresh on deposit".')
         expect(Sdr::Repository).not_to have_received(:update)
         expect(Sdr::Repository).not_to have_received(:accession)
       end
@@ -434,7 +436,7 @@ RSpec.describe 'Collections' do
 
         expect(response).to redirect_to("/collections/#{druid}/edit")
         expect(flash[:danger]).to eq('This collection was changed since you opened it. ' \
-                                     'Review the current values and make your changes again.')
+                                     'Review the current settings and make your changes again.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end
@@ -446,7 +448,9 @@ RSpec.describe 'Collections' do
         patch "/collections/#{druid}", params: { collection: collection_params }
 
         expect(response).to redirect_to("/objects/#{druid}")
-        expect(flash[:danger]).to eq('Collection is not editable.')
+        expect(flash[:danger]).to eq('This collection has an in-progress deposit. Try again when that has finished. ' \
+                                     'If there is a process in error, retry the process on the "Workflows" tab or ' \
+                                     'contact SDR support.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end

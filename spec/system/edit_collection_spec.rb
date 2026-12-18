@@ -78,7 +78,7 @@ RSpec.describe 'Edit a collection' do
 
     expect(page).to have_current_path(edit_collection_path(druid))
     expect(page).to have_css('h1', text: 'Edit and deposit collection')
-    expect(page).to have_field('FOLIO Instance HRID')
+    expect(page).to have_field('FOLIO instance HRID')
     expect(page).to have_no_field('Barcode')
 
     click_button 'Next'
@@ -93,7 +93,7 @@ RSpec.describe 'Edit a collection' do
 
     click_button 'Apply APO defaults'
 
-    expect(page).to have_toast('APO defaults applied')
+    expect(page).to have_toast('APO defaults applied.')
     expect(page).to have_field('Copyright', with: 'Other APO copyright.')
     # The APO has no default use and reproduction or license, so the collection's are cleared.
     expect(page).to have_field('Use and reproduction', with: '')
@@ -135,7 +135,7 @@ RSpec.describe 'Edit a collection' do
 
     expect(page).to have_css('#description-tab.active.is-invalid')
     expect(page).to have_invalid_feedback('collection_catalog_record_id',
-                                          'A FOLIO Instance HRID must be provided to allow Refresh on deposit.')
+                                          'A FOLIO instance HRID must be provided to use "Refresh on deposit".')
     expect(Sdr::Repository).not_to have_received(:update)
     expect(Sdr::Repository).not_to have_received(:accession)
   end

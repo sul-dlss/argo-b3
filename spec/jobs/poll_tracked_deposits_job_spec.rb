@@ -641,7 +641,7 @@ RSpec.describe PollTrackedDepositsJob do
 
       it 'records it as In Error rather than Complete' do
         expect(multi_item_deposit_action.item_deposit_actions.find_by(druid: 'druid:bc123df4567').deposit_errors)
-          .to eq(['The deposit stopped before it was complete: the draft was discarded or the object purged.'])
+          .to eq(['The deposit stopped before it was complete because the draft was discarded or the object purged.'])
         expect(user.notifications.sole.params).to include(error_count: 1)
       end
     end

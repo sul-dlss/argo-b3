@@ -347,7 +347,7 @@ RSpec.describe Show::StatusComponent, type: :component do
     it 'renders the depositing status' do
       render_inline(component)
 
-      expect(page).to have_css('h2', text: 'Depositing...')
+      expect(page).to have_css('h2', text: 'Depositing')
       expect(page).to have_text('Actions unavailable until deposit is complete.')
     end
   end
@@ -358,7 +358,7 @@ RSpec.describe Show::StatusComponent, type: :component do
     it 'renders the assembling status' do
       render_inline(component)
 
-      expect(page).to have_css('h2', text: 'Assembling...')
+      expect(page).to have_css('h2', text: 'Assembling')
       expect(page).to have_text('Actions unavailable until deposit is complete.')
     end
   end
