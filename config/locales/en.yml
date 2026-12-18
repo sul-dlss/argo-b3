@@ -37,7 +37,7 @@ en:
       date_time: "%Y-%m-%d %H:%M:%S PT"
   errors:
     not_authorized: 'You are not authorized to perform the requested action.'
-    not_authorized_notified: "You were notified about %{subject}, but you don't have permission to view it. Ask SDR support for access."
+    not_authorized_notified: "You were notified about %{subject}, but you don't have permission to view it. Contact SDR support for access."
     content_busy: 'Files are being staged, discovered, or structured'
     # Accessioning won't replace text that SDR didn't generate, so it would find nothing to extract.
     existing_text: "Text can't be extracted because the files already have text files designated as generated outside SDR and/or corrected for accessibility. To extract text, remove those files or change their designations in the structural metadata."
@@ -139,7 +139,7 @@ en:
       single_item: "Single item"
     status:
       assembling:
-        heading: "Assembling..."
+        heading: "Assembling"
       deposited:
         heading: "Deposited"
       deposit_stopped:
@@ -148,11 +148,11 @@ en:
         heading: "Deposited, in draft"
         unsaved_content_changes: "Files have unsaved changes. Deposit from \"%{manage_files}\"."
       initiating:
-        heading: "Initiating deposit..."
+        heading: "Initiating deposit"
       registered:
         heading: "Registered"
       depositing:
-        heading: "Depositing..."
+        heading: "Depositing"
         body: "Actions unavailable until deposit is complete."
       error:
         heading: "Error"
@@ -204,8 +204,8 @@ en:
       active_workflow: "This object has an active workflow. Try again when it has finished."
       cannot_purge: "This object cannot be purged because it has been submitted."
       content_busy: "Files for this object are being staged, discovered, or structured. Try again when that has finished."
-      goobi_processing: "Goobi is already processing this version. Try again after Goobi has deposited it."
-      invalid_cocina: "This object is currently not available, likely because it is part of an ongoing cocina migration. Please check back later."
+      goobi_processing: "Goobi is already processing this item. Try again after Goobi has deposited it."
+      invalid_cocina: "This object is currently not available, possibly because it is part of an ongoing Cocina migration. Please check back later."
       not_depositable: "This draft cannot be deposited."
       not_discardable: "This draft cannot be discarded."
       not_goobi_type: "Only image and book items can be redeposited with Goobi."
@@ -254,9 +254,9 @@ en:
           updated: "Agreement updated."
         warnings:
           content_busy: "Files for this agreement are being staged, discovered, or structured. Try again when that has finished."
-          assembly_stopped_with_error: "This agreement can't be deposited until the process in error is retried."
-          not_editable: "Agreement is not editable."
-          stale: "This agreement was changed since you opened it. Review the current values and make your changes again."
+          assembly_stopped_with_error: 'This agreement has a process in error. Retry the process on the "Workflows" tab or contact SDR support.'
+          not_editable: 'This agreement has an in-progress deposit. Try again when that has finished. If there is a process in error, retry the process on the "Workflows" tab or contact SDR support.'
+          stale: "This agreement was changed since you opened it. Review the current settings and make your changes again."
       new:
         title: "Register an agreement"
         buttons:
@@ -287,14 +287,14 @@ en:
         toasts:
           deposited: "APO updated and deposit started."
         warnings:
-          not_editable: "APO is not editable."
-          stale: "This APO was changed since you opened it. Review the current values and make your changes again."
+          not_editable: 'This APO has an in-progress deposit. Try again when that has finished. If there is a process in error, retry the process on the "Workflows" tab or contact SDR support.'
+          stale: "This APO was changed since you opened it. Review the current settings and make your changes again."
       new:
-        title: "Register and deposit APO"
+        title: "Register and deposit an APO"
         buttons:
           register: "Register and deposit APO"
         toasts:
-          register: "APO registered and deposit started"
+          register: "APO registered and deposit started."
       fields:
         access_defaults:
           label: "Default object rights"
@@ -322,10 +322,10 @@ en:
         toasts:
           deposited: "Collection updated and deposit started."
         warnings:
-          not_editable: "Collection is not editable."
-          stale: "This collection was changed since you opened it. Review the current values and make your changes again."
+          not_editable: 'This collection has an in-progress deposit. Try again when that has finished. If there is a process in error, retry the process on the "Workflows" tab or contact SDR support.'
+          stale: "This collection was changed since you opened it. Review the current settings and make your changes again."
       new:
-        title: "Register and deposit collection"
+        title: "Register and deposit a collection"
         buttons:
           register: "Register and deposit collection"
         toasts:
@@ -341,7 +341,7 @@ en:
             not_selectable: "must be an APO you can edit"
         description_choice:
           title:
-            label: "Enter title and abstract myself"
+            label: "Enter title and abstract"
       tabs:
         deposit:
           label: "Register and deposit"
@@ -383,9 +383,9 @@ en:
           discover_files: "Discover files"
           purge: "Purge item"
         errors:
-          save_failed: "The item could not be saved. Try again, or contact SDR support if the problem continues."
+          save_failed: "The item couldn't be saved. Try again, or contact SDR support if the problem continues."
         toasts:
-          stale: "This item was changed since you opened it. Review your changes and resubmit."
+          stale: "This item was changed since you opened it. Review the current settings and make your changes again."
         warnings:
           staging: "Files for this object are being staged. Try again when that has finished."
       globus:
@@ -394,7 +394,7 @@ en:
           open: "Open Globus"
         checking: "Checking Globus..."
         errors:
-          create_failed: "The Globus link could not be created. Try again, or contact SDR support if the problem continues."
+          create_failed: "The Globus link couldn't be created. Try again, or contact SDR support if the problem continues."
         instructions: 'Go to Globus and transfer your files. Once your files are transferred, click "Discover files".'
         spinner: "Creating Globus link..."
       structure:
@@ -416,7 +416,7 @@ en:
           upload: "Upload"
         toasts:
           csv: "Structure updated from CSV"
-          delete_all: "All files and resources deleted"
+          delete_all: "All files and resources deleted."
           labels: "Resource labels updated"
           labels_csv: "Resource labels updated from CSV"
         buttons:
@@ -429,19 +429,19 @@ en:
           busy: "Files are being staged, discovered, or structured. Try again when that has finished."
         results:
           structured: "Files were structured with the %{populator} model."
-          not_used: "The %{populator} model was not used because:"
-          failed: "Structuring files failed. Try again, or contact SDR support if the problem continues."
+          not_used: "The %{populator} structuring model was not used because:"
+          failed: "The files couldn't be structured. Try again, or contact SDR support if the problem continues."
         populators:
-          agreement: 'Agreement (resource per file)'
-          book: "Book (resource per page)"
-          document: "Document (resource per PDF)"
-          object_type: "File (resource per file)"
+          agreement: 'Agreement (one resource per file)'
+          book: "Book (one resource per page)"
+          document: "Document (one resource per PDF)"
+          object_type: "File (one resource per file)"
           geo: "Geo (single resource)"
-          image: "Image (resource per image)"
-          media: "Media (resource per audio/video file)"
-          three_dimensional: "3D (resource for model)"
-          webarchive_binary: "Webarchive-binary (resource per file)"
-          file_set_per_file: "Default (resource per file)"
+          image: "Image (one resource per image)"
+          media: "Media (one resource per audio/video file)"
+          three_dimensional: "3D (one resource per model)"
+          webarchive_binary: "Webarchive-binary (one resource per file)"
+          file_set_per_file: "Default (one resource per file)"
         populator_reasons:
           hierarchical_filepaths: "the files are organized into folders"
           no_images: "there are no image files"
@@ -455,14 +455,14 @@ en:
         structure: "Structure files"
         deposit: "Deposit"
         deposit_help_text: >-
-          Once you have completed all required fields, click Deposit below. You will be redirected to the item page,
+          Once you have completed all required fields, click "Deposit" below. You will be redirected to the item page,
           where you can check the deposit's progress.
     content_unsaved_changes:
       toasts:
-        discarded: "Unsaved changes to files discarded"
+        discarded: "Unsaved changes to files discarded."
       warnings:
         busy: "Files are being staged, discovered, or structured, so unsaved changes to files were not discarded."
-        staging_failed: "Staging failed, so unsaved changes to files were not discarded. Retry staging, or contact SDR support if the problem continues."
+        staging_failed: "Staging failed, so unsaved changes to files weren't discarded. Save or deposit again to retry staging, or contact SDR support if the problem continues."
     content_file_binaries:
       buttons:
         delete: 'Delete %{filepath}'
@@ -542,7 +542,7 @@ en:
         buttons:
           save: 'Save'
       toasts:
-        updated: 'Tags updated'
+        updated: 'Tags updated.'
       errors:
         save_failed: 'The tags could not be saved. Try again, or contact SDR support if the problem continues.'
     releases:
@@ -554,7 +554,7 @@ en:
         updated: 'Release updated'
       errors:
         dark: 'Dark objects cannot be released.'
-        save_failed: 'The release could not be saved. Try again, or contact SDR support if the problem continues.'
+        save_failed: "The release couldn't be saved. Try again, or contact SDR support if the problem continues."
     object_apo_defaults:
       new:
         title: 'Apply APO defaults'
@@ -570,7 +570,7 @@ en:
       warnings:
         not_editable: 'This object is not editable.'
       errors:
-        save_failed: 'The APO defaults could not be applied. Try again, or contact SDR support if the problem continues.'
+        save_failed: "The APO defaults couldn't be applied. Try again, or contact SDR support if the problem continues."
     object_folio_refreshes:
       new:
         title: 'Refresh from FOLIO'
@@ -586,7 +586,7 @@ en:
         not_editable: 'This object is not editable.'
         not_refreshable: 'This object has no FOLIO Instance HRID to refresh from.'
       errors:
-        not_deposited: "Description refreshed from FOLIO, but the deposit couldn't be started (%{message}). Try depositing again, or contact SDR support if the problem continues."
+        not_deposited: "The description was refreshed from FOLIO, but the deposit couldn't be started (%{message}). Try depositing again, or contact SDR support if the problem continues."
         save_failed: "The description couldn't be refreshed from FOLIO. Try again, or contact SDR support if the problem continues."
     item_text_extractions:
       new:
@@ -601,7 +601,7 @@ en:
       warnings:
         not_editable: 'Item is not editable.'
       errors:
-        save_failed: 'Text extraction could not be started. Try again, or contact SDR support if the problem continues.'
+        save_failed: "Text extraction couldn't be started. Try again, or contact SDR support if the problem continues."
     items:
       edit:
         title: "Edit item"
@@ -617,12 +617,12 @@ en:
           content_busy: "Files for this item are being staged, discovered, or structured. Try again when that has finished."
           assembly_stopped_with_error: "This item can't be deposited until the process in error is retried."
           not_editable: "Item is not editable."
-          stale: "This item was changed since you opened it. Review the current values and make your changes again."
+          stale: "This item was changed since you opened it. Review the current settings and make your changes again."
         tabs:
           deposit:
             label: "Deposit"
             help_text: >-
-              Once you have completed all required fields, click Deposit below. You will be redirected to the item page,
+              Once you have completed all required fields, click "Deposit" below. You will be redirected to the item page,
               where you can check the deposit's progress.
         toasts:
           deposited: "Item updated and deposit started."
@@ -637,9 +637,9 @@ en:
           staging_started: 'Staging started'
           staging_completed: 'Staging completed'
           staging_failed: 'Staging failed'
-          staging_failed_text: 'Contact SDR support at %{email} for assistance.'
-          stacks_staging_failed_text: 'Could not copy %{filepaths} from Stacks into preservation. Upload the files again, or contact SDR support at %{email} for assistance.'
-          preservation_not_found_text: 'Could not check which files are already preserved. Try again shortly, or contact SDR support at %{email} for assistance.'
+          staging_failed_text: 'Contact SDR support for assistance.'
+          stacks_staging_failed_text: "%{filepaths} couldn't be copied into preservation. Upload the files again, or contact SDR support if the problem continues."
+          preservation_not_found_text: 'Could not check which files are already preserved. Try again shortly, or contact SDR support if the problem continues.'
       tabs:
         deposit:
           label: "Register"
@@ -658,21 +658,21 @@ en:
             is added to a collection. Choosing "Release" or "Do not release" will override any collection-level release
             settings for this item.
         rights:
-          label: "APO, collection, rights"
+          label: "APO, collections, rights"
         tags:
           label: "Tags"
       fields:
         additional_catalog_record_ids:
-          label: "Additional FOLIO Instance HRIDs"
-          row_label: "Additional FOLIO Instance HRID"
-          add_button: "Add another FOLIO Instance HRID"
+          label: "Additional FOLIO instance HRIDs"
+          row_label: "Additional FOLIO instance HRID"
+          add_button: "Add another FOLIO instance HRID"
         apo_default:
           text: "APO default = %{value}"
           none: "none"
         apo_druid:
           label: "APO"
           apply_defaults: "Apply APO defaults"
-          defaults_applied: "APO defaults applied"
+          defaults_applied: "APO defaults applied."
         barcode:
           label: "Barcode"
         catalog_link_refresh:
@@ -685,15 +685,15 @@ en:
               If checked, this collection will be refreshed every time a new version is saved or deposited.
               If unchecked, it will not be refreshed.
         catalog_record_id:
-          label: "FOLIO Instance HRID"
+          label: "FOLIO instance HRID"
           retrieve_title: "Preview FOLIO record"
           errors:
-            blank: "Enter a FOLIO Instance HRID."
+            blank: "Enter a FOLIO instance HRID."
             not_found: "FOLIO record not found"
-            catalog_error: "Connection with FOLIO couldn't be established"
+            catalog_error: "Connection with FOLIO couldn't be established."
           validations:
             not_found: "was not found in FOLIO"
-            required_for_refresh: "A FOLIO Instance HRID must be provided to allow Refresh on deposit."
+            required_for_refresh: 'A FOLIO instance HRID must be provided to use "Refresh on deposit".'
         collection_druids:
           label: "Collections"
           placeholder: "Start typing the collection name or druid..."
@@ -709,15 +709,15 @@ en:
         copyright:
           label: "Copyright"
           help_text_html: "See %{link}."
-          help_link: "sample copyright statements"
+          help_link: "Sample copyright statements"
         description_choice:
-          label: "How would you like to enter description?"
+          label: "How do you want to enter description?"
           catalog_id:
             label: 'Retrieve description from FOLIO'
           spreadsheet:
             label: 'Upload description spreadsheet'
           title:
-            label: 'Enter title myself'
+            label: 'Enter title'
         description_csv_file:
           label: "Upload a CSV file"
           edit_label: "Upload description spreadsheet"
@@ -726,7 +726,7 @@ en:
             extra_rows: "Only one row of description is allowed."
             missing_title: "Title value not found."
             no_rows: "Description row not found."
-            refreshed: "A spreadsheet cannot be uploaded while Refresh on deposit is checked."
+            refreshed: "A spreadsheet can't be uploaded while \"Refresh on deposit\" is checked."
         embargo_release_date:
           label: "When will this embargo end?"
           help_text: "YYYY-MM-DD"
@@ -770,8 +770,8 @@ en:
         overwrite_file_access:
           label: 'Overwrite file-level rights'
           help_text: >-
-            When the access settings change, apply them to every file. The files are always made dark when the
-            view access is dark, and are not shelved or published again when it changes from dark.
+            Apply the new access settings to every file. This is required when darkening an item. When undarkening an
+            item, choosing this option will not republish the files.
         part_label:
           label: 'Part label'
         ocr_languages:
@@ -811,7 +811,7 @@ en:
         use_and_reproduction_statement:
           label: "Use and reproduction"
           help_text_html: "See %{link}."
-          help_link: "sample use and reproduction statements"
+          help_link: "Sample use and reproduction statements"
         version_description:
           label: "Version description"
         viewing_direction:
@@ -828,7 +828,7 @@ en:
         title: "Multi-item deposit"
         page_titles:
           discovery: "Multi-item deposit (Discovery)"
-          structure: "Multi-item deposit (Structure)"
+          structure: "Multi-item deposit (File check)"
           deposit: "Multi-item deposit (Deposit)"
         buttons:
           build_structure: "Check files"
@@ -836,7 +836,7 @@ en:
           discard: "Discard"
           discard_confirm: >-
             Discard %{name}? Its results and the files discovered for its items will be deleted from Argo;
-            files on the mount or in Globus are not deleted. This cannot be undone.
+            files on the mount or in Globus will not be deleted. This cannot be undone.
           discover: "Discover files and check manifest"
           next: "Next"
           previous: "Previous"
@@ -848,22 +848,22 @@ en:
           heading: "Results of checking files"
           download_structural_metadata: "Download structural metadata"
         text_extraction:
-          ocr_heading: "For book, image, or document/PDF content types"
-          speech_to_text_heading: "For media content types"
+          ocr_heading: "For book, image, or document items"
+          speech_to_text_heading: "For media items"
         discovery_errors_alert:
-          title: "We found errors with the manifest."
+          title: "Errors found during discovery."
           body: 'Fix the errors listed below and click "%{discover_label}" again.'
         no_discovery_errors_alert:
-          title: "No errors with manifest"
+          title: "Discovery complete without errors."
           body: 'Click "%{next_label}" to proceed.'
         structure_errors_alert:
-          title: "We found errors with the files and/or structural metadata CSV."
+          title: "Errors found during file check."
           body: >-
             Fix the errors listed below and click "%{build_structure_label}" again.
             If you have edited the files in the mount location or Globus, click "%{previous_label}" and
             run "%{discover_label}" again before proceeding to "%{build_structure_label}".
         no_structure_errors_alert:
-          title: "No errors with files or structural metadata CSV"
+          title: "File check complete without errors."
           body: 'Click "%{next_label}" to proceed.'
       fields:
         description:
@@ -871,8 +871,8 @@ en:
         discovery:
           label: "Discover files and check manifest"
           help_text: >-
-            Upload your manifest and files, and we will check for errors.
-            You can include structural metadata when adding your files or upload it by itself on the next page.
+            Upload your manifest and files and we will check for errors.
+            You can include a structural metadata CSV with your files or upload it by itself on the next page.
         file_location:
           label: "Select how to upload files"
           globus:
@@ -881,7 +881,7 @@ en:
             label: "Select files from mount"
         globus_path:
           validations:
-            blank: "Create a Globus link before discovering files"
+            blank: "Create a Globus link before discovering files."
         mount_path:
           label: "Mount path"
           placeholder: "Start typing a mount..."
@@ -899,7 +899,7 @@ en:
           validations:
             manifest_not_found: "%{filename} not found in the file location"
         publish_preserve_all:
-          label: "Select publish / preserve settings"
+          label: "Select publish/preserve settings"
           default:
             label: "Default by file type"
           all:
@@ -914,22 +914,22 @@ en:
             label: "No"
           validations:
             not_found: "%{filename} not found in the file location"
-            required: "A structural metadata CSV is required for media items"
+            required: "A structural metadata CSV is required for media items."
         structural_metadata_csv_file:
           label: "Upload structural metadata CSV"
           retained_html: "Last checked structural metadata CSV: <strong>%{filename}</strong>. Choose a file to replace it."
           template: "Download structural metadata template CSV"
         recipient_ids:
-          help_text: "Other Argo users to notify when this multi-item deposit completes, with or without errors. They can view this multi-item deposit, but being notified does not give them access to its items. Recipients can't be changed after depositing."
+          help_text: "Other Argo users to notify when this multi-item deposit completes, with or without errors. Recipients will be able to view this multi-item deposit, but being notified does not give them access to its items."
         version_description:
-          help_text: "The version description will only be applied to items that do not already have one."
+          help_text: "The version description will be applied to items that don't have open drafts. Items with open drafts will be deposited with their current version description."
           initial_version_help_text: "Version description is automatically set for initial deposits."
       toasts:
         discarded: "Multi-item deposit discarded."
       wait:
         message: "Processing %{name}..."
       warnings:
-        not_discardable: "This multi-item deposit can't be discarded while it is being processed or after it has been submitted."
+        not_discardable: "This deposit can't be discarded because it's being processed or has been submitted. Refresh the page to see its status."
     multiple_items:
       errors:
         failed: "An error occurred while validating your registrations. Please try again."
@@ -939,7 +939,7 @@ en:
           clear: "Clear all items and enter again"
           register: "Register items"
         invalid_items_alert: >-
-          Fix the errors or delete items below and click "%{register_label}" again, or click "%{clear_label}."
+          Fix the errors or delete items below and click "%{register_label}" again, or click "%{clear_label}".
       validations:
         no_items: "at least one item is required"
   access:
@@ -948,7 +948,7 @@ en:
       music: "Music"
       ars: "ARS"
       art: "Art"
-      hoover: "Hoover Institute"
+      hoover: "Hoover Institution"
       m&m: "Media and Microtext"
   progress_stepper:
     step_number: 'Step %{number}'
@@ -985,7 +985,7 @@ en:
         deposit_type: 'Deposit type'
         status: 'Status'
         discovery_warnings: 'Discovery warnings'
-        file_check_warnings: 'File Check warnings'
+        file_check_warnings: 'File check warnings'
     settings:
       heading: 'Settings'
       labels:
@@ -1073,7 +1073,7 @@ en:
     discover_files:
       errors:
         object_not_found: 'Object not found'
-        not_item: 'Not an Item'
+        not_item: 'Not an item'
         not_authorized: 'Not authorized to update'
         unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
         folder_not_found: 'Folder not found: %{path}'
@@ -1082,10 +1082,10 @@ en:
         files_too_large: 'Files larger than 4 TB: %{filepaths}'
         unexpected: 'An unexpected error occurred during discovery. Contact SDR support for assistance.'
       warnings:
-        not_openable: 'A new version cannot be opened for this object'
-        not_closeable: 'The open version cannot be closed for this object'
-        draft_file_changes: 'The Draft has file changes that are not deposited; this deposit will replace them'
-        draft_files_not_comparable: "The files of the last deposited version can't be compared with the Draft; this deposit will replace any file changes in the Draft"
+        not_openable: "A new draft can't be opened for this object"
+        not_closeable: "The open draft can't be deposited for this object"
+        draft_file_changes: 'An open draft has file changes that are not deposited; this deposit will replace them'
+        draft_files_not_comparable: "The files of the last deposited version can't be compared with the open draft; this deposit will replace any file changes in the draft"
         first_version_files: 'The first version has files that are not deposited; this deposit will replace them'
         empty_files: 'Empty files: %{filepaths}'
         empty_folders: 'Empty folders: %{paths}'
@@ -1103,11 +1103,11 @@ en:
         content_busy: 'Files are being staged, discovered, or structured for this object'
         object_changed: 'Object changed since discovery; re-run Discover files'
         unsaved_changes: 'Files have unsaved changes; save, deposit, or cancel them in manage files'
-        not_openable: 'A new version cannot be opened for this object'
-        not_closeable: 'The open version cannot be closed for this object'
+        not_openable: "A new draft can't be opened for this object"
+        not_closeable: 'A deposit is already in progress for this object'
         unexpected: 'An unexpected error occurred while checking the deposit. Contact SDR support for assistance.'
         deposit_failed: 'An unexpected error occurred while depositing. Contact SDR support for assistance.'
-        deposit_abandoned: 'The deposit stopped before it was complete: the draft was discarded or the object purged.'
+        deposit_abandoned: 'The deposit stopped before it was complete because the draft was discarded or the object purged.'
       toasts:
         started: 'Deposit started'
   dashboard:
@@ -1116,7 +1116,7 @@ en:
       heading: 'Go to a druid'
       submit: 'Go'
     register_single:
-      heading: 'Register & deposit single object'
+      heading: 'Register and deposit single object'
       item: 'Item'
       collection: 'Collection'
       apo: 'APO'
@@ -1203,7 +1203,7 @@ en:
     cancel_success: 'Bulk action is being cancelled.'
     clear: 'Clear'
     delete_failed: 'Bulk action could not be cleared.'
-    delete_success: 'Bulk action successfully deleted.'
+    delete_success: 'Bulk action successfully cleared.'
     delete_confirm: 'Delete this bulk action from history? Its log and export files will also be deleted. This cannot be undone.'
     show:
       register_more_items: 'Register more items'
@@ -1211,14 +1211,14 @@ en:
       note: 'If objects are not already in draft state, a new draft will be opened before depositing.'
       fields:
         version_description:
-          help_text: 'The version description will be applied to objects that are not drafts (drafts keep current version description).'
+          help_text: "The version description will be applied to objects that don't have open drafts. Objects with open drafts will be deposited with their current version description."
     decommission:
       confirm: 'Decommission the selected items? This cannot be undone.'
-      note: 'Each item is tagged with the ticket, made dark, removed from its collections and releases, emptied of files, governed by the SDR Graveyard APO with its defaults, and deposited. Items with a draft or an active workflow are not decommissioned. This cannot be undone.'
+      note: 'Each item will be tagged with the ticket, made dark, removed from its collections and releases, emptied of files, governed by the SDR Graveyard APO with its defaults, and deposited. Items with a draft or an active workflow will not be decommissioned. This cannot be undone.'
   decommission:
     label: "Decommission"
     cancel: "Cancel"
-    confirm: "Decommission %{title}? It will be made dark, removed from its collections and releases, emptied of files, and governed by the SDR Graveyard APO. This cannot be undone."
+    confirm: "Decommission %{title}? It will be made dark, removed from its collections and releases, emptied of files, governed by the SDR Graveyard APO with its defaults, and deposited. This cannot be undone."
     jira_ticket:
       label: "JIRA ticket"
       help_text: "The SDRO ticket recording the request (e.g., SDRO-123), added as a tag and to the version description."
@@ -1226,19 +1226,19 @@ en:
       decommissioned: "Item decommissioned. Accessioning started."
       already_decommissioned: "This item has already been decommissioned."
     errors:
-      failed: "Decommissioning failed. Try again, or contact SDR support if the problem continues."
+      failed: "The item couldn't be decommissioned. Try again, or contact SDR support if the problem continues."
       invalid_jira_ticket: "Enter the JIRA ticket as SDRO- followed by a number (e.g., SDRO-123)."
-      not_item: "Only items can be decommissioned."
+      not_item: "Only items can be decommissioned with this action."
       never_deposited: "This item has never been deposited. Purge it instead."
-      draft: "This item has a draft. Deposit or discard the draft, then decommission the item."
-      active_workflow: "This item has an active workflow or a process in error. Try again when the workflow has finished or the process is retried."
+      draft: "This item has a draft. Deposit or discard the draft, then try again."
+      active_workflow: 'This item has an in-progress deposit. Try again when that has finished. If there is a process in error, retry the process on the "Workflows" tab or contact SDR support.'
       content_busy: "Files for this item are being staged, discovered, or structured. Try again when that has finished."
   multi_item_deposit_actions:
     # Shared by the header, the dashboard, and bulk action show pages.
     new: 'Deposit multiple items'
     history:
       heading: 'Multi-item deposits'
-      empty: 'No multi-item deposits yet'
+      empty: 'No multi-item deposits.'
   admin:
     impersonation:
       heading: 'Impersonate'

@@ -103,7 +103,7 @@ RSpec.describe 'Item releases' do
           post "/items/#{druid}/releases", params: { item_release_tags: release_params }
 
           expect(response).to have_http_status(:unprocessable_content)
-          expect(response.body).to include('The release could not be saved.')
+          expect(response.body).to include('The release couldn&#39;t be saved.')
           page = Capybara.string(response.body)
           expect(page).to have_select('SearchWorks', disabled_options: ['Follow collection settings'])
         end

@@ -298,7 +298,7 @@ RSpec.describe EditItemForm do
       it 'is not valid and does not change the description' do
         expect(edit_item_form).not_to be_valid
         expect(edit_item_form.errors[:description_csv_file])
-          .to eq(['A spreadsheet cannot be uploaded while Refresh on deposit is checked.'])
+          .to eq([%(A spreadsheet can't be uploaded while "Refresh on deposit" is checked.)])
         expect(edit_item_form.description_hash).to eq(cocina_object.description.to_h)
       end
     end
@@ -432,7 +432,7 @@ RSpec.describe EditItemForm do
 
         expect(edit_item_form).not_to be_valid
         expect(edit_item_form.errors[:catalog_record_id])
-          .to eq(['A FOLIO Instance HRID must be provided to allow Refresh on deposit.'])
+          .to eq(['A FOLIO instance HRID must be provided to use "Refresh on deposit".'])
       end
     end
 
@@ -441,7 +441,7 @@ RSpec.describe EditItemForm do
         edit_item_form.update(catalog_record_id: '', catalog_link_refresh: false)
 
         expect(edit_item_form).not_to be_valid
-        expect(edit_item_form.errors[:catalog_record_id]).to eq(['Enter a FOLIO Instance HRID.'])
+        expect(edit_item_form.errors[:catalog_record_id]).to eq(['Enter a FOLIO instance HRID.'])
       end
     end
 
@@ -523,7 +523,7 @@ RSpec.describe EditItemForm do
         edit_item_form.update(version_description: 'Fixed the part label', catalog_link_part_label: 'v. 1')
 
         expect(edit_item_form).not_to be_valid
-        expect(edit_item_form.errors[:catalog_record_id]).to eq(['Enter a FOLIO Instance HRID.'])
+        expect(edit_item_form.errors[:catalog_record_id]).to eq(['Enter a FOLIO instance HRID.'])
       end
     end
 
@@ -535,7 +535,7 @@ RSpec.describe EditItemForm do
 
         expect(edit_item_form).not_to be_valid
         expect(edit_item_form.errors[:catalog_record_id])
-          .to eq(['A FOLIO Instance HRID must be provided to allow Refresh on deposit.'])
+          .to eq(['A FOLIO instance HRID must be provided to use "Refresh on deposit".'])
       end
     end
 

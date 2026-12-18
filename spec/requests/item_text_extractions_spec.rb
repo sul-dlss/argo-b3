@@ -343,7 +343,7 @@ RSpec.describe 'Item text extraction' do
         post "/items/#{druid}/text_extraction", params: { text_extraction: form_params, commit: 'deposit' }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(rendered_page).to have_css('.alert-danger', text: 'Text extraction could not be started. Try again, ' \
+        expect(rendered_page).to have_css('.alert-danger', text: "Text extraction couldn't be started. Try again, " \
                                                                  'or contact SDR support if the problem continues.')
         expect(rendered_page).to have_field('Version description', with: 'Run OCR')
         expect(Sdr::Repository).not_to have_received(:accession)

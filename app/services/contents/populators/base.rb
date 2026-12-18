@@ -26,7 +26,7 @@ module Contents
         new(content:, cocina_object:).add(content_file_set:, content_file_binaries:)
       end
 
-      # @return [String] the label shown to users, e.g., Book (resource per page)
+      # @return [String] the label shown to users, e.g., Book (one resource per page)
       def self.label
         I18n.t("edit.contents.structure.populators.#{name.demodulize.underscore}")
       end

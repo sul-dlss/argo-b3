@@ -262,7 +262,7 @@ RSpec.describe 'Show item' do
     expect(page).to have_table_value('overview-table', 'Last deposited', '2026-07-26')
 
     # APO, Collection, Rights table
-    expect(page).to have_css('h2', text: 'APO, collection, rights')
+    expect(page).to have_css('h2', text: 'APO, collections, rights')
     expect(page).to have_link('Edit APO, collections, rights', href: "/items/#{druid}/edit?tab=rights")
     within(find_table_value_cell('apo-collection-rights-table', 'APO')) do
       expect(page).to have_link('My APO', href: "/objects/#{apo_druid}")

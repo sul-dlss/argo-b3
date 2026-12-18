@@ -14,7 +14,7 @@ RSpec.describe Contents::Populators::WebarchiveBinary do
 
   describe '.label' do
     it 'returns the label' do
-      expect(described_class.label).to eq 'Webarchive-binary (resource per file)'
+      expect(described_class.label).to eq 'Webarchive-binary (one resource per file)'
     end
   end
 

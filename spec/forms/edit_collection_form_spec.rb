@@ -40,7 +40,7 @@ RSpec.describe EditCollectionForm do
 
       expect(edit_collection_form).not_to be_valid
       expect(edit_collection_form.errors[:catalog_record_id])
-        .to eq(['A FOLIO Instance HRID must be provided to allow Refresh on deposit.'])
+        .to eq(['A FOLIO instance HRID must be provided to use "Refresh on deposit".'])
     end
 
     it 'allows Refresh on deposit with a FOLIO Instance HRID' do
@@ -75,7 +75,7 @@ RSpec.describe EditCollectionForm do
       it 'is not valid and does not change the description' do
         expect(edit_collection_form).not_to be_valid
         expect(edit_collection_form.errors[:description_csv_file])
-          .to eq(['A spreadsheet cannot be uploaded while Refresh on deposit is checked.'])
+          .to eq([%(A spreadsheet can't be uploaded while "Refresh on deposit" is checked.)])
         expect(edit_collection_form.description_hash).to eq(cocina_object.description.to_h)
       end
     end

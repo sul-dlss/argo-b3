@@ -54,7 +54,7 @@ RSpec.describe MultiItemDeposit::TableComponent, type: :component do
     it 'renders the empty message' do
       render_inline(component)
 
-      expect(page).to have_css('p', text: 'No multi-item deposits yet')
+      expect(page).to have_css('p', text: 'No multi-item deposits.')
     end
   end
 end

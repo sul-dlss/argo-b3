@@ -110,7 +110,7 @@ RSpec.describe Sdr::DecommissionService do
 
     it 'raises without changing the object' do
       expect { decommission }.to raise_error(described_class::CannotDecommissionError,
-                                             'Only items can be decommissioned.')
+                                             'Only items can be decommissioned with this action.')
       expect(version_client).not_to have_received(:open)
     end
   end
@@ -120,7 +120,7 @@ RSpec.describe Sdr::DecommissionService do
 
     it 'raises' do
       expect { decommission }.to raise_error(described_class::CannotDecommissionError,
-                                             'Only items can be decommissioned.')
+                                             'Only items can be decommissioned with this action.')
     end
   end
 

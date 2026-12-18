@@ -310,7 +310,7 @@ RSpec.describe 'Apply APO defaults' do
         post "/objects/#{druid}/apo_defaults", params: { apo_defaults: form_params, commit: 'deposit' }
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(rendered_page).to have_css('.alert-danger', text: 'The APO defaults could not be applied. Try again, ' \
+        expect(rendered_page).to have_css('.alert-danger', text: "The APO defaults couldn't be applied. Try again, " \
                                                                  'or contact SDR support if the problem continues.')
         expect(rendered_page).to have_field('Version description', with: 'Reset rights')
         expect(Sdr::Repository).not_to have_received(:accession)

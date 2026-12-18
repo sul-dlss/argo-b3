@@ -203,7 +203,7 @@ RSpec.describe 'Dashboard' do
       it 'renders the sections and tables with disabled register buttons' do
         expect(rendered_page).to have_css('h1', text: 'Argo dashboard')
 
-        expect(rendered_page).to have_css('h2', text: 'Register & deposit single object')
+        expect(rendered_page).to have_css('h2', text: 'Register and deposit single object')
         expect(rendered_page).to have_button('Item', class: 'disabled', disabled: true)
         expect(rendered_page).to have_button('Collection', class: 'disabled', disabled: true)
         expect(rendered_page).to have_button('APO', class: 'disabled', disabled: true)

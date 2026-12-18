@@ -75,11 +75,11 @@ RSpec.describe 'Apply APO defaults when editing an item' do
         expect(page).to have_select('Download access', selected: 'World')
         expect(page).to have_css('.form-text', text: 'APO default = Location Based', count: 2)
       end
-      expect(page).to have_no_css('.toast-container .toast', text: 'APO defaults applied')
+      expect(page).to have_no_css('.toast-container .toast', text: 'APO defaults applied.')
 
       click_button 'Apply APO defaults'
 
-      expect(page).to have_toast('APO defaults applied')
+      expect(page).to have_toast('APO defaults applied.')
       expect(page).to have_field('Copyright', with: 'Copyright © Stanford University.')
       # The APO has no default use and reproduction, so the item's is cleared.
       expect(page).to have_field('Use and reproduction', with: '')
@@ -152,7 +152,7 @@ RSpec.describe 'Apply APO defaults when editing an item' do
 
   def visit_rights_tab
     visit edit_item_path(druid)
-    click_button 'APO, collection, rights'
+    click_button 'APO, collections, rights'
     expect(page).to have_css('#rights-tab.active')
   end
 end

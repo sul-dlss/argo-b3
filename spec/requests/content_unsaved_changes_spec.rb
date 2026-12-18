@@ -20,7 +20,7 @@ RSpec.describe 'Content unsaved changes' do
 
       expect(response).to redirect_to('/objects/druid:bc123df4567')
       expect(response).to have_http_status(:see_other)
-      expect(flash[:toast]).to eq('Unsaved changes to files discarded')
+      expect(flash[:toast]).to eq('Unsaved changes to files discarded.')
       expect(ContentFileBinary.exists?(uploaded_binary.id)).to be false
       expect(Content.exists?(content.id)).to be true
     end

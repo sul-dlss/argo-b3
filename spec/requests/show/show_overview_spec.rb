@@ -114,7 +114,7 @@ RSpec.describe 'Show overview' do
         get "/objects/#{token}/overview"
 
         rendered_page = Capybara.string(response.body)
-        expect(rendered_page).to have_css('table#apo-collection-rights-table[aria-label="APO, collection, rights"]')
+        expect(rendered_page).to have_css('table#apo-collection-rights-table[aria-label="APO, collections, rights"]')
         expect(rendered_page).to have_link('Edit APO, collections, rights', href: "/items/#{druid}/edit?tab=rights")
         expect(rendered_page).to have_link('Edit description', href: "/items/#{druid}/edit?tab=description")
       end
@@ -198,12 +198,12 @@ RSpec.describe 'Show overview' do
         expect(rendered_page).to have_no_text('Copyright')
       end
 
-      it 'renders the APO, collection, rights heading without edit item pencils' do
+      it 'renders the APO, collections, rights heading without edit item pencils' do
         get "/objects/#{token}/overview"
 
         rendered_page = Capybara.string(response.body)
-        expect(rendered_page).to have_css('h2', text: 'APO, collection, rights')
-        expect(rendered_page).to have_css('table#apo-collection-rights-table[aria-label="APO, collection, rights"]')
+        expect(rendered_page).to have_css('h2', text: 'APO, collections, rights')
+        expect(rendered_page).to have_css('table#apo-collection-rights-table[aria-label="APO, collections, rights"]')
         expect(rendered_page).to have_no_text('Edit APO, collections, rights')
         expect(rendered_page).to have_no_text('Edit description')
       end

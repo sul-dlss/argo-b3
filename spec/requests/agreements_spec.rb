@@ -173,7 +173,9 @@ RSpec.describe 'Agreements' do
         get "/agreements/#{druid}/edit"
 
         expect(response).to redirect_to("/objects/#{druid}")
-        expect(flash[:danger]).to eq('Agreement is not editable.')
+        expect(flash[:danger]).to eq('This agreement has an in-progress deposit. Try again when that has finished. ' \
+                                     'If there is a process in error, retry the process on the "Workflows" tab or ' \
+                                     'contact SDR support.')
       end
     end
 
@@ -311,7 +313,7 @@ RSpec.describe 'Agreements' do
 
         expect(response).to redirect_to("/agreements/#{druid}/edit")
         expect(flash[:danger]).to eq('This agreement was changed since you opened it. ' \
-                                     'Review the current values and make your changes again.')
+                                     'Review the current settings and make your changes again.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end
@@ -350,7 +352,8 @@ RSpec.describe 'Agreements' do
           patch "/agreements/#{druid}", params: { agreement: agreement_params, commit: }
 
           expect(response).to redirect_to("/objects/#{druid}")
-          expect(flash[:warning]).to eq("This agreement can't be deposited until the process in error is retried.")
+          expect(flash[:warning]).to eq('This agreement has a process in error. Retry the process on the "Workflows" ' \
+                                        'tab or contact SDR support.')
           expect(Sdr::Repository).not_to have_received(:update)
           expect(Sdr::Repository).not_to have_received(:accession)
         end
@@ -364,7 +367,9 @@ RSpec.describe 'Agreements' do
         patch "/agreements/#{druid}", params: { agreement: agreement_params, commit: }
 
         expect(response).to redirect_to("/objects/#{druid}")
-        expect(flash[:danger]).to eq('Agreement is not editable.')
+        expect(flash[:danger]).to eq('This agreement has an in-progress deposit. Try again when that has finished. ' \
+                                     'If there is a process in error, retry the process on the "Workflows" tab or ' \
+                                     'contact SDR support.')
         expect(Sdr::Repository).not_to have_received(:update)
       end
     end

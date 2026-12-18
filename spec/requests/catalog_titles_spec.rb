@@ -59,7 +59,7 @@ RSpec.describe 'Catalog titles' do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(response.parsed_body)
-        .to eq({ 'error' => "Connection with FOLIO couldn't be established" })
+        .to eq({ 'error' => "Connection with FOLIO couldn't be established." })
     end
   end
 
@@ -72,7 +72,7 @@ RSpec.describe 'Catalog titles' do
       get '/catalog_titles', params: { catalog_record_id: '  ' }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body).to eq({ 'error' => 'Enter a FOLIO Instance HRID.' })
+      expect(response.parsed_body).to eq({ 'error' => 'Enter a FOLIO instance HRID.' })
       expect(CatalogRepository).not_to have_received(:title)
     end
   end

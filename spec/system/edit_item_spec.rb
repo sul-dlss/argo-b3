@@ -50,7 +50,7 @@ RSpec.describe 'Edit an item' do
 
     fill_in 'Source ID', with: 'sul:changed'
 
-    click_button 'APO, collection, rights'
+    click_button 'APO, collections, rights'
     expect(page).to have_css('#rights-tab.active')
     # The user cannot otherwise select the item's APO, so it is labeled with its druid.
     expect(find_searchable_select('APO'))
@@ -126,7 +126,7 @@ RSpec.describe 'Edit an item' do
 
     visit edit_item_path(druid)
 
-    click_button 'APO, collection, rights'
+    click_button 'APO, collections, rights'
     uncheck 'Overwrite file-level rights'
     select 'Dark', from: 'View access'
     expect(page).to have_field('Overwrite file-level rights', checked: true, disabled: true)
@@ -154,12 +154,12 @@ RSpec.describe 'Edit an item' do
       expect(page).to have_field('No', type: 'radio', checked: true)
     end
 
-    click_button 'APO, collection, rights'
+    click_button 'APO, collections, rights'
     select 'Dark', from: 'View access'
     find_by_id('deposit-tab').click
     expect(page).to have_no_css('legend', text: legend)
 
-    click_button 'APO, collection, rights'
+    click_button 'APO, collections, rights'
     select 'World', from: 'View access'
     find_by_id('deposit-tab').click
     within('fieldset', text: legend) { choose 'Yes' }
@@ -180,7 +180,7 @@ RSpec.describe 'Edit an item' do
     within('fieldset', text: 'Do you want to keep the previous version accessible as a public version?') do
       choose 'Yes'
     end
-    click_button 'APO, collection, rights'
+    click_button 'APO, collections, rights'
     select 'Dark', from: 'View access'
     find_by_id('deposit-tab').click
     fill_in 'Version description', with: 'Made dark'
@@ -208,7 +208,7 @@ RSpec.describe 'Edit an item' do
       visit edit_item_path(druid)
 
       click_button 'Description'
-      within(:fieldset, 'Additional FOLIO Instance HRIDs') do
+      within(:fieldset, 'Additional FOLIO instance HRIDs') do
         click_button 'Preview FOLIO record'
 
         expect(page).to have_text('FOLIO title statement: Pride and prejudice')
@@ -234,13 +234,13 @@ RSpec.describe 'Edit an item' do
       visit edit_item_path(druid)
 
       click_button 'Description'
-      expect(page).to have_field('FOLIO Instance HRID', with: 'in111')
-      within(:fieldset, 'Additional FOLIO Instance HRIDs') do
-        expect(page).to have_field('Additional FOLIO Instance HRID', with: 'in222')
+      expect(page).to have_field('FOLIO instance HRID', with: 'in111')
+      within(:fieldset, 'Additional FOLIO instance HRIDs') do
+        expect(page).to have_field('Additional FOLIO instance HRID', with: 'in222')
         click_button 'Remove'
         # Removing the last row leaves a blank row.
-        fill_in 'Additional FOLIO Instance HRID', with: 'in333'
-        click_button 'Add another FOLIO Instance HRID'
+        fill_in 'Additional FOLIO instance HRID', with: 'in333'
+        click_button 'Add another FOLIO instance HRID'
         all('input[type="text"]').last.fill_in(with: 'in444')
       end
 
@@ -274,7 +274,7 @@ RSpec.describe 'Edit an item' do
     it 'removes the item from all collections' do
       visit edit_item_path(druid)
 
-      click_button 'APO, collection, rights'
+      click_button 'APO, collections, rights'
       within('.ts-control .item', text: 'Art History Slides') { find('.remove').click }
       expect(page).to have_no_css('.ts-control .item', text: 'Art History Slides')
 

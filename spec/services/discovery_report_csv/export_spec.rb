@@ -11,7 +11,7 @@ RSpec.describe DiscoveryReportCsv::Export do
     # Created out of manifest order, so that the rows must be ordered by manifest line.
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:fg123hj4589', path: 'folder2',
                                  manifest_line_number: 3, content_type: 'object',
-                                 discovery_errors: ['Not an Item', 'Folder not found: folder2'],
+                                 discovery_errors: ['Not an item', 'Folder not found: folder2'],
                                  discovery_warnings: ['Version cannot be opened'])
     create(:item_deposit_action, multi_item_deposit_action:, druid: 'druid:bc123df4567', path: 'folder1',
                                  manifest_line_number: 2, content_type: 'book')
@@ -25,7 +25,7 @@ RSpec.describe DiscoveryReportCsv::Export do
     expect(csv).to eq(<<~CSV)
       Manifest line number,Druid,Folder,Content type,Error,Warning
       2,bc123df4567,folder1,book,,
-      3,fg123hj4589,folder2,file,Not an Item; Folder not found: folder2,Version cannot be opened
+      3,fg123hj4589,folder2,file,Not an item; Folder not found: folder2,Version cannot be opened
       4,km123mn4512,folder3,,Object not found,
     CSV
   end

@@ -80,7 +80,7 @@ RSpec.describe 'Multi-item deposit actions' do
         get multi_item_deposit_actions_path
 
         expect(response).to have_http_status(:ok)
-        expect(rendered_page).to have_css('p', text: 'No multi-item deposits yet')
+        expect(rendered_page).to have_css('p', text: 'No multi-item deposits.')
       end
     end
 
@@ -221,8 +221,8 @@ RSpec.describe 'Multi-item deposit actions' do
 
           rows = rendered_page.all('table[aria-label="Deposit status"] tbody tr')
           expect(rows.map { |row| row.all('td').map { |cell| cell.text.strip } })
-            .to eq([['bc123df4567', 'Initiating deposit...'], ['cd234fg5678', 'Initiating deposit...'],
-                    ['fg456hj7890', 'Initiating deposit...']])
+            .to eq([['bc123df4567', 'Initiating deposit'], ['cd234fg5678', 'Initiating deposit'],
+                    ['fg456hj7890', 'Initiating deposit']])
           expect(rendered_page).to have_css('#deposit-status-counts [role="status"]',
                                             text: 'Items in progress 3', normalize_ws: true)
         end
@@ -341,7 +341,7 @@ RSpec.describe 'Multi-item deposit actions' do
         )
         expect(rendered_page).to have_css('.card.text-danger', text: 'Items with errors')
         expect(rendered_page).to have_no_css('.alert-success')
-        expect(rendered_page).to have_css('.alert-danger', text: 'We found errors with the manifest.')
+        expect(rendered_page).to have_css('.alert-danger', text: 'Errors found during discovery.')
         expect(rendered_page).to have_css(
           '.alert-danger',
           text: 'Fix the errors listed below and click "Discover files and check manifest" again.'
@@ -368,7 +368,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
         expect(rendered_page).to have_css('table[aria-label="Summary"]', text: 'Version cannot be opened')
         expect(rendered_page).to have_no_css('.alert-danger')
-        expect(rendered_page).to have_css('.alert-success', text: 'No errors with manifest')
+        expect(rendered_page).to have_css('.alert-success', text: 'Discovery complete without errors.')
         expect(rendered_page).to have_css('.alert-success', text: 'Click "Next" to proceed.')
         expect(rendered_page).to have_button('Next', disabled: false)
         expect(rendered_page).to have_button('Discover files and check manifest', class: 'btn-outline-primary')
@@ -444,7 +444,7 @@ RSpec.describe 'Multi-item deposit actions' do
         expect(response).to have_http_status(:ok)
         expect(rendered_page).to have_css('h1', text: 'Multi-item deposit')
         expect(rendered_page).to have_css('p', exact_text: "Multi-item deposit #{multi_item_deposit_action.id}")
-        expect(rendered_page).to have_title('Multi-item deposit (Structure) – ' \
+        expect(rendered_page).to have_title('Multi-item deposit (File check) – ' \
                                             "Multi-item deposit #{multi_item_deposit_action.id} | Argo B3", exact: true)
         expect(rendered_page).to have_no_field('Mount path')
         expect(rendered_page).to have_css('li[aria-current="step"]', text: 'Configure deposit and check files')
@@ -534,7 +534,7 @@ RSpec.describe 'Multi-item deposit actions' do
         get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(rendered_page).to have_no_css('.alert-danger')
-        expect(rendered_page).to have_css('.alert-success', text: 'No errors with files or structural metadata CSV')
+        expect(rendered_page).to have_css('.alert-success', text: 'File check complete without errors.')
         expect(rendered_page).to have_css('.alert-success', text: 'Click "Next" to proceed.')
         expect(rendered_page).to have_xpath("//h2[normalize-space()='Results of checking files']" \
                                             "/following::*[contains(@class, 'alert-success')]" \
@@ -549,7 +549,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
         expect(rendered_page).to have_no_css('.alert-success')
         expect(rendered_page).to have_css('.alert-danger',
-                                          text: 'We found errors with the files and/or structural metadata CSV.')
+                                          text: 'Errors found during file check.')
         expect(rendered_page).to have_css(
           '.alert-danger',
           text: 'Fix the errors listed below and click "Check files" again. If you have edited the files in the ' \
@@ -633,7 +633,7 @@ RSpec.describe 'Multi-item deposit actions' do
         it 'renders the speech to text question with No selected, and not the OCR question' do
           get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
-          expect(rendered_page).to have_css('h2', text: 'For media content types')
+          expect(rendered_page).to have_css('h2', text: 'For media items')
           expect(rendered_page).to have_css('legend',
                                             text: 'Do you want to auto-generate captions or transcripts for the media?')
           expect(rendered_page).to have_css('input[type="radio"][name$="[perform_speech_to_text]"][value="false"]' \
@@ -661,9 +661,9 @@ RSpec.describe 'Multi-item deposit actions' do
         it 'renders both the OCR and speech to text questions under their headings' do
           get edit_multi_item_deposit_action_path(multi_item_deposit_action)
 
-          expect(rendered_page).to have_css('h2', text: 'For book, image, or document/PDF content types')
+          expect(rendered_page).to have_css('h2', text: 'For book, image, or document items')
           expect(rendered_page).to have_css('legend', text: 'Run OCR?')
-          expect(rendered_page).to have_css('h2', text: 'For media content types')
+          expect(rendered_page).to have_css('h2', text: 'For media items')
           expect(rendered_page).to have_css('input[name$="[perform_speech_to_text]"]', count: 2)
         end
       end
@@ -749,7 +749,7 @@ RSpec.describe 'Multi-item deposit actions' do
           field = rendered_page.find_field('Additional recipients')
           expect(field[:multiple]).to be_present
           expect(field).to have_css('option[selected]', text: 'Ada Lovelace (ada)')
-          expect(rendered_page).to have_text("Recipients can't be changed after depositing.")
+          expect(rendered_page).to have_text('Recipients will be able to view this multi-item deposit')
         end
       end
     end
@@ -1060,7 +1060,7 @@ RSpec.describe 'Multi-item deposit actions' do
           patch(multi_item_deposit_action_path(multi_item_deposit_action), params:)
 
           expect(response).to have_http_status(:unprocessable_content)
-          expect(rendered_page).to have_text('Create a Globus link before discovering files')
+          expect(rendered_page).to have_text('Create a Globus link before discovering files.')
           expect(multi_item_deposit_action.reload.item_deposit_actions).to be_empty
         end
       end
@@ -1262,7 +1262,7 @@ RSpec.describe 'Multi-item deposit actions' do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(rendered_page).to have_css('#multi_item_deposit_structure_structural_metadata_csv_choice_error',
-                                          text: 'A structural metadata CSV is required for media items', count: 1)
+                                          text: 'A structural metadata CSV is required for media items.', count: 1)
         expect(rendered_page).to have_css(
           'input[name="multi_item_deposit_structure[structural_metadata_csv_choice]"][aria-invalid="true"]' \
           '[aria-describedby~="multi_item_deposit_structure_structural_metadata_csv_choice_error"]', count: 1
@@ -1545,8 +1545,8 @@ RSpec.describe 'Multi-item deposit actions' do
         delete multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
-        expect(flash[:warning]).to eq("This multi-item deposit can't be discarded while it is being processed " \
-                                      'or after it has been submitted.')
+        expect(flash[:warning]).to eq("This deposit can't be discarded because it's being processed or has been " \
+                                      'submitted. Refresh the page to see its status.')
         expect(MultiItemDepositAction.exists?(multi_item_deposit_action.id)).to be true
         expect(Content.exists?(content.id)).to be true
       end
@@ -1560,8 +1560,8 @@ RSpec.describe 'Multi-item deposit actions' do
         delete multi_item_deposit_action_path(multi_item_deposit_action)
 
         expect(response).to redirect_to(edit_multi_item_deposit_action_path(multi_item_deposit_action))
-        expect(flash[:warning]).to eq("This multi-item deposit can't be discarded while it is being processed " \
-                                      'or after it has been submitted.')
+        expect(flash[:warning]).to eq("This deposit can't be discarded because it's being processed or has been " \
+                                      'submitted. Refresh the page to see its status.')
         expect(MultiItemDepositAction.exists?(multi_item_deposit_action.id)).to be true
       end
     end

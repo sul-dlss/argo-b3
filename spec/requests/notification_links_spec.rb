@@ -29,7 +29,7 @@ RSpec.describe 'Following a link from a Notification' do
 
       expect(response).to redirect_to(root_path)
       expect(flash[:danger]).to eq('You were notified about The Gettysburg Address (bc123df4567), but you ' \
-                                   "don't have permission to view it. Ask SDR support for access.")
+                                   "don't have permission to view it. Contact SDR support for access.")
     end
   end
 
@@ -61,7 +61,7 @@ RSpec.describe 'Following a link from a Notification' do
 
       expect(response).to redirect_to(root_path)
       expect(flash[:danger]).to eq("You were notified about #{multi_item_deposit_action.name}, but you don't have " \
-                                   'permission to view it. Ask SDR support for access.')
+                                   'permission to view it. Contact SDR support for access.')
     end
   end
 end

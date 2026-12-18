@@ -76,7 +76,7 @@ RSpec.describe 'Create multiple items' do
 
       within(all('.form-instance').last) do
         fill_in 'Source ID', with: 'sul:second-item'
-        fill_in 'FOLIO Instance HRID', with: 'in11403803'
+        fill_in 'FOLIO instance HRID', with: 'in11403803'
         fill_in 'Barcode', with: '36105212345678'
       end
     end

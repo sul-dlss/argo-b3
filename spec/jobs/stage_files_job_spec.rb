@@ -158,8 +158,8 @@ RSpec.describe StageFilesJob do
         expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
           .with('notifications', user, target: 'toast-container',
                                        html: a_string_including('Staging failed',
-                                                                'Could not copy image2.tif, image3.tif from Stacks',
-                                                                Settings.support_email))
+                                                                'image2.tif, image3.tif couldn&#39;t be copied into ' \
+                                                                'preservation'))
       end
     end
 
@@ -179,7 +179,7 @@ RSpec.describe StageFilesJob do
           .with('notifications', user, target: 'toast-container',
                                        html: a_string_including('Staging failed',
                                                                 'Could not check which files are already preserved',
-                                                                Settings.support_email))
+                                                                'contact SDR support if the problem continues'))
       end
     end
 
@@ -527,12 +527,12 @@ RSpec.describe StageFilesJob do
         expect(Turbo::StreamsChannel).to have_received(:broadcast_refresh_to).with('objects', druid)
       end
 
-      it 'broadcasts an error toast with the support email' do
+      it 'broadcasts an error toast that says to contact SDR support' do
         job.perform(content:, user:, accession: true)
 
         expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
           .with('notifications', user, target: 'toast-container',
-                                       html: a_string_including('Staging failed', Settings.support_email,
+                                       html: a_string_including('Staging failed', 'Contact SDR support for assistance.',
                                                                 'bg-stanford-digital-red'))
       end
 
@@ -554,8 +554,7 @@ RSpec.describe StageFilesJob do
           expect(tracked_deposit.reload.staging_failed_at).to be_present
           notification = user.notifications.sole
           expect(notification.params).to include(druid:, version: 2, cause: 'staging', title: 'The Gettysburg Address',
-                                                 error_summary: 'Staging failed. Contact SDR support at ' \
-                                                                "#{Settings.support_email} for assistance.")
+                                                 error_summary: 'Staging failed. Contact SDR support for assistance.')
           expect(Noticed::Event.sole).to be_a(DepositFailedNotifier)
           expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to).once
           expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
@@ -580,7 +579,8 @@ RSpec.describe StageFilesJob do
 
             expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
               .with('notifications', user, target: 'toast-container',
-                                           html: a_string_including('Staging failed', Settings.support_email))
+                                           html: a_string_including('Staging failed',
+                                                                    'Contact SDR support for assistance.'))
             expect(tracked_deposit.reload.staging_failed_at).to be_nil
           end
         end
@@ -594,7 +594,8 @@ RSpec.describe StageFilesJob do
             expect(content.reload.staging_state).to eq('staging_failed')
             expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
               .with('notifications', user, target: 'toast-container',
-                                           html: a_string_including('Staging failed', Settings.support_email))
+                                           html: a_string_including('Staging failed',
+                                                                    'Contact SDR support for assistance.'))
             expect(user.notifications).to be_empty
             expect(tracked_deposit.reload.staging_failed_at).to be_nil
           end
@@ -646,7 +647,8 @@ RSpec.describe StageFilesJob do
           expect(user.notifications).to be_empty
           expect(Turbo::StreamsChannel).to have_received(:broadcast_append_to)
             .with('notifications', user, target: 'toast-container',
-                                         html: a_string_including('Staging failed', Settings.support_email))
+                                         html: a_string_including('Staging failed',
+                                                                  'Contact SDR support for assistance.'))
         end
       end
     end

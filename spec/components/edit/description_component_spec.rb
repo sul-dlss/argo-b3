@@ -10,9 +10,9 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
   it 'renders the description fields' do
     render_inline(component)
 
-    expect(page).to have_field('FOLIO Instance HRID', type: 'text', with: 'in11403803')
+    expect(page).to have_field('FOLIO instance HRID', type: 'text', with: 'in11403803')
     expect(page).to have_field('Refresh on deposit', type: 'checkbox', checked: true)
-    expect(page).to have_css('fieldset legend', text: 'Additional FOLIO Instance HRIDs')
+    expect(page).to have_css('fieldset legend', text: 'Additional FOLIO instance HRIDs')
     expect(page).to have_field('Barcode', type: 'text')
     expect(page).to have_css('fieldset legend', text: 'Serials metadata', visible: :all)
     expect(page).to have_field('item[description_csv_file]', type: 'file')
@@ -24,11 +24,11 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
     render_inline(component)
 
     fieldset = page.find(:fieldset, 'FOLIO information')
-    expect(fieldset).to have_field('FOLIO Instance HRID')
+    expect(fieldset).to have_field('FOLIO instance HRID')
     expect(fieldset).to have_css('.alert-info', text: 'If checked, this item will be refreshed every time')
     expect(fieldset).to have_field('Refresh on deposit')
     expect(fieldset).to have_css('fieldset legend', text: 'Serials metadata', visible: :all)
-    expect(fieldset).to have_css('fieldset legend', text: 'Additional FOLIO Instance HRIDs')
+    expect(fieldset).to have_css('fieldset legend', text: 'Additional FOLIO instance HRIDs')
     expect(fieldset).to have_field('Barcode')
     expect(fieldset).to have_no_field('Upload description spreadsheet')
     expect(page).to have_css('[data-controller="disable-when-checked"] > fieldset + .my-field input[type="file"]')
@@ -83,9 +83,9 @@ RSpec.describe Edit::DescriptionComponent, type: :component do
     it 'renders the description fields without barcode, serials, or the draft note' do
       render_inline(component)
 
-      expect(page).to have_field('FOLIO Instance HRID', type: 'text', with: 'in11403803')
+      expect(page).to have_field('FOLIO instance HRID', type: 'text', with: 'in11403803')
       expect(page).to have_field('Refresh on deposit', type: 'checkbox', checked: false)
-      expect(page).to have_css('fieldset legend', text: 'Additional FOLIO Instance HRIDs')
+      expect(page).to have_css('fieldset legend', text: 'Additional FOLIO instance HRIDs')
       expect(page).to have_field('collection[description_csv_file]', type: 'file')
       expect(page).to have_no_field('Barcode')
       expect(page).to have_no_css('fieldset legend', text: 'Serials metadata', visible: :all)

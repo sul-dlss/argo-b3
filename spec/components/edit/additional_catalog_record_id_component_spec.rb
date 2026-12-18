@@ -12,8 +12,8 @@ RSpec.describe Edit::AdditionalCatalogRecordIdComponent, type: :component do
   it 'renders the catalog record id field with a preview button' do
     render_inline(described_class.new(form:))
 
-    expect(page).to have_field('Additional FOLIO Instance HRID', type: 'text', with: 'in111')
-    expect(page).to have_css('label.visually-hidden', text: 'Additional FOLIO Instance HRID')
+    expect(page).to have_field('Additional FOLIO instance HRID', type: 'text', with: 'in111')
+    expect(page).to have_css('label.visually-hidden', text: 'Additional FOLIO instance HRID')
     expect(page).to have_no_text('Required')
     expect(page).to have_css('[data-controller="catalog-title"]')
     expect(page).to have_button('Preview FOLIO record')

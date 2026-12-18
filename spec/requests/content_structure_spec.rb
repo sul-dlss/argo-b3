@@ -30,7 +30,7 @@ RSpec.describe 'Content structure' do
       delete content_structure_path(content_id: content_token)
 
       expect(response).to redirect_to(edit_content_path(druid))
-      expect(flash[:toast]).to eq('All files and resources deleted')
+      expect(flash[:toast]).to eq('All files and resources deleted.')
       expect(content.reload.step).to eq('files')
       expect(content.content_file_binaries.reload).to be_empty
       expect(content.content_file_sets.reload).to be_empty

@@ -11,7 +11,7 @@ RSpec.describe Contents::Populators::Book do
 
   describe '.label' do
     it 'returns the label' do
-      expect(described_class.label).to eq 'Book (resource per page)'
+      expect(described_class.label).to eq 'Book (one resource per page)'
     end
   end
 

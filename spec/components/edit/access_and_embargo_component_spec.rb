@@ -95,7 +95,7 @@ RSpec.describe Edit::AccessAndEmbargoComponent, type: :component do
       expect(page).to have_field('Overwrite file-level rights', type: 'checkbox', checked: true,
                                                                 name: 'item[overwrite_file_access]')
       expect(page).to have_css('input[data-overwrite-file-access-target="checkbox"]')
-      expect(page).to have_text('When the access settings change, apply them to every file.')
+      expect(page).to have_text('Apply the new access settings to every file.')
     end
   end
 

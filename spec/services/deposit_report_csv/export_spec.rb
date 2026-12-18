@@ -33,9 +33,9 @@ RSpec.describe DepositReportCsv::Export do
 
   it 'returns the headers and a row per MID Item Deposit in manifest order' do
     expect(csv).to eq(<<~CSV)
-      Druid,Folder,Content type,Number of files,Deposit type,Status,Discovery warnings,File Check warnings
+      Druid,Folder,Content type,Number of files,Deposit type,Status,Discovery warnings,File check warnings
       bc123df4567,folder1,file,2,new item,Deposited,,
-      cd234fg5678,folder2,book,,redeposit,Depositing...,Empty files: a.txt; Empty folders: b,No displayable image
+      cd234fg5678,folder2,book,,redeposit,Depositing,Empty files: a.txt; Empty folders: b,No displayable image
       fg456hj7890,folder3,image,,new item,Deposit stopped,,
     CSV
   end

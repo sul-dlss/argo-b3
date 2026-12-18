@@ -82,8 +82,8 @@ RSpec.describe 'Decommission an item' do
       it 'redirects with an error and notifies' do
         post object_decommission_path(druid), params: { decommission: { jira_ticket: 'SDRO-123' } }
 
-        expect(flash[:danger]).to eq('Decommissioning failed. Try again, or contact SDR support if the problem ' \
-                                     'continues.')
+        expect(flash[:danger]).to eq("The item couldn't be decommissioned. Try again, or contact SDR support if the " \
+                                     'problem continues.')
         expect(Honeybadger).to have_received(:notify)
       end
     end
